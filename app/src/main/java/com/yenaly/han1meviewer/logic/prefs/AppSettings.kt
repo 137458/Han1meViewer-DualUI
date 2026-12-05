@@ -122,6 +122,8 @@ data class AppearanceSettings(
     val language: String = "system",
     val fontScale: String = AppFontScale.DEFAULT.key,
     val ignoreSystemDisplaySize: Boolean = AppDisplayDensity.DEFAULT_ENABLED,
+    /** 界面皮肤：hyperos（Miuix）/ coloros（COUI-Kit）。存字符串以便旧档平滑升级。 */
+    val uiSkin: String = "hyperos",
 )
 
 @Serializable
