@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Miuix 模糊层（miuix-blur 0.9.5-rc02）清单声明 minSdk 33，但内部按 Build.VERSION 回退，
+         与参考实现 jm3 一致，保留 minSdk 31 并用 overrideLibrary 放行 -->
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
+
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
