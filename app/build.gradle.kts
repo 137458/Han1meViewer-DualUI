@@ -27,7 +27,10 @@ if (file("google-services.json").exists()) {
 }
 
 android {
-    compileSdk = property("compile.sdk")?.toString()?.toIntOrNull()
+    // compile.sdk 可能是 "37.2" 这类次要版本：主版本走 compileSdk，次要版本走 compileSdkMinor
+    val compileSdkSpec = property("compile.sdk").toString()
+    compileSdk = compileSdkSpec.substringBefore('.').toIntOrNull()
+    compileSdkMinor = compileSdkSpec.substringAfter('.', "0").toIntOrNull()
 
     val commitSha = if (isRelease) lastCommitSha else "b8eace8" // 方便调试
 
@@ -212,6 +215,15 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.aboutlibraries.compose.m3)
     implementation(libs.compose.avatar.cropper)
+
+    // 双主题 UI 库：HyperOS（Miuix）+ ColorOS（COUI-Kit）
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.nav)
+    implementation(libs.miuix.icons)
+    implementation(libs.miuix.preference)
+    implementation(libs.miuix.blur)
+    implementation(libs.miuix.material)
+    implementation(libs.coui)
 
     // datetime
 
