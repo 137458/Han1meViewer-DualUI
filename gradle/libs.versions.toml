@@ -9,7 +9,7 @@ coreSplashscreen = "1.2.0"
 crashx = "7.0.1"
 kotlin = "2.4.10"
 materialIconsCore = "1.7.8"
-serializationPlugin = "2.4.10"
+serializationPlugin = "2.5.0"
 ksp = "2.3.11"
 # Dependencies
 coreKtx = "1.19.0"
