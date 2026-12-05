@@ -1,0 +1,12 @@
+Han1meViewer DesignSystem Metrics (P0 @ 2026-12-05 22:39:02)
+================================================================
+1. designsystem_packages (token/style/primitive/pattern) : 0 / 4 ()
+2. screen_m3_distinct_symbols                            : 76
+3. screen_material_theme_refs                            : 619
+4. screen_bare_alert_dialog                              : 6 (BasicAlertDialog: 3)
+5. foundation_lazy_column_files                          : 4 (excluding AnimatedLazy.kt: 3)
+6. setting_row_migrated_screens                          : 0 (legacy ui.component.settings refs: 10)
+7. component_m3_distinct_symbols                         : 43
+8. ui_hardcoded_dp_count                                 : 1299
+9. expressive_api_files                                  : 20
+10. unit_test_count                                      : 39

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- use for comment align -->
+
+    <dimen name="view_view_and_time_icon_size">14dp</dimen>
+    <dimen name="video_view_and_time_and_duration">12sp</dimen>
+</resources>
