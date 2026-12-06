@@ -115,4 +115,56 @@ class AppThemeSpecTest {
         assertEquals(light, controller.lightColors)
         assertEquals(dark, controller.darkColors)
     }
+
+    @Test
+    fun `default settings resolve light tonal spot 2021 without key color`() {
+        val spec = resolveAppThemeSpec(
+            settings = AppThemeSettings(),
+            systemInDarkTheme = false,
+            lightColors = light,
+            darkColors = dark,
+        )
+        assertEquals(ColorSchemeMode.Light, spec.colorSchemeMode)
+        assertEquals(ThemePaletteStyle.TonalSpot, spec.paletteStyle)
+        assertEquals(ThemeColorSpec.Spec2021, spec.colorSpec)
+        assertEquals(null, spec.keyColor)
+        assertFalse(spec.pureBlack)
+        assertFalse(spec.resolvedDark)
+    }
+
+    @Test
+    fun `monet modes still report resolved dark matching forced direction`() {
+        val darkSpec = resolve(AppThemeSettings.DARK_MODE_ALWAYS_ON, systemDark = false, useDynamicColor = true)
+        assertEquals(ColorSchemeMode.MonetDark, darkSpec.colorSchemeMode)
+        assertTrue(darkSpec.resolvedDark)
+        assertEquals(dark, darkSpec.colors())
+
+        val lightSpec = resolve(AppThemeSettings.DARK_MODE_ALWAYS_OFF, systemDark = true, useDynamicColor = true)
+        assertEquals(ColorSchemeMode.MonetLight, lightSpec.colorSchemeMode)
+        assertFalse(lightSpec.resolvedDark)
+        assertEquals(light, lightSpec.colors())
+
+        val systemSpec = resolve("follow_system", systemDark = true, useDynamicColor = true)
+        assertEquals(ColorSchemeMode.MonetSystem, systemSpec.colorSchemeMode)
+        assertTrue(systemSpec.resolvedDark)
+    }
+
+    @Test
+    fun `theme controller mirrors always_on dark`() {
+        val spec = resolve(AppThemeSettings.DARK_MODE_ALWAYS_ON, systemDark = false)
+        val controller = spec.toThemeController()
+        assertEquals(ColorSchemeMode.Dark, controller.colorSchemeMode)
+        assertEquals(true, controller.isDark)
+        assertEquals(light, controller.lightColors)
+        assertEquals(dark, controller.darkColors)
+    }
+
+    @Test
+    fun `pure black flag passes through controller when dark`() {
+        val spec = resolve(AppThemeSettings.DARK_MODE_ALWAYS_ON, systemDark = false, pureBlack = true)
+        val controller = spec.toThemeController()
+        assertEquals(true, controller.isDark)
+        assertEquals(true, spec.pureBlack)
+        assertEquals(dark, spec.colors())
+    }
 }

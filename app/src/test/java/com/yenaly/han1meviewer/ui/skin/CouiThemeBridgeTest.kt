@@ -2,6 +2,7 @@ package com.yenaly.han1meviewer.ui.skin
 
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.lightColorScheme
@@ -59,5 +60,38 @@ class CouiThemeBridgeTest {
         assertEquals(onPrimaryVariant, scheme.menuCheckboxAccent)
         assertEquals(surfaceContainerHigh, scheme.card)
         assertEquals(primary, scheme.checkboxAccent)
+    }
+
+    @Test
+    fun `dark mapping keeps shared role colors unchanged`() {
+        val scheme = couiColorSchemeOf(colors, isDark = true)
+        assertEquals(primary, scheme.accent)
+        assertEquals(onPrimary, scheme.onAccent)
+        assertEquals(surface, scheme.surface)
+        assertEquals(surfaceContainer, scheme.container)
+        assertEquals(surfaceContainer, scheme.menuSurface)
+        assertEquals(onSurface, scheme.onSurface)
+        assertEquals(onBackgroundVariant, scheme.onSurfaceVariant)
+        assertEquals(dividerLine, scheme.outlineVariant)
+        assertEquals(background, scheme.background)
+    }
+
+    @Test
+    fun `card role diverges between skins on the same palette`() {
+        val lightScheme = couiColorSchemeOf(colors, isDark = false)
+        val darkScheme = couiColorSchemeOf(colors, isDark = true)
+        assertEquals(surface, lightScheme.card)
+        assertEquals(surfaceContainerHigh, darkScheme.card)
+        assertNotEquals(lightScheme.card, darkScheme.card)
+        assertNotEquals(lightScheme.accentOnSurface, darkScheme.accentOnSurface)
+    }
+
+    @Test
+    fun `checkbox accents stay primary in both skins`() {
+        UiSkin.entries.forEach { skin ->
+            val scheme = couiColorSchemeOf(colors, isDark = skin == UiSkin.COLOROS)
+            assertEquals(primary, scheme.checkboxAccent)
+            assertEquals(primary, scheme.accent)
+        }
     }
 }
