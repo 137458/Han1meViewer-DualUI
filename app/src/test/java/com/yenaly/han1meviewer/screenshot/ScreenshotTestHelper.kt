@@ -35,6 +35,19 @@ internal object ScreenshotTestHelper {
     /** 只用于稳定化探测截图：不比对、不记录，直接写文件。 */
     private val probeOptions = RoborazziOptions(taskType = RoborazziTaskType.Record)
 
+    /**
+     * 加载态截图专用的比对选项：允许 2% 像素差异。
+     *
+     * PageContent / LoadingContent 的加载提示文案由 rememberRandomLoadingHint()
+     * （ui/component/content/LoadingContent.kt:23）在每次构图时从 R.array.loading_hints 里随机取一条，
+     * 主源码没有暴露固定文案的入口，测试侧也无法在不改主源码的前提下固定随机源。
+     * 该文案只占画面底部一行（实测 record/verify 差异 0.74%~0.78% 像素），因此加载态基线
+     * 放开 2% 阈值；布局、图标、配色等其余部分仍按像素严格比对。
+     */
+    private val loadingStateOptions = RoborazziOptions(
+        compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.02f),
+    )
+
     private const val MAX_SETTLE_ROUNDS = 6
 
     @Volatile
@@ -137,6 +150,22 @@ internal object ScreenshotTestHelper {
         node.captureRoboImage(
             filePath = "src/test/snapshots/images/screen_$name.png",
             roborazziOptions = roborazziOptions,
+        )
+    }
+
+    /**
+     * 在固定虚拟时刻单拍一次截图，不做「两拍相同」的稳定性采样。
+     *
+     * 用于含无限循环动画的页面（加载态的 SittingCatLoadingAnimation、下拉刷新指示器）：
+     * 这类画面永远不会「两拍相同」，[captureUntilStable] 会耗尽重试轮次后报错。
+     * 本方法的推进步数固定、虚拟时钟可控，动画相位因此可复现；剩下的随机加载文案
+     * 由 [loadingStateOptions] 的阈值兜底。
+     */
+    fun ComposeContentTestRule.captureScreenSettled(name: String) {
+        settleAnimations()
+        onRoot().captureRoboImage(
+            filePath = "src/test/snapshots/images/screen_$name.png",
+            roborazziOptions = loadingStateOptions,
         )
     }
 }
