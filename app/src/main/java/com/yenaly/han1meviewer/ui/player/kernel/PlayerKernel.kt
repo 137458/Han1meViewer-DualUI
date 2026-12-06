@@ -2,6 +2,7 @@ package com.yenaly.han1meviewer.ui.player.kernel
 
 import android.content.Context
 import android.view.Surface
+import com.yenaly.han1meviewer.logic.player.PlaybackDegradeStep
 
 /**
  * 播放内核类型。
@@ -85,6 +86,15 @@ interface KernelListener {
 
     /** 播放出错。 */
     fun onError(error: Throwable? = null) {}
+
+    /**
+     * 播放持续卡顿且已用尽重连/缓冲策略，内核按档位自动降级了一次。
+     *
+     * 同一档位只上报一次；宿主可据此提示用户，或在收到
+     * [PlaybackDegradeStep.SHRINK_CACHE] 时再降一档清晰度。
+     * 默认空实现，保持既有实现方无需改动。
+     */
+    fun onPlaybackDegraded(step: PlaybackDegradeStep) {}
 }
 
 /**

@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import androidx.annotation.OptIn
@@ -26,6 +27,10 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
+import com.yenaly.han1meviewer.logic.player.MediaMemoryBudget
+import com.yenaly.han1meviewer.logic.player.PlaybackDegradeStep
+import com.yenaly.han1meviewer.logic.player.PlaybackStallWatchdog
+import com.yenaly.han1meviewer.logic.player.StallSignal
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -53,11 +58,12 @@ class ExoPlayerKernel(
     companion object {
         private const val TAG = "ExoPlayerKernel"
 
-        private const val MIB = 1024 * 1024
-
         /** 起播只需要 1 秒缓冲，卡顿后重新起播需要 2 秒。 */
         private const val BUFFER_FOR_PLAYBACK_MS = 1_000
         private const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 2_000
+
+        /** 卡顿看门狗采样周期（ms）。 */
+        private const val STALL_POLL_INTERVAL_MS = 1_000L
 
         /**
          * 按普通 Java 堆大小选择播放缓冲配置。
@@ -72,16 +78,14 @@ class ExoPlayerKernel(
                 ?.takeIf { it > 0 }
                 ?: 256
 
+            // 分档值集中在 MediaMemoryBudget，与 MPV 内核、图片缓存共用同一套口径。
             // targetBufferBytes 是视频、音频、字幕等所有轨道的合计上限。
-            val (targetBufferBytes, minBufferMs, maxBufferMs) = when {
-                memoryClassMb <= 256 -> Triple(48 * MIB, 10_000, 20_000)
-                memoryClassMb <= 384 -> Triple(64 * MIB, 15_000, 30_000)
-                else -> Triple(96 * MIB, 20_000, 40_000)
-            }
+            val targetBufferBytes = MediaMemoryBudget.videoBufferBudgetBytes(memoryClassMb)
+            val (minBufferMs, maxBufferMs) = MediaMemoryBudget.videoBufferRangeMs(memoryClassMb)
             Log.i(
                 TAG,
                 "memoryClass=${memoryClassMb}MB, " +
-                        "targetBuffer=${targetBufferBytes / MIB}MB, " +
+                        "targetBuffer=${targetBufferBytes / (1024 * 1024)}MB, " +
                         "bufferRange=${minBufferMs / 1_000}s-${maxBufferMs / 1_000}s",
             )
 
@@ -124,6 +128,73 @@ class ExoPlayerKernel(
     private var released = false
 
     private var prevSeek = 0L
+
+    // ---------------- 卡顿看门狗 ----------------
+    //
+    // 判定逻辑在 PlaybackStallWatchdog（纯 Kotlin，可离线单测）。这里只在播放器
+    // 线程每 STALL_POLL_INTERVAL_MS 采样一次位置与「已缓冲超前量」，不上主线程
+    // 做同步查询。只在 READY 且播放中时计入卡顿：BUFFERING 或首帧之前位置本来
+    // 就不动，交给 ExoPlayer 自己的状态上报，避免正常加载被判成播放已死。
+
+    private val stallWatchdog = PlaybackStallWatchdog()
+
+    /** 判死信号只记一次日志：ExoPlayer 的加载失败由它自己的策略收尾。 */
+    private var stalledErrorLogged = false
+
+    private val stallPoller = object : Runnable {
+        override fun run() {
+            val handler = mediaHandler ?: return
+            val player = _exoPlayer ?: return
+            val playing = player.playbackState == Player.STATE_READY && player.playWhenReady
+            val positionMs = player.currentPosition
+            val bufferAheadMs = (player.bufferedPosition - positionMs).coerceAtLeast(0L)
+            val verdict = stallWatchdog.sample(
+                nowMs = SystemClock.elapsedRealtime(),
+                positionMs = positionMs,
+                cacheMs = bufferAheadMs,
+                paused = !player.playWhenReady,
+                playing = playing,
+            )
+            when (verdict.signal) {
+                StallSignal.BUFFERING -> {
+                    Log.w(TAG, "playback stalled (no advance, buffer empty), report BUFFERING")
+                    mainHandler.post { listener?.onBuffering() }
+                }
+
+                StallSignal.RECOVERED -> Log.i(TAG, "playback resumed after stall")
+
+                StallSignal.STALLED_ERROR -> {
+                    // ExoPlayer 的加载失败由它自己的错误策略收尾（重试/抛错），
+                    // 看门狗在这里只记录一次，不抢着报错——直接判死会在慢网络
+                    // 的首帧/远端 seek 上误杀正常播放。
+                    if (!stalledErrorLogged) {
+                        stalledErrorLogged = true
+                        Log.e(TAG, "playback frozen: no net advance in stalled window")
+                    }
+                }
+
+                StallSignal.NONE -> Unit
+            }
+            if (verdict.degrade != PlaybackDegradeStep.NONE) {
+                Log.w(TAG, "degrade hint: ${verdict.degrade}")
+                // ExoPlayer 没有超分特效可关，降级只作为信号交给宿主（降清晰度/提示）
+                mainHandler.post { listener?.onPlaybackDegraded(verdict.degrade) }
+            }
+            handler.postDelayed(this, STALL_POLL_INTERVAL_MS)
+        }
+    }
+
+    private fun startStallWatchdog() {
+        val handler = mediaHandler ?: return
+        handler.removeCallbacks(stallPoller)
+        stalledErrorLogged = false
+        stallWatchdog.reset(SystemClock.elapsedRealtime(), _exoPlayer?.currentPosition ?: 0L)
+        handler.postDelayed(stallPoller, STALL_POLL_INTERVAL_MS)
+    }
+
+    private fun stopStallWatchdog() {
+        mediaHandler?.removeCallbacks(stallPoller)
+    }
 
     @Volatile
     override var videoWidth: Int = 0
@@ -277,6 +348,7 @@ class ExoPlayerKernel(
             _exoPlayer = player
             pendingSurface?.let { player.setVideoSurface(it) }
             pendingSurface = null
+            startStallWatchdog()
         }
     }
 
@@ -388,6 +460,7 @@ class ExoPlayerKernel(
 
     override fun release() {
         released = true
+        stopStallWatchdog()
         pendingSurface = null
         pendingPrepare = null
         listener = null

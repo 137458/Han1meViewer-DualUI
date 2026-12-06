@@ -1,14 +1,20 @@
 package com.yenaly.han1meviewer.ui.player.kernel
 
+import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import androidx.core.net.toUri
 import com.yenaly.han1meviewer.BuildConfig
+import com.yenaly.han1meviewer.logic.player.MediaMemoryBudget
+import com.yenaly.han1meviewer.logic.player.PlaybackDegradeStep
+import com.yenaly.han1meviewer.logic.player.PlaybackStallWatchdog
+import com.yenaly.han1meviewer.logic.player.StallSignal
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.constant.USER_AGENT
 import com.yenaly.han1meviewer.logic.network.HProxySelector
@@ -42,6 +48,9 @@ class MpvKernel(
 
         /** END_FILE 位置启发式的容差（秒）：距结尾不足该值视为自然播完。 */
         private const val END_OF_FILE_TOLERANCE_SEC = 2.0
+
+        /** 卡顿看门狗采样周期（ms）。 */
+        private const val STALL_POLL_INTERVAL_MS = 1_000L
 
         /**
          * 进程级 [MPVLib] 的当前持有代次：MPVLib 是静态单例，多页内核共存时
@@ -112,6 +121,12 @@ class MpvKernel(
 
     private val certFile = getCert(context)
 
+    /** 设备 Java 堆上限（MB），内存护栏分档用；未知时按低档处理。 */
+    private val memoryClassMb: Int = context.getSystemService(ActivityManager::class.java)
+        ?.memoryClass
+        ?.takeIf { it > 0 }
+        ?: 256
+
     /** mpv 事件观察者回调里持续刷新的缓存值（mpv 事件线程写，主线程读）。 */
     @Volatile
     private var mpvTimePos = 0.0
@@ -130,103 +145,91 @@ class MpvKernel(
     @Volatile
     private var corePaused = false
 
-    // ---------------- 卡顿看门狗 ----------------
+    // ---------------- 卡顿看门狗与自动降级 ----------------
     //
     // mpv 配置了 cache-pause=no（不因缓存耗尽暂停），缓存耗尽/断网时
     // paused-for-cache 不会置位、time-pos 停走但没有任何事件可映射——
-    // UI 会停留在「播放中」。看门狗在文件加载完成后周期检查：
-    // 非用户暂停但 time-pos 连续 [STALL_THRESHOLD_MS] 未前进 → onBuffering，
-    // 恢复前进 → onPlaying。
+    // UI 会停留在「播放中」。判定逻辑抽到可离线单测的 PlaybackStallWatchdog：
+    // 非用户暂停且 time-pos 连续 3s 不前进、解复用缓存近空 → onBuffering；
+    // 恢复前进 → onPlaying；20s 窗口内净前进不足 0.5s → 判死并上报 ERROR。
+    //
+    // 同一内核实例内反复卡顿时按档位降级（PlaybackDegradeStep）：第 2 次关掉
+    // Anime4K 超分（GPU shader 是最贵的一环），第 4 次把解复用缓存压到低档
+    // 并通知宿主考虑降清晰度。降级单调不回落，换源会重建内核实例。
 
-    /** time-pos 距上次前进的毫秒数超过该值视为卡顿。 */
-    private val STALL_THRESHOLD_MS = 3000L
+    private val stallWatchdog = PlaybackStallWatchdog()
 
-    /** 解码器缓存低于该秒数才与「位置不前进」共同判定为网络类卡顿。 */
-    private val STALL_CACHE_EMPTY_SEC = 1.0
+    /** 用户当前请求的超分档位；降级会把它改写成 0，避免换文件后又自动开回来。 */
+    private var requestedSuperResolutionIndex = 0
 
-    @Volatile
-    private var lastTimePosAtMs = 0L
-
-    /**
-     * 连续停滞判死窗口：窗口内播放位置净前进不足 [STALL_TO_ERROR_MIN_ADVANCE_SEC]
-     * 且非用户暂停 → 判定播放已死。mpv 断网后无限重连（自定义 reconnect 参数等）
-     * 不出 END_FILE 时，重连期间的 time-pos 微动会不断骗过「最近有前进」检测，
-     * 这里用窗口净前进量兜底，保证 UI 不会无限停留在播放中/缓冲中。
-     */
-    private val STALL_TO_ERROR_WINDOW_MS = 20_000L
-    private val STALL_TO_ERROR_MIN_ADVANCE_SEC = 0.5
-
-    private var stallCheckpointAtMs = 0L
-
-    @Volatile
-    private var stallCheckpointPos = 0.0
-
-    private var stallReported = false
-
-    private val stallWatchdog = object : Runnable {
+    private val watchdogLoop = object : Runnable {
         override fun run() {
             if (!fileActive) return
-            val now = android.os.SystemClock.elapsedRealtime()
-            when {
-                corePaused -> {
-                    // 暂停下 time-pos 本就不动，不视为卡顿
-                    stallReported = false
-                    stallCheckpointAtMs = now
-                    stallCheckpointPos = mpvTimePos
+            val verdict = stallWatchdog.sample(
+                nowMs = SystemClock.elapsedRealtime(),
+                positionMs = (mpvTimePos * 1000).toLong(),
+                cacheMs = (mpvCacheDuration * 1000).toLong(),
+                paused = corePaused,
+                playing = !corePaused,
+            )
+            when (verdict.signal) {
+                StallSignal.BUFFERING -> {
+                    Log.w(TAG, "playback stalled (no advance, cache empty), report BUFFERING")
+                    listener?.onBuffering()
                 }
 
-                now - lastTimePosAtMs > STALL_THRESHOLD_MS && mpvCacheDuration < STALL_CACHE_EMPTY_SEC -> {
-                    // 双条件：位置不前进 + 解码器缓存近空。time-pos 属性事件有
-                    // 节流（慢解码时可能数秒不发），仅凭「无事件」会误报卡顿；
-                    // 缓存近空才说明是网络/读取类停顿。
-                    if (!stallReported) {
-                        stallReported = true
-                        Log.w(TAG, "playback stalled (no advance, cache empty), report BUFFERING")
-                        listener?.onBuffering()
-                    }
-                    // 卡顿贯穿整个窗口且播放位置没有净前进 → 判死
-                    if (now - stallCheckpointAtMs >= STALL_TO_ERROR_WINDOW_MS) {
-                        val advanced = mpvTimePos - stallCheckpointPos
-                        if (advanced < STALL_TO_ERROR_MIN_ADVANCE_SEC) {
-                            fileActive = false
-                            Log.e(
-                                TAG,
-                                "playback dead: only ${advanced}s advanced in " +
-                                        "${STALL_TO_ERROR_WINDOW_MS / 1000}s, report ERROR",
-                            )
-                            stopStallWatchdog()
-                            listener?.onError(IllegalStateException("playback stalled"))
-                            return
-                        }
-                        stallCheckpointAtMs = now
-                        stallCheckpointPos = mpvTimePos
-                    }
-                }
-
-                stallReported -> {
-                    stallReported = false
-                    stallCheckpointAtMs = now
-                    stallCheckpointPos = mpvTimePos
+                StallSignal.RECOVERED -> {
                     Log.i(TAG, "playback resumed after stall")
                     listener?.onPlaying()
                 }
+
+                StallSignal.STALLED_ERROR -> {
+                    fileActive = false
+                    Log.e(TAG, "playback dead: no net advance in stalled window, report ERROR")
+                    stopStallWatchdog()
+                    listener?.onError(IllegalStateException("playback stalled"))
+                    return
+                }
+
+                StallSignal.NONE -> Unit
             }
-            mainHandler.postDelayed(this, 1000)
+            applyDegrade(verdict.degrade)
+            mainHandler.postDelayed(this, STALL_POLL_INTERVAL_MS)
         }
     }
 
+    /** 落地内核侧降级（关超分 / 压缓存），随后把档位交给宿主。 */
+    private fun applyDegrade(step: PlaybackDegradeStep) {
+        when (step) {
+            PlaybackDegradeStep.NONE -> return
+
+            PlaybackDegradeStep.DISABLE_SUPER_RESOLUTION -> {
+                if (requestedSuperResolutionIndex != 0) {
+                    Log.w(TAG, "degrade: disable super resolution after repeated stalls")
+                    setSuperResolution(0)
+                }
+            }
+
+            PlaybackDegradeStep.SHRINK_CACHE -> {
+                Log.w(TAG, "degrade: shrink demuxer cache after repeated stalls")
+                val bytes = MediaMemoryBudget.mpvDegradedDemuxerMaxBytes()
+                // 同步写属性在核心繁忙时会阻塞到 ANR，统一走控制线程
+                mpvControlThread.execute {
+                    MPVLib.setOptionString("demuxer-max-bytes", bytes.toString())
+                }
+            }
+        }
+        listener?.onPlaybackDegraded(step)
+    }
+
     private fun startStallWatchdog() {
-        mainHandler.removeCallbacks(stallWatchdog)
-        stallReported = false
-        val now = android.os.SystemClock.elapsedRealtime()
-        lastTimePosAtMs = now
-        stallCheckpointAtMs = now
-        stallCheckpointPos = mpvTimePos
-        mainHandler.postDelayed(stallWatchdog, 1000)
+        mainHandler.removeCallbacks(watchdogLoop)
+        stallWatchdog.reset(SystemClock.elapsedRealtime(), (mpvTimePos * 1000).toLong())
+        mainHandler.postDelayed(watchdogLoop, STALL_POLL_INTERVAL_MS)
     }
 
     private fun stopStallWatchdog() {
-        mainHandler.removeCallbacks(stallWatchdog)
+        mainHandler.removeCallbacks(watchdogLoop)
     }
 
     // ---------------- 准备超时 ----------------
@@ -321,10 +324,23 @@ class MpvKernel(
                 put("video-sync", "display-resample") // 同步刷新率
             }
 
-            // 缓存与性能
+            // 缓存与性能（秒数/线程数/缓存字节都过一遍内存护栏，低档机型不沿用默认值）
             put("cache", "yes")                   // 启用解复用缓存
-            put("cache-secs", Preferences.mpvCacheSecs.toString()) // 预缓存秒数
-            put("vd-lavc-threads", Runtime.getRuntime().availableProcessors().toString())
+            put(
+                "cache-secs",
+                MediaMemoryBudget.mpvCacheSecs(Preferences.mpvCacheSecs, memoryClassMb).toString(),
+            ) // 预缓存秒数
+            put(
+                "demuxer-max-bytes",
+                MediaMemoryBudget.mpvDemuxerMaxBytes(memoryClassMb).toString(),
+            ) // 解复用缓存上限
+            put(
+                "vd-lavc-threads",
+                MediaMemoryBudget.mpvDecodeThreads(
+                    Runtime.getRuntime().availableProcessors(),
+                    memoryClassMb,
+                ).toString(),
+            )
             if (Preferences.mpvFramedrop) {
                 put("framedrop", "vo")            // GPU 繁忙时允许丢帧（保持音画同步，避免卡顿）
             } else {
@@ -557,6 +573,7 @@ class MpvKernel(
     }
 
     override fun setSuperResolution(index: Int) {
+        requestedSuperResolutionIndex = index
         if (index != 0) {
             val cmd = arrayOf(
                 "change-list", "glsl-shaders", "set",
@@ -641,11 +658,9 @@ class MpvKernel(
 
         override fun eventProperty(property: String, value: Double) {
             when (property) {
-                "time-pos" -> {
-                    mpvTimePos = value
-                    // 看门狗心跳：播放位置仍在前进
-                    lastTimePosAtMs = android.os.SystemClock.elapsedRealtime()
-                }
+                // 看门狗自己按 STALL_POLL_INTERVAL_MS 采样 mpvTimePos 比对是否前进，
+                // 事件线程只更新缓存值，不做跨线程状态写入
+                "time-pos" -> mpvTimePos = value
                 "demuxer-cache-duration" -> mpvCacheDuration = value
                 "duration" -> mpvDuration = value
             }
