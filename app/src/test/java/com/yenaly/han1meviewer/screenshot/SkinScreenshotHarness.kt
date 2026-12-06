@@ -1,10 +1,6 @@
 package com.yenaly.han1meviewer.screenshot
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -20,12 +16,13 @@ import com.yenaly.han1meviewer.ui.skin.resolveAppThemeSpec
 import com.yenaly.han1meviewer.ui.theme.ThemeColorPreset
 import com.yenaly.han1meviewer.ui.theme.colorScheme
 import com.yenaly.han1meviewer.ui.theme.toMiuixColors
+import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 截图用的皮肤壳：Miuix → COUI → 皮肤 CompositionLocal → M3。
+ * 截图用的皮肤壳：Miuix → COUI → 皮肤 CompositionLocal。
  *
  * 装配顺序与生产环境 AppThemeHost 一致，但不经过 Activity / DataStore，保证截图确定性。
  * [SkinScreenshotTest] 与 [ComponentDualSkinScreenshotTest] 共用同一份装配，避免两条截图
@@ -76,15 +73,11 @@ internal fun SkinHarness(
                         darkColors = darkColors,
                     ),
                 ) {
-                    MaterialTheme(
-                        colorScheme = if (dark) darkColorScheme() else lightColorScheme(),
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = spec.colors().background,
                     ) {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.background,
-                        ) {
-                            content()
-                        }
+                        content()
                     }
                 }
             }

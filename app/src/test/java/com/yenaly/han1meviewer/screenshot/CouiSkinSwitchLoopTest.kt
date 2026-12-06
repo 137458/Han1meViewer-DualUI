@@ -22,8 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
@@ -37,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -324,11 +324,11 @@ private fun SkinSwitchLoopContent(probe: SkinLoopProbe) {
         )
 
         CouiCard(modifier = Modifier.fillMaxWidth()) {
-            Text(text = "皮肤热切换循环用例", style = MaterialTheme.typography.titleSmall)
+            Text(text = "皮肤热切换循环用例", style = MiuixTheme.textStyles.headline2)
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "20 轮 HYPEROS / COLOROS 交替渲染",
-                style = MaterialTheme.typography.bodySmall,
+                style = MiuixTheme.textStyles.footnote1,
             )
         }
 
@@ -339,17 +339,17 @@ private fun SkinSwitchLoopContent(probe: SkinLoopProbe) {
             BasicTextField(
                 state = fieldState,
                 modifier = Modifier.weight(1f).height(36.dp),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
+                textStyle = MiuixTheme.textStyles.body2.copy(
+                    color = MiuixTheme.colorScheme.onSurface,
                 ),
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = "计数 ${saveableCount.intValue}",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MiuixTheme.textStyles.body2,
             )
             Spacer(Modifier.width(8.dp))
-            Text(text = inlineText.value, style = MaterialTheme.typography.bodyMedium)
+            Text(text = inlineText.value, style = MiuixTheme.textStyles.body2)
         }
 
         Spacer(Modifier.height(4.dp))
@@ -366,7 +366,7 @@ private fun SkinSwitchLoopContent(probe: SkinLoopProbe) {
                     emptyHint = "空态",
                     content = {
                         CouiCard(modifier = Modifier.fillMaxWidth()) {
-                            Text(text = "内容态", style = MaterialTheme.typography.bodySmall)
+                            Text(text = "内容态", style = MiuixTheme.textStyles.footnote1)
                         }
                     },
                 )

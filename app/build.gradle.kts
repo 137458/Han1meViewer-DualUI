@@ -175,6 +175,16 @@ androidComponents {
     }
 }
 
+// Material 3 已从本项目退场，但仍有两个第三方制品会把它拖回运行时类路径：
+// - Miuix 声明了 material3-window-size-class，而 miuix-ui 0.9.5-rc02 的字节码里没有任何
+//   WindowSizeClass 引用，属遗留声明；
+// - compose ui-tooling（仅 debug，供 @Preview 使用）为实现 M3 组件检查而声明 material3。
+// 两者在本项目里都不参与运行，因此在依赖解析层整体排除 material3 组，
+// 保证 debugRuntimeClasspath 不再出现 androidx.compose.material3。
+configurations.configureEach {
+    exclude(group = "androidx.compose.material3")
+}
+
 dependencies {
     implementation(libs.appcompat)
     // 仅使用 WindowSizeClass 的断点常量（androidx.window.core.layout），
@@ -195,11 +205,6 @@ dependencies {
 
     implementation(platform(libs.compose.compose.bom))
     implementation(libs.compose.ui.graphics)
-    implementation(libs.compose.material3)
-    implementation(libs.compose.material3.adaptive.navigation.suite)
-    implementation(libs.compose.material3.adaptive)
-    implementation(libs.compose.material3.adaptive.layout)
-    implementation(libs.compose.material3.adaptive.navigation)
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.ui.ui.tooling.preview)
     implementation(libs.androidx.ui)
@@ -213,7 +218,7 @@ dependencies {
     implementation(libs.androidx.material.icons.core)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
-    implementation(libs.aboutlibraries.compose.m3)
+    implementation(libs.aboutlibraries.compose.core)
     implementation(libs.compose.avatar.cropper)
 
     // 双主题 UI 库：HyperOS（Miuix）+ ColorOS（COUI-Kit）

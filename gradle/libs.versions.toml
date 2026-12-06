@@ -49,8 +49,6 @@ exoplayer = "1.11.0"
 desugarJdkLibs = "2.1.5"
 firebaseBom = "34.17.0"
 composeBom = "2026.08.00"
-compose-material3 = "1.5.0-beta02"
-compose-material3-adaptive-navigation-suite = "1.5.0-beta02"
 ui-test-junit4 = "1.12.0"
 # 双主题 UI 库（Miuix = HyperOS，Apache-2.0；COUI-Kit = ColorOS，MPL-2.0）
 miuix = "0.9.5-rc02"
@@ -96,11 +94,6 @@ work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version
 compose-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity" }
-compose-material3 = { group = "androidx.compose.material3", name = "material3",version.ref = "compose-material3" }
-compose-material3-adaptive-navigation-suite = { group = "androidx.compose.material3", name = "material3-adaptive-navigation-suite", version.ref = "compose-material3-adaptive-navigation-suite" }
-compose-material3-adaptive = { group = "androidx.compose.material3.adaptive", name = "adaptive" }
-compose-material3-adaptive-layout = { group = "androidx.compose.material3.adaptive", name = "adaptive-layout" }
-compose-material3-adaptive-navigation = { group = "androidx.compose.material3.adaptive", name = "adaptive-navigation" }
 compose-ui-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 compose-ui-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 
@@ -144,7 +137,7 @@ media3-exoplayer-hls = { group = "androidx.media3", name = "media3-exoplayer-hls
 # Other
 datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "datetime" }
 desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugarJdkLibs" }
-aboutlibraries-compose-m3 = { module = "com.mikepenz:aboutlibraries-compose-m3", version.ref = "aboutlibraries" }
+aboutlibraries-compose-core = { module = "com.mikepenz:aboutlibraries-compose-core", version.ref = "aboutlibraries" }
 
 # DI
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }

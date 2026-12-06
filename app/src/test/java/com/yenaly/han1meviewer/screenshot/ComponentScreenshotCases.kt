@@ -6,11 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.Text
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeTopAppBar
@@ -53,7 +52,6 @@ internal data class ComponentScreenshotCase(
  * 这是组件截图的唯一内容来源：[ComponentScreenshotTest] 与 [ComponentDualSkinScreenshotTest]
  * 都从这里取用例，改组件组合或假数据只需改一处。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 internal fun componentScreenshotCases(): List<ComponentScreenshotCase> = listOf(
     ComponentScreenshotCase(
         name = "01_hanime_scaffold",

@@ -2,10 +2,10 @@ package com.yenaly.han1meviewer.screenshot
 
 import android.app.Application
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.yenaly.han1meviewer.logic.model.HomePage
 import com.yenaly.han1meviewer.screenshot.ScreenshotTestHelper.captureScreen
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
@@ -83,7 +83,7 @@ class TabletLayoutScreenshotTest {
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background,
+                        color = MiuixTheme.colorScheme.background,
                     ) {
                         HomePageContent(
                             data = HomeData(
