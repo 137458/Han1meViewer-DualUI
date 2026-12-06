@@ -12,7 +12,6 @@ $JavaRoot = Join-Path $RepoRoot "app\src\main\java\com\yenaly\han1meviewer"
 $UiRoot = Join-Path $JavaRoot "ui"
 $ComponentRoot = Join-Path $UiRoot "component"
 $ThemeRoot = Join-Path $UiRoot "theme"
-$DesignSystemRoot = Join-Path $JavaRoot "designsystem"
 $TestRoot = Join-Path $RepoRoot "app\src\test"
 
 function Get-KotlinFiles([string]$Path) {
@@ -33,14 +32,10 @@ $screenFiles = $allUiFiles | Where-Object {
 }
 
 # 1. designsystem/ 四包齐备数 (token / style / primitive / pattern)
-$expectedPackages = @("token", "style", "primitive", "pattern")
+# 设计系统自 P2 起落在 ui/component（基础件）与 ui/skin（皮肤令牌），designsystem/ 包结构从未落地，
+# 原 designsystem/ 路径变量已删除（P6-E1 清理死配置）。指标与 CSV 列保留以维持历史可比，恒为 0。
 $presentPackages = @()
-foreach ($pkg in $expectedPackages) {
-    if (Test-Path (Join-Path $DesignSystemRoot $pkg)) {
-        $presentPackages += $pkg
-    }
-}
-$m1DesignSystemPkgCount = $presentPackages.Count
+$m1DesignSystemPkgCount = 0
 
 # 提取 M3 import 符号函数
 function Extract-M3Symbols($Files) {
