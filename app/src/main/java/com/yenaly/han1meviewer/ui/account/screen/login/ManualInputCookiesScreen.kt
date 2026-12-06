@@ -11,9 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +26,10 @@ import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.dialog.InfoDialog
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun ManualInputCookiesScreen(
@@ -61,10 +62,10 @@ private fun ScanCookieContent(
         }
 
         Column(modifier = Modifier.padding(16.dp)) {
-            OutlinedTextField(
+            TextField(
                 value = scannedText.value,
                 onValueChange = { scannedText.value = it },
-                label = { Text(stringResource(R.string.cookies_label)) },
+                label = stringResource(R.string.cookies_label),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 100.dp, max = 300.dp),
@@ -80,7 +81,10 @@ private fun ScanCookieContent(
                 },
                 modifier = Modifier.align(Alignment.End),
             ) {
-                Text(stringResource(R.string.confirm))
+                Text(
+                    text = stringResource(R.string.confirm),
+                    style = MiuixTheme.textStyles.button,
+                )
             }
         }
     }
@@ -95,7 +99,7 @@ private fun CookieGuideDialog(onDismiss: () -> Unit) {
         onConfirm = onDismiss,
         content = {
             Column {
-                Text(stringResource(R.string.import_cookies_intro))
+                Text(text = stringResource(R.string.import_cookies_intro))
                 Spacer(modifier = Modifier.height(8.dp))
                 Image(
                     painter = painterResource(R.drawable.cookies_intro1),

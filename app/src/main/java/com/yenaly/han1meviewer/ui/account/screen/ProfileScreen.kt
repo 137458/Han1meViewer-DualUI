@@ -24,10 +24,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.VideoCall
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +40,10 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.settings.ExpressiveEntryCard
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** “我的”页面快捷入口卡片的统一高度。 */
 private val ProfileEntryCardHeight = 168.dp
@@ -143,7 +143,7 @@ fun ProfileScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.quick_entries),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MiuixTheme.textStyles.headline2,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
                     )
@@ -190,8 +190,8 @@ private fun ProfileHeaderCard(
             .clip(shape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         shape = shape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        tonalElevation = 2.dp,
+        color = MiuixTheme.colorScheme.primaryContainer,
+        shadowElevation = 2.dp,
     ) {
         Row(
             modifier = Modifier
@@ -201,7 +201,7 @@ private fun ProfileHeaderCard(
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
+                color = MiuixTheme.colorScheme.surface,
                 modifier = Modifier.size(76.dp),
             ) {
                 AsyncImage(
@@ -223,14 +223,14 @@ private fun ProfileHeaderCard(
             ) {
                 Text(
                     text = stringResource(R.string.account_profile),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                 )
                 Text(
                     text = displayName,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MiuixTheme.textStyles.title4,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MiuixTheme.colorScheme.onPrimaryContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -239,7 +239,7 @@ private fun ProfileHeaderCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                tint = MiuixTheme.colorScheme.onPrimaryContainer,
             )
         }
     }
@@ -249,7 +249,7 @@ private fun ProfileHeaderCard(
 private fun SiteBadge(text: String) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
+        color = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -257,8 +257,8 @@ private fun SiteBadge(text: String) {
         ) {
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onPrimaryContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

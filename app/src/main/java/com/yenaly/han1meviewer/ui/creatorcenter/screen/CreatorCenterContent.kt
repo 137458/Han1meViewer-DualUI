@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -107,7 +105,7 @@ fun CreatorUploadingPage(
 /**
  * 两个 tab 共用的分页网格：排序行 + 下拉刷新 + 三态 + 加载更多。
  */
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun <I> CreatorTabPage(
     state: PageState<PagedList<MyListItems<I>>>,
@@ -121,7 +119,6 @@ private fun <I> CreatorTabPage(
     itemContent: @Composable (I) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
-    val refreshState = rememberPullToRefreshState()
     var sortBarVisible by rememberSaveable { mutableStateOf(true) }
     val searchPagination = Preferences.searchPagination
     val scope = rememberCoroutineScope()
@@ -161,7 +158,6 @@ private fun <I> CreatorTabPage(
     ) { contentPaddingTop ->
             HanimePullToRefreshBox(
                 isRefreshing = state.isPullRefreshing,
-                state = refreshState,
                 onRefresh = { onEvent(CreatorCenterEvent.OnRefresh(tab)) },
                 modifier = Modifier.fillMaxSize(),
                 indicatorTopPadding = contentPaddingTop,

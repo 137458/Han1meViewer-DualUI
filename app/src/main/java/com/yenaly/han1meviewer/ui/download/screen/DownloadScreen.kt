@@ -12,15 +12,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +33,7 @@ import com.yenaly.han1meviewer.logic.entity.download.HanimeDownloadEntity
 import com.yenaly.han1meviewer.logic.entity.download.VideoWithCategories
 import com.yenaly.han1meviewer.logic.model.DownloadHeaderNode
 import com.yenaly.han1meviewer.logic.model.DownloadItemNode
+import com.yenaly.han1meviewer.ui.component.dialog.ChoiceDialog
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
@@ -56,6 +48,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 下载页面 Screen 层。
@@ -231,80 +229,78 @@ fun DownloadScreen(
         onBack = onBack,
         actions = {
             if (uiState.currentPage == 0) {
-                FilledIconButton(
+                IconButton(
                     onClick = { handleEvent(DownloadEvent.OnResumeAll(uiState.downloadingItems)) },
-                    enabled = uiState.downloadingItems.isNotEmpty()
+                    enabled = uiState.downloadingItems.isNotEmpty(),
+                    backgroundColor = MiuixTheme.colorScheme.primary,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_play_arrow_24),
                         contentDescription = stringResource(R.string.start_all),
+                        tint = MiuixTheme.colorScheme.onPrimary,
                     )
                 }
-                FilledIconButton(
+                IconButton(
                     onClick = { handleEvent(DownloadEvent.OnPauseAll(uiState.downloadingItems)) },
-                    enabled = uiState.downloadingItems.isNotEmpty()
+                    enabled = uiState.downloadingItems.isNotEmpty(),
+                    backgroundColor = MiuixTheme.colorScheme.primary,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_pause_24),
                         contentDescription = stringResource(R.string.pause_all),
+                        tint = MiuixTheme.colorScheme.onPrimary,
                     )
                 }
             } else {
                 if (!uiState.multiSelectMode) {
-                    FilledIconButton(
-                        onClick = { searchBarVisible = !searchBarVisible }
+                    IconButton(
+                        onClick = { searchBarVisible = !searchBarVisible },
+                        backgroundColor = MiuixTheme.colorScheme.primary,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_baseline_search_24),
                             contentDescription = stringResource(R.string.search),
+                            tint = MiuixTheme.colorScheme.onPrimary,
                         )
                     }
-                    Box {
-                        FilledIconButton(
-                            onClick = { sortMenuExpanded = true }
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.baseline_sort_24),
-                                contentDescription = stringResource(R.string.sort_option),
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = sortMenuExpanded,
-                            onDismissRequest = { sortMenuExpanded = false },
-                        ) {
-                            DownloadSort.entries.forEach { option ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(option.labelRes)) },
-                                    onClick = {
-                                        sort = option
-                                        sortMenuExpanded = false
-                                    },
-                                )
-                            }
-                        }
+                    IconButton(
+                        onClick = { sortMenuExpanded = true },
+                        backgroundColor = MiuixTheme.colorScheme.primary,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.baseline_sort_24),
+                            contentDescription = stringResource(R.string.sort_option),
+                            tint = MiuixTheme.colorScheme.onPrimary,
+                        )
                     }
-                    FilledIconButton(
-                        onClick = { handleEvent(DownloadEvent.OnToggleMultiSelect) }
+                    IconButton(
+                        onClick = { handleEvent(DownloadEvent.OnToggleMultiSelect) },
+                        backgroundColor = MiuixTheme.colorScheme.primary,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.baseline_format_list_bulleted_24),
                             contentDescription = stringResource(R.string.edit),
+                            tint = MiuixTheme.colorScheme.onPrimary,
                         )
                     }
-                    FilledIconButton(
-                        onClick = { handleEvent(DownloadEvent.OnCreateGroupDialogChange(true)) }
+                    IconButton(
+                        onClick = { handleEvent(DownloadEvent.OnCreateGroupDialogChange(true)) },
+                        backgroundColor = MiuixTheme.colorScheme.primary,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.baseline_add_24),
                             contentDescription = stringResource(R.string.create_new_group),
+                            tint = MiuixTheme.colorScheme.onPrimary,
                         )
                     }
-                    FilledIconButton(
-                        onClick = { handleEvent(DownloadEvent.OnImportDownloaded) }
+                    IconButton(
+                        onClick = { handleEvent(DownloadEvent.OnImportDownloaded) },
+                        backgroundColor = MiuixTheme.colorScheme.primary,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_baseline_download_24),
                             contentDescription = stringResource(R.string.read_download_dir_title),
+                            tint = MiuixTheme.colorScheme.onPrimary,
                         )
                     }
                 }
@@ -316,27 +312,25 @@ fun DownloadScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            PrimaryTabRow(selectedTabIndex = uiState.currentPage) {
-                Tab(
-                    selected = uiState.currentPage == 0,
-                    onClick = { handleEvent(DownloadEvent.OnPageChange(0)) },
-                    text = { Text(stringResource(R.string.downloading)) },
-                )
-                Tab(
-                    selected = uiState.currentPage == 1,
-                    onClick = { handleEvent(DownloadEvent.OnPageChange(1)) },
-                    text = { Text(stringResource(R.string.downloaded)) },
-                )
-            }
+            TabRow(
+                tabs = listOf(
+                    stringResource(R.string.downloading),
+                    stringResource(R.string.downloaded),
+                ),
+                selectedTabIndex = uiState.currentPage,
+                onTabSelected = { page -> handleEvent(DownloadEvent.OnPageChange(page)) },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
 
             AnimatedVisibility(visible = searchBarVisible && uiState.currentPage == 1) {
-                OutlinedTextField(
+                TextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    placeholder = { Text(stringResource(R.string.search_downloaded_hint)) },
+                    label = stringResource(R.string.search_downloaded_hint),
+                    useLabelAsPlaceholder = true,
                     singleLine = true,
                     leadingIcon = {
                         Icon(
@@ -377,6 +371,19 @@ fun DownloadScreen(
                 }
             }
         }
+    }
+
+    if (sortMenuExpanded) {
+        ChoiceDialog(
+            title = stringResource(R.string.sort_option),
+            options = DownloadSort.entries.map { stringResource(it.labelRes) to it.name },
+            selectedValue = sort.name,
+            onDismiss = { sortMenuExpanded = false },
+            onSelect = { value ->
+                DownloadSort.entries.firstOrNull { it.name == value }?.let { sort = it }
+                sortMenuExpanded = false
+            },
+        )
     }
 
     if (pendingBatchMove) {

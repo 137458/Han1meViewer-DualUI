@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,18 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,9 +48,22 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.CheckInRecordEntity
 import com.yenaly.han1meviewer.logic.entity.CheckInType
 import com.yenaly.han1meviewer.logic.entity.WatchHistoryEntity
+import com.yenaly.han1meviewer.ui.component.video.SelectableTag
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 打卡弹窗。展示历史记录、添加新记录的表单。
@@ -118,7 +120,8 @@ fun CheckInDialog(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .fillMaxSize(0.85f),
-            shape = RoundedCornerShape(20.dp)
+            cornerRadius = 20.dp,
+            insideMargin = PaddingValues(0.dp),
         ) {
             Column(
                 modifier = Modifier
@@ -135,12 +138,15 @@ fun CheckInDialog(
                     Column {
                         Text(
                             text = date.format(DateTimeFormatter.ofPattern("yyyy\u5E74MM\u6708dd\u65E5")),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            style = MiuixTheme.textStyles.title3,
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "close")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "close",
+                        )
                     }
                 }
 
@@ -149,9 +155,9 @@ fun CheckInDialog(
                 if (existingRecords.isNotEmpty()) {
                     Text(
                         text = stringResource(R.string.dialog_existing_records),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MiuixTheme.textStyles.subtitle,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp)
+                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
                     )
                     existingRecords.forEachIndexed { index, record ->
                         ExistingRecordItem(
@@ -207,9 +213,9 @@ fun CheckInDialog(
                 } else if (todayCount >= 20) {
                     Text(
                         text = stringResource(R.string.dialog_max_reached),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(16.dp)
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.error,
+                        modifier = Modifier.padding(16.dp),
                     )
                 }
             }
@@ -242,19 +248,19 @@ fun AddCheckInForm(
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         Text(
             text = stringResource(R.string.dialog_type_label),
-            style = MaterialTheme.typography.titleSmall,
+            style = MiuixTheme.textStyles.subtitle,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 4.dp)
+            modifier = Modifier.padding(bottom = 4.dp),
         )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             CheckInType.entries.forEach { type ->
-                FilterChip(
+                SelectableTag(
+                    text = stringResource(type.displayNameRes),
                     selected = selectedType == type,
                     onClick = { selectedType = type },
-                    label = { Text(stringResource(type.displayNameRes)) }
                 )
             }
         }
@@ -263,9 +269,9 @@ fun AddCheckInForm(
 
         Text(
             text = stringResource(R.string.dialog_sidedish_label),
-            style = MaterialTheme.typography.titleSmall,
+            style = MiuixTheme.textStyles.subtitle,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 4.dp)
+            modifier = Modifier.padding(bottom = 4.dp),
         )
 
         if (sideDishes.isNotEmpty()) {
@@ -276,18 +282,24 @@ fun AddCheckInForm(
             ) {
                 sideDishes.forEach { dish ->
                     val dishIdx = sideDishes.indexOf(dish)
-                    FilterChip(
-                        selected = true,
-                        onClick = { sideDishes.removeAt(dishIdx) },
-                        label = { Text(dish.substringBefore(sep)) },
-                        trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SelectableTag(
+                            text = dish.substringBefore(sep),
+                            selected = true,
+                            onClick = { sideDishes.removeAt(dishIdx) },
+                        )
+                        IconButton(
+                            onClick = { sideDishes.removeAt(dishIdx) },
+                            modifier = Modifier.size(28.dp),
+                        ) {
                             Icon(
-                                Icons.Filled.Close,
+                                imageVector = Icons.Filled.Close,
                                 contentDescription = stringResource(R.string.remove),
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(16.dp),
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
-                    )
+                    }
                 }
             }
         }
@@ -297,12 +309,13 @@ fun AddCheckInForm(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                OutlinedTextField(
+                TextField(
                     value = sideDishInput,
                     onValueChange = { sideDishInput = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text(stringResource(R.string.dialog_sidedish_hint)) },
-                    singleLine = true
+                    label = stringResource(R.string.dialog_sidedish_hint),
+                    useLabelAsPlaceholder = true,
+                    singleLine = true,
                 )
                 Button(
                     onClick = {
@@ -313,9 +326,12 @@ fun AddCheckInForm(
                         }
                     },
                     enabled = sideDishInput.trim().isNotEmpty() && sideDishes.size < 5,
-                    modifier = Modifier.padding(start = 8.dp)
+                    modifier = Modifier.padding(start = 8.dp),
                 ) {
-                    Text(stringResource(R.string.add))
+                    Text(
+                        text = stringResource(R.string.add),
+                        style = MiuixTheme.textStyles.button,
+                    )
                 }
             }
         }
@@ -324,7 +340,7 @@ fun AddCheckInForm(
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.dialog_recent_watched),
-                style = MaterialTheme.typography.titleSmall,
+                style = MiuixTheme.textStyles.subtitle,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
@@ -346,18 +362,19 @@ fun AddCheckInForm(
 
         Text(
             text = stringResource(R.string.dialog_feeling_label),
-            style = MaterialTheme.typography.titleSmall,
+            style = MiuixTheme.textStyles.subtitle,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 4.dp)
+            modifier = Modifier.padding(bottom = 4.dp),
         )
-        OutlinedTextField(
+        TextField(
             value = feeling,
             onValueChange = { feeling = it },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(80.dp),
-            placeholder = { Text(stringResource(R.string.dialog_feeling_hint)) },
-            maxLines = 3
+            label = stringResource(R.string.dialog_feeling_hint),
+            useLabelAsPlaceholder = true,
+            maxLines = 3,
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -366,9 +383,14 @@ fun AddCheckInForm(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
         ) {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
+            TextButton(
+                text = stringResource(R.string.dialog_cancel),
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(
+                    color = androidx.compose.ui.graphics.Color.Transparent,
+                    textColor = MiuixTheme.colorScheme.primary,
+                ),
+            )
             Spacer(modifier = Modifier.width(8.dp))
             Button(
                 onClick = {
@@ -380,9 +402,13 @@ fun AddCheckInForm(
                         dishes,
                         feeling
                     )
-                }
+                },
+                colors = ButtonDefaults.buttonColorsPrimary(),
             ) {
-                Text(stringResource(R.string.dialog_confirm))
+                Text(
+                    text = stringResource(R.string.dialog_confirm),
+                    style = MiuixTheme.textStyles.button,
+                )
             }
         }
 
@@ -428,11 +454,11 @@ fun ExistingRecordItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        cornerRadius = 12.dp,
+        insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surfaceContainerHigh,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(
@@ -443,41 +469,41 @@ fun ExistingRecordItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(24.dp)
+                        color = MiuixTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(24.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "$index",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                fontWeight = FontWeight.Bold
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onPrimaryContainer,
+                                fontWeight = FontWeight.Bold,
                             )
                         }
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         shape = RoundedCornerShape(4.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer
+                        color = MiuixTheme.colorScheme.secondaryContainer,
                     ) {
                         Text(
                             text = stringResource(CheckInType.fromDisplayName(record.type).displayNameRes),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         )
                     }
                     if (record.time.isNotBlank()) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Surface(
                             shape = RoundedCornerShape(4.dp),
-                            color = MaterialTheme.colorScheme.tertiaryContainer
+                            color = MiuixTheme.colorScheme.tertiaryContainer,
                         ) {
                             Text(
                                 text = record.time,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             )
                         }
                     }
@@ -490,7 +516,7 @@ fun ExistingRecordItem(
                         Icons.Filled.Close,
                         contentDescription = stringResource(R.string.delete),
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f),
                     )
                 }
             }
@@ -510,12 +536,13 @@ fun ExistingRecordItem(
                                 .widthIn(max = 140.dp)
                         ) {
                             Card(
-                                shape = RoundedCornerShape(8.dp),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                                cornerRadius = 8.dp,
+                                insideMargin = PaddingValues(0.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(max = 90.dp)
-                                    .clickable { onNavigateToVideo(code) }
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { onNavigateToVideo(code) },
                             ) {
                                 AsyncImage(
                                     model = coverUrl,
@@ -527,11 +554,11 @@ fun ExistingRecordItem(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = title,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MiuixTheme.textStyles.footnote2,
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MiuixTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -545,11 +572,11 @@ fun ExistingRecordItem(
                         val hasVideoCode = code.isNotBlank()
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MiuixTheme.textStyles.footnote1,
                             color = if (hasVideoCode) {
-                                MaterialTheme.colorScheme.primary
+                                MiuixTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                MiuixTheme.colorScheme.onSurfaceVariantSummary
                             },
                             modifier = if (hasVideoCode) {
                                 Modifier.clickable { onNavigateToVideo(code) }
@@ -565,14 +592,14 @@ fun ExistingRecordItem(
                 Spacer(modifier = Modifier.height(6.dp))
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                    modifier = Modifier.fillMaxWidth()
+                    color = MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.4f),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = record.feeling,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(8.dp)
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(8.dp),
                     )
                 }
             }
@@ -597,10 +624,10 @@ fun WatchHistoryItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surfaceContainerHigh,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
             modifier = Modifier
@@ -625,16 +652,16 @@ fun WatchHistoryItem(
             ) {
                 Text(
                     text = watch.title,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MiuixTheme.textStyles.footnote1,
                     maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(
                 text = stringResource(R.string.dialog_add_sidedish),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable(onClick = onClick)
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.primary,
+                modifier = Modifier.clickable(onClick = onClick),
             )
         }
     }

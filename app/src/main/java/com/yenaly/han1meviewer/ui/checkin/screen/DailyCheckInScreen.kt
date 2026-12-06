@@ -5,8 +5,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +38,9 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlin.time.Duration.Companion.milliseconds
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 打卡日历页面 Screen 层。
@@ -173,16 +174,24 @@ fun DailyCheckInScreen(
         onBack = onBack,
         scrollBehavior = scrollBehavior,
         actions = {
-            FilledIconButton(onClick = { reportVisible = true }) {
+            IconButton(
+                onClick = { reportVisible = true },
+                backgroundColor = MiuixTheme.colorScheme.primary,
+            ) {
                 Icon(
                     imageVector = Icons.Filled.DateRange,
-                    contentDescription = stringResource(R.string.checkin_report)
+                    contentDescription = stringResource(R.string.checkin_report),
+                    tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }
-            FilledIconButton(onClick = onAddWidget) {
+            IconButton(
+                onClick = onAddWidget,
+                backgroundColor = MiuixTheme.colorScheme.primary,
+            ) {
                 Icon(
                     imageVector = Icons.Filled.Add,
-                    contentDescription = stringResource(R.string.add_widget)
+                    contentDescription = stringResource(R.string.add_widget),
+                    tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }
         },

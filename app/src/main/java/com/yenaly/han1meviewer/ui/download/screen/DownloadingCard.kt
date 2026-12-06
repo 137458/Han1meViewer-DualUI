@@ -1,11 +1,13 @@
 package com.yenaly.han1meviewer.ui.download.screen
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,16 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -46,6 +38,14 @@ import com.yenaly.han1meviewer.logic.state.DownloadState
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import com.yenaly.han1meviewer.util.file.formatFileSizeV2
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 下载中任务卡片。
@@ -56,7 +56,7 @@ import com.yenaly.han1meviewer.util.file.formatFileSizeV2
  * @param onDelete 删除回调
  * @param modifier 修饰符
  */
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DownloadingItemCard(
     item: HanimeDownloadEntity,
@@ -65,11 +65,13 @@ fun DownloadingItemCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ElevatedCard(
+    Card(
         modifier = modifier
             .fillMaxWidth()
             .combinedClickable(onClick = {}, onLongClick = onDelete),
-        shape = RoundedCornerShape(24.dp),
+        cornerRadius = 24.dp,
+        insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(
             modifier = Modifier
@@ -100,7 +102,7 @@ fun DownloadingItemCard(
                 ) {
                     Text(
                         text = item.title,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MiuixTheme.textStyles.subtitle,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -112,8 +114,8 @@ fun DownloadingItemCard(
                     ) {
                         Text(
                             text = item.quality,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
 
                         Row(
@@ -121,25 +123,25 @@ fun DownloadingItemCard(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier
                                 .background(
-                                    MaterialTheme.colorScheme.secondaryContainer,
+                                    MiuixTheme.colorScheme.secondaryContainer,
                                     RoundedCornerShape(6.dp)
                                 )
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             if (item.state == DownloadState.Downloading) {
-                                LoadingIndicator(modifier = Modifier.size(12.dp))
+                                CircularProgressIndicator(size = 12.dp, strokeWidth = 2.dp)
                             } else {
                                 Icon(
                                     painter = painterResource(downloadStateIcon(item.state)),
                                     contentDescription = null,
                                     modifier = Modifier.size(12.dp),
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                    tint = MiuixTheme.colorScheme.onSecondaryContainer
                                 )
                             }
                             Text(
                                 text = downloadStateText(item.state, item.progress),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSecondaryContainer,
                             )
                         }
                     }
@@ -150,8 +152,8 @@ fun DownloadingItemCard(
                             item.downloadedLength.formatFileSizeV2(),
                             item.length.formatFileSizeV2(),
                         ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
 
@@ -167,20 +169,22 @@ fun DownloadingItemCard(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.cancel_download),
                             modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.outline
+                            tint = MiuixTheme.colorScheme.outline
                         )
                     }
 
                     when (item.state) {
                         DownloadState.Downloading -> {
-                            FilledTonalIconButton(
+                            IconButton(
                                 onClick = onPause,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(36.dp),
+                                backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_baseline_pause_24),
                                     contentDescription = stringResource(R.string.pause_all),
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MiuixTheme.colorScheme.onSecondaryContainer,
                                 )
                             }
                         }
@@ -188,27 +192,31 @@ fun DownloadingItemCard(
                         DownloadState.Paused,
                         DownloadState.Queued,
                         DownloadState.Unknown -> {
-                            FilledTonalIconButton(
+                            IconButton(
                                 onClick = onResume,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(36.dp),
+                                backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.PlayArrow,
                                     contentDescription = stringResource(R.string.continues),
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MiuixTheme.colorScheme.onSecondaryContainer,
                                 )
                             }
                         }
 
                         DownloadState.Failed -> {
-                            FilledTonalIconButton(
+                            IconButton(
                                 onClick = onResume,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(36.dp),
+                                backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
                                     contentDescription = stringResource(R.string.retry),
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MiuixTheme.colorScheme.onSecondaryContainer,
                                 )
                             }
                         }
@@ -220,9 +228,9 @@ fun DownloadingItemCard(
 
             val animatedProgress by animateFloatAsState(
                 targetValue = item.progress / 100f,
-                animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+                animationSpec = tween(durationMillis = 300),
             )
-            LinearWavyProgressIndicator(
+            LinearProgressIndicator(
                 progress = { animatedProgress },
                 modifier = Modifier.fillMaxWidth(),
             )

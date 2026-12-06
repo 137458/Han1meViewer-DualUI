@@ -5,9 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +33,9 @@ import com.yenaly.han1meviewer.util.file.SafFileManager.ImportFailureReason
 import com.yenaly.han1meviewer.util.ext.application
 import com.yenaly.han1meviewer.util.file.openDownloadedHanimeVideoLocally
 import com.yenaly.han1meviewer.worker.HanimeDownloadManager
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** 下载页的对话框状态；同一时刻只会出现一个。 */
 private sealed interface DownloadDialog {
@@ -183,31 +183,30 @@ fun DownloadRouteScreen(
     }
 
     (importState as? DownloadViewModel.ImportState.Running)?.let { progress ->
-        // 不可交互的进度弹窗（无按钮、不可取消），对话框原语均带确认按钮，故直接使用 AlertDialog
-        AlertDialog(
+        // 不可交互的进度弹窗（无按钮、不可取消），对话框原语均带确认按钮，故直接用 Miuix WindowDialog
+        WindowDialog(
+            show = true,
+            title = stringResource(R.string.read_download_dir_title),
             onDismissRequest = {},
-            title = { Text(stringResource(R.string.read_download_dir_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.reading_download_dir))
-                    progress.currentName?.let { name ->
-                        Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    LinearWavyProgressIndicator(
-                        progress = {
-                            if (progress.total > 0) progress.imported.toFloat() / progress.total else 0f
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    val percent = if (progress.total > 0) progress.imported * 100 / progress.total else 0
-                    Text(
-                        stringResource(R.string.import_progress_format)
-                            .format(progress.imported, progress.total, percent)
-                    )
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text = stringResource(R.string.reading_download_dir))
+                progress.currentName?.let { name ->
+                    Text(text = name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-            },
-            confirmButton = {},
-        )
+                LinearProgressIndicator(
+                    progress = {
+                        if (progress.total > 0) progress.imported.toFloat() / progress.total else 0f
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val percent = if (progress.total > 0) progress.imported * 100 / progress.total else 0
+                Text(
+                    text = stringResource(R.string.import_progress_format)
+                        .format(progress.imported, progress.total, percent),
+                )
+            }
+        }
     }
 
     (dialog as? DownloadDialog.ImportResult)?.let { state ->

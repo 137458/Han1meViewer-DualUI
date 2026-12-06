@@ -1,19 +1,16 @@
 package com.yenaly.han1meviewer.ui.creatorcenter.screen
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +29,10 @@ import com.yenaly.han1meviewer.logic.model.CreatorSort
 import com.yenaly.han1meviewer.logic.model.CreatorUploadingItem
 import com.yenaly.han1meviewer.ui.component.video.SelectableTag
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 排序筛选行：最新/热门/最旧。
@@ -76,9 +77,16 @@ internal fun CreatorUploadingCard(
 ) {
     val statusInfo = item.reviewStatus.toReviewStatusInfo()
     Card(
-        onClick = onClick, shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, statusInfo.color.copy(alpha = 0.22f)), modifier = modifier
+        modifier = modifier
+            .border(
+                width = 1.dp,
+                color = statusInfo.color.copy(alpha = 0.22f),
+                shape = RoundedCornerShape(16.dp),
+            ),
+        cornerRadius = 16.dp,
+        insideMargin = PaddingValues(0.dp),
+        pressFeedbackType = PressFeedbackType.Sink,
+        onClick = onClick,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box {
@@ -106,14 +114,14 @@ internal fun CreatorUploadingCard(
                 ) {
                     Text(
                         text = statusInfo.text,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MiuixTheme.textStyles.footnote1,
                         color = statusInfo.color,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
                 item.duration?.let {
                     Text(
-                        text = it, color = Color.White, style = MaterialTheme.typography.labelSmall,
+                        text = it, color = Color.White, style = MiuixTheme.textStyles.footnote2,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .background(
@@ -132,7 +140,7 @@ internal fun CreatorUploadingCard(
             ) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MiuixTheme.textStyles.subtitle,
                     fontWeight = FontWeight.SemiBold,
                     minLines = 2,
                     maxLines = 2,
@@ -140,8 +148,8 @@ internal fun CreatorUploadingCard(
                 )
                 Text(
                     text = item.currentArtist.orEmpty() + if (!item.uploadTime.isNullOrBlank()) " · ${item.uploadTime}" else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -152,8 +160,8 @@ internal fun CreatorUploadingCard(
                     Text(
                         text = item.remoteVideoUrl.extractFileNameFromUrl()
                             .ifBlank { "Unknown Source" },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

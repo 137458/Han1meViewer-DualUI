@@ -17,8 +17,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,6 +31,8 @@ import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import java.time.LocalDate
 import java.time.YearMonth
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 月历网格组件。展示指定月份的日期格，区分已打卡/今天/未来三种状态。
@@ -75,8 +75,8 @@ fun CalendarGrid(
                 ).forEach { day ->
                     Text(
                         text = day,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
                 }
@@ -95,17 +95,17 @@ fun CalendarGrid(
 
             val bgColor by transition.animateColor(label = "bg") { checked ->
                 when {
-                    checked -> MaterialTheme.colorScheme.primaryContainer
-                    isToday -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
+                    checked -> MiuixTheme.colorScheme.primaryContainer
+                    isToday -> MiuixTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
                     else -> Color.Transparent
                 }
             }
             val borderColor by transition.animateColor(label = "border") { checked ->
                 when {
-                    isToday && checked -> MaterialTheme.colorScheme.primary
-                    isToday -> MaterialTheme.colorScheme.tertiary
-                    checked -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.4f)
-                    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
+                    isToday && checked -> MiuixTheme.colorScheme.primary
+                    isToday -> MiuixTheme.colorScheme.tertiaryContainer
+                    checked -> MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.4f)
+                    else -> MiuixTheme.colorScheme.outline.copy(alpha = 0.15f)
                 }
             }
 
@@ -129,19 +129,19 @@ fun CalendarGrid(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = (day + 1).toString(),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MiuixTheme.textStyles.footnote1,
                         fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                         color = when {
-                            isToday -> MaterialTheme.colorScheme.onTertiary
-                            count > 0 -> MaterialTheme.colorScheme.onPrimaryContainer
-                            else -> MaterialTheme.colorScheme.onSurface
+                            isToday -> MiuixTheme.colorScheme.onTertiaryContainer
+                            count > 0 -> MiuixTheme.colorScheme.onPrimaryContainer
+                            else -> MiuixTheme.colorScheme.onSurface
                         }
                     )
                     if (count > 0) {
                         Text(
                             text = "x$count",
                             fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                            color = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                         )
                     }
                 }

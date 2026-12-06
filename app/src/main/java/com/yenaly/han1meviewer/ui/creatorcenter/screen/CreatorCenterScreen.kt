@@ -5,11 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.CreatorTab
@@ -33,6 +29,10 @@ import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterEvent
 import com.yenaly.han1meviewer.ui.creatorcenter.viewmodel.CreatorCenterViewModel
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 创作者中心页面 Screen 层。
@@ -118,10 +118,14 @@ fun CreatorCenterScreen(
         title = stringResource(R.string.creator_center),
         onBack = onBack,
         actions = {
-            FilledIconButton(onClick = { helpDialogVisible = true }) {
+            IconButton(
+                onClick = { helpDialogVisible = true },
+                backgroundColor = MiuixTheme.colorScheme.primary,
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_baseline_help_24),
                     contentDescription = stringResource(R.string.help),
+                    tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }
         }
@@ -129,16 +133,17 @@ fun CreatorCenterScreen(
         Column(modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)) {
-            PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
-                Tab(
-                    selected = pagerState.currentPage == 0,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
-                    text = { Text(stringResource(R.string.uploaded_videos)) })
-                Tab(
-                    selected = pagerState.currentPage == 1,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
-                    text = { Text(stringResource(R.string.uploading_videos)) })
-            }
+            TabRow(
+                tabs = listOf(
+                    stringResource(R.string.uploaded_videos),
+                    stringResource(R.string.uploading_videos),
+                ),
+                selectedTabIndex = pagerState.currentPage,
+                onTabSelected = { page ->
+                    scope.launch { pagerState.animateScrollToPage(page) }
+                },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 when (page) {
                     0 -> CreatorUploadedPage(uiState = uiState, onEvent = handleEvent)

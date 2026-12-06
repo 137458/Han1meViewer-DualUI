@@ -1,13 +1,14 @@
 package com.yenaly.han1meviewer.ui.account.screen
 
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
@@ -27,21 +29,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,12 +63,22 @@ import com.yenaly.han1meviewer.ui.component.content.ErrorContent
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.account.viewmodel.UserAccountViewModel
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.yenaly.han1meviewer.util.ext.browse
 import com.yenaly.han1meviewer.util.net.pickVisualMedia
 import kotlinx.coroutines.launch
 import java.io.File
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AccountScreen(
     viewModel: UserAccountViewModel,
@@ -179,7 +176,6 @@ fun AccountScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AccountContent(
     account: UserAccount,
@@ -220,8 +216,11 @@ private fun AccountContent(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-            shape = MaterialTheme.shapes.extraLarge,
+            cornerRadius = 28.dp,
+            colors = CardDefaults.defaultColors(
+                color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MiuixTheme.colorScheme.onSurfaceContainerHigh,
+            ),
         ) {
             Column(
                 modifier = Modifier
@@ -237,30 +236,29 @@ private fun AccountContent(
                         modifier = Modifier
                             .size(108.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .border(2.dp, MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+                            .border(2.dp, MiuixTheme.colorScheme.primaryContainer, CircleShape),
                         contentScale = ContentScale.Crop,
                         placeholder = defaultPlaceholder,
                         error = defaultPlaceholder,
                         fallback = defaultPlaceholder,
                     )
 
-                    SmallFloatingActionButton(
+                    IconButton(
                         onClick = { scope.launch { onPickAvatar() } },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .offset(x = 4.dp, y = 4.dp),
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        shape = CircleShape,
+                        backgroundColor = MiuixTheme.colorScheme.primaryContainer,
                     ) {
                         if (isUpdatingAvatar) {
-                            LoadingIndicator(modifier = Modifier.size(16.dp))
+                            CircularProgressIndicator(size = 16.dp, strokeWidth = 2.dp)
                         } else {
                             Icon(
                                 painter = painterResource(R.drawable.ic_baseline_edit_24),
                                 contentDescription = stringResource(R.string.change_avatar),
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(18.dp),
+                                tint = MiuixTheme.colorScheme.onPrimaryContainer,
                             )
                         }
                     }
@@ -270,21 +268,21 @@ private fun AccountContent(
 
                 Text(
                     text = account.username,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MiuixTheme.textStyles.title3,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MiuixTheme.colorScheme.onSurface
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    shape = MaterialTheme.shapes.small,
+                    shape = RoundedCornerShape(8.dp),
+                    color = MiuixTheme.colorScheme.secondaryContainer,
+                    contentColor = MiuixTheme.colorScheme.onSecondaryContainer,
                 ) {
                     Text(
                         text = "@${account.userId}",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MiuixTheme.textStyles.footnote1,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -293,24 +291,26 @@ private fun AccountContent(
 
                 Text(
                     text = stringResource(R.string.account_stats_summary, account.subscriberCount, account.videoCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
 
                 if (!account.joinedLabel.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = account.joinedLabel,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
             }
         }
 
         Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            shape = MaterialTheme.shapes.large,
+            cornerRadius = 20.dp,
+            colors = CardDefaults.defaultColors(
+                color = MiuixTheme.colorScheme.surfaceContainer,
+            ),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -318,30 +318,42 @@ private fun AccountContent(
             ) {
                 Text(
                     text = stringResource(R.string.edit_profile),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MiuixTheme.textStyles.headline2,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MiuixTheme.colorScheme.onSurface
                 )
 
-                OutlinedTextField(
+                TextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.username)) },
-                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                    label = stringResource(R.string.username),
+                    useLabelAsPlaceholder = true,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = MaterialTheme.shapes.medium
                 )
 
                 // 2026-11 網站改版後 email 為唯讀欄位，編輯狀態與網站同步
-                OutlinedTextField(
+                TextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text(stringResource(R.string.email)) },
-                    leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
+                    label = stringResource(R.string.email),
+                    useLabelAsPlaceholder = true,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Email,
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
                     enabled = account.emailEditable,
                 )
 
@@ -351,20 +363,30 @@ private fun AccountContent(
                     enabled = !isSubmitting && name.isNotBlank() && email.isNotBlank(),
                 ) {
                     if (isUpdatingProfile) {
-                        LoadingIndicator(
-                            modifier = Modifier.size(18.dp).padding(end = 8.dp)
+                        CircularProgressIndicator(
+                            modifier = Modifier.padding(end = 8.dp),
+                            size = 18.dp,
+                            strokeWidth = 2.dp,
                         )
-                        Text(stringResource(R.string.updating))
+                        Text(
+                            text = stringResource(R.string.updating),
+                            style = MiuixTheme.textStyles.button,
+                        )
                     } else {
-                        Text(stringResource(R.string.update_profile))
+                        Text(
+                            text = stringResource(R.string.update_profile),
+                            style = MiuixTheme.textStyles.button,
+                        )
                     }
                 }
             }
         }
 
         Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            shape = MaterialTheme.shapes.large,
+            cornerRadius = 20.dp,
+            colors = CardDefaults.defaultColors(
+                color = MiuixTheme.colorScheme.surfaceContainer,
+            ),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -372,78 +394,108 @@ private fun AccountContent(
             ) {
                 Text(
                     text = stringResource(R.string.change_password),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MiuixTheme.textStyles.headline2,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MiuixTheme.colorScheme.onSurface
                 )
 
-                OutlinedTextField(
+                TextField(
                     value = oldPassword,
                     onValueChange = { oldPassword = it },
-                    label = { Text(stringResource(R.string.old_password)) },
-                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                    label = stringResource(R.string.old_password),
+                    useLabelAsPlaceholder = true,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    },
                     trailingIcon = {
                         IconButton(onClick = { oldPasswordVisible = !oldPasswordVisible }) {
                             Icon(
                                 imageVector = if (oldPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = null
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     visualTransformation = if (oldPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
-                    shape = MaterialTheme.shapes.medium
                 )
 
-                OutlinedTextField(
+                TextField(
                     value = newPassword,
                     onValueChange = { newPassword = it },
-                    label = { Text(stringResource(R.string.new_password)) },
-                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                    label = stringResource(R.string.new_password),
+                    useLabelAsPlaceholder = true,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    },
                     trailingIcon = {
                         IconButton(onClick = { newPasswordVisible = !newPasswordVisible }) {
                             Icon(
                                 imageVector = if (newPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = null
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     visualTransformation = if (newPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
-                    shape = MaterialTheme.shapes.medium
                 )
 
-                OutlinedTextField(
+                TextField(
                     value = newPasswordConfirm,
                     onValueChange = { newPasswordConfirm = it },
-                    label = { Text(stringResource(R.string.confirm_new_password)) },
-                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                    label = stringResource(R.string.confirm_new_password),
+                    useLabelAsPlaceholder = true,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    },
                     trailingIcon = {
                         IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
                             Icon(
                                 imageVector = if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = null
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
-                    shape = MaterialTheme.shapes.medium
                 )
 
-                TextButton(
-                    onClick = { context.browse("${HANIME_BASE_URL}password/reset") },
-                    modifier = Modifier.align(Alignment.Start),
-                    contentPadding = PaddingValues(horizontal = 0.dp)
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.Start)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { context.browse("${HANIME_BASE_URL}password/reset") }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MiuixTheme.colorScheme.primary,
+                    )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.forgot_password),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.primary,
                     )
                 }
 
@@ -462,12 +514,20 @@ private fun AccountContent(
                     enabled = !isSubmitting && oldPassword.isNotBlank() && newPassword.isNotBlank() && newPasswordConfirm.isNotBlank(),
                 ) {
                     if (isUpdatingPassword) {
-                        LoadingIndicator(
-                            modifier = Modifier.size(18.dp).padding(end = 8.dp)
+                        CircularProgressIndicator(
+                            modifier = Modifier.padding(end = 8.dp),
+                            size = 18.dp,
+                            strokeWidth = 2.dp,
                         )
-                        Text(stringResource(R.string.changing))
+                        Text(
+                            text = stringResource(R.string.changing),
+                            style = MiuixTheme.textStyles.button,
+                        )
                     } else {
-                        Text(stringResource(R.string.change_password))
+                        Text(
+                            text = stringResource(R.string.change_password),
+                            style = MiuixTheme.textStyles.button,
+                        )
                     }
                 }
             }
@@ -475,18 +535,25 @@ private fun AccountContent(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        OutlinedButton(
+        Button(
             onClick = onLogout,
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.error
+            colors = ButtonDefaults.buttonColors(
+                color = MiuixTheme.colorScheme.errorContainer,
+                contentColor = MiuixTheme.colorScheme.onErrorContainer,
             ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.errorContainer),
-            shape = MaterialTheme.shapes.medium
         ) {
-            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.logout), fontWeight = FontWeight.Medium)
+            Text(
+                text = stringResource(R.string.logout),
+                style = MiuixTheme.textStyles.button,
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }

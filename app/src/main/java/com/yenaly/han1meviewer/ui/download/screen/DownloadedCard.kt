@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,28 +16,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -49,6 +40,17 @@ import com.yenaly.han1meviewer.logic.model.DownloadItemNode
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeDownloadedNodes
 import com.yenaly.han1meviewer.util.file.formatFileSizeV2
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.VerticalDivider
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
 import kotlinx.datetime.toLocalDateTime
@@ -68,7 +70,11 @@ fun DownloadGroupHeader(
     onToggle: () -> Unit,
     onRename: () -> Unit,
 ) {
-    ElevatedCard(shape = RoundedCornerShape(20.dp)) {
+    Card(
+        cornerRadius = 20.dp,
+        insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -77,40 +83,45 @@ fun DownloadGroupHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            FilledIconButton(onClick = onToggle, modifier = Modifier.size(36.dp)) {
+            IconButton(
+                onClick = onToggle,
+                modifier = Modifier.size(36.dp),
+                backgroundColor = MiuixTheme.colorScheme.primary,
+            ) {
                 Icon(
                     painter = painterResource(
                         if (header.isExpanded) R.drawable.ic_baseline_fold_24
                         else R.drawable.ic_baseline_list_24
                     ),
                     contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = header.groupKey,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MiuixTheme.textStyles.headline2,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = stringResource(R.string.video_count, header.originalVideos.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
-            AssistChip(
+            Surface(
                 onClick = onToggle,
-                label = {
-                    Text(
-                        if (header.isExpanded) stringResource(R.string.collapse)
-                        else stringResource(R.string.expand)
-                    )
-                },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ),
-            )
+                shape = RoundedCornerShape(999.dp),
+                color = MiuixTheme.colorScheme.secondaryContainer,
+                contentColor = MiuixTheme.colorScheme.onSecondaryContainer,
+            ) {
+                Text(
+                    text = if (header.isExpanded) stringResource(R.string.collapse)
+                    else stringResource(R.string.expand),
+                    style = MiuixTheme.textStyles.footnote1,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
         }
     }
 }
@@ -151,7 +162,7 @@ fun DownloadedVideoCard(
         "2024-01-01 12:00"
     }
 
-    ElevatedCard(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
             .then(
@@ -163,7 +174,9 @@ fun DownloadedVideoCard(
                     onLongClick = onMoveGroup,
                 )
             ),
-        shape = RoundedCornerShape(24.dp),
+        cornerRadius = 24.dp,
+        insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column {
             Row(
@@ -192,13 +205,13 @@ fun DownloadedVideoCard(
                                 .padding(4.dp),
                             shape = RoundedCornerShape(8.dp),
                             color = if (isSelected)
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
+                                MiuixTheme.colorScheme.primary.copy(alpha = 0.9f)
                             else
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                                MiuixTheme.colorScheme.surface.copy(alpha = 0.6f),
                         ) {
                             Checkbox(
-                                checked = isSelected,
-                                onCheckedChange = { onToggleSelect?.invoke() },
+                                state = if (isSelected) ToggleableState.On else ToggleableState.Off,
+                                onClick = { onToggleSelect?.invoke() },
                                 modifier = Modifier.size(32.dp),
                             )
                         }
@@ -211,15 +224,15 @@ fun DownloadedVideoCard(
                 ) {
                     Text(
                         text = item.video.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MiuixTheme.textStyles.headline2,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = addedTime,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -227,28 +240,32 @@ fun DownloadedVideoCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        AssistChip(
+                        Surface(
                             onClick = onOpenVideo,
-                            label = { Text(item.video.videoCode) },
-                            colors = AssistChipDefaults.assistChipColors(
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                labelColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                            ),
-                        )
+                            shape = RoundedCornerShape(999.dp),
+                            color = MiuixTheme.colorScheme.tertiaryContainer,
+                            contentColor = MiuixTheme.colorScheme.onTertiaryContainer,
+                        ) {
+                            Text(
+                                text = item.video.videoCode,
+                                style = MiuixTheme.textStyles.footnote1,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                            )
+                        }
                         Text(
                             text = item.video.quality,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                         VerticalDivider(
                             modifier = Modifier.height(14.dp),
                             thickness = 2.dp,
-                            color = MaterialTheme.colorScheme.outline
+                            color = MiuixTheme.colorScheme.outline,
                         )
                         Text(
                             text = item.video.length.formatFileSizeV2(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                     }
                 }
@@ -260,58 +277,61 @@ fun DownloadedVideoCard(
                 Button(
                     onClick = onDeleteVideo,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColors(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    colors = ButtonDefaults.buttonColors(
+                        color = Color.Transparent,
+                        disabledColor = Color.Transparent,
+                        contentColor = MiuixTheme.colorScheme.primary,
+                        disabledContentColor = MiuixTheme.colorScheme.disabledOnPrimary,
+                    ),
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_baseline_delete_24),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(stringResource(R.string.delete))
-                    }
+                    Icon(
+                        painter = painterResource(R.drawable.ic_baseline_delete_24),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(R.string.delete))
                 }
 
                 Button(
                     onClick = onExternalPlayback,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColors(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    colors = ButtonDefaults.buttonColors(
+                        color = Color.Transparent,
+                        disabledColor = Color.Transparent,
+                        contentColor = MiuixTheme.colorScheme.primary,
+                        disabledContentColor = MiuixTheme.colorScheme.disabledOnPrimary,
+                    ),
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_ext_link),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(stringResource(R.string.ext_player))
-                    }
+                    Icon(
+                        painter = painterResource(R.drawable.ic_ext_link),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(R.string.ext_player))
                 }
 
                 Button(
                     onClick = onLocalPlayback,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColors(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    colors = ButtonDefaults.buttonColors(
+                        color = Color.Transparent,
+                        disabledColor = Color.Transparent,
+                        contentColor = MiuixTheme.colorScheme.primary,
+                        disabledContentColor = MiuixTheme.colorScheme.disabledOnPrimary,
+                    ),
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_baseline_play_arrow_24),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(stringResource(R.string.local_playback))
-                    }
+                    Icon(
+                        painter = painterResource(R.drawable.ic_baseline_play_arrow_24),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(R.string.local_playback))
                 }
             }
         }

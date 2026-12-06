@@ -20,12 +20,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -41,6 +35,12 @@ import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInEvent
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInUiState
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 打卡日历页面的纯 UI Content 层。
@@ -86,7 +86,7 @@ fun DailyCheckInContent(
             .padding(paddingValues)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .background(MaterialTheme.colorScheme.background)
+            .background(MiuixTheme.colorScheme.background)
     ) {
         TodayCheckInCard(
             today = uiState.today,
@@ -113,8 +113,8 @@ fun DailyCheckInContent(
         ) {
             Text(
                 text = stringResource(R.string.checkin_calendar),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = MiuixTheme.textStyles.title3,
+                fontWeight = FontWeight.Bold,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onEvent(DailyCheckInEvent.OnPreviousMonth) }) {
@@ -122,7 +122,7 @@ fun DailyCheckInContent(
                 }
                 Text(
                     text = uiState.currentMonth.format(DateTimeFormatter.ofPattern("yyyy-MM")),
-                    style = MaterialTheme.typography.titleMedium
+                    style = MiuixTheme.textStyles.headline2,
                 )
                 IconButton(onClick = { onEvent(DailyCheckInEvent.OnNextMonth) }) {
                     Icon(painterResource(R.drawable.next_double_arrow_24), "next")
@@ -160,16 +160,17 @@ fun DailyCheckInContent(
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer
-                )
+                insideMargin = PaddingValues(0.dp),
+                colors = CardDefaults.defaultColors(
+                    color = MiuixTheme.colorScheme.secondaryContainer,
+                ),
             ) {
                 Text(
                     text = easterEggMessage,
                     modifier = Modifier.padding(8.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    textAlign = TextAlign.Center
+                    style = MiuixTheme.textStyles.headline2,
+                    color = MiuixTheme.colorScheme.onSecondaryContainer,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -190,8 +191,8 @@ fun DailyCheckInContent(
 
         Text(
             text = stringResource(R.string.checkin_tip),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )

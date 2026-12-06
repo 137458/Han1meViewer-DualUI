@@ -1,14 +1,11 @@
 package com.yenaly.han1meviewer.ui.account.screen.login
 
 import android.webkit.WebView
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -24,8 +21,10 @@ import com.yenaly.han1meviewer.ui.component.dialog.TextInputDialog
 import com.yenaly.han1meviewer.ui.component.dialog.TextInputField
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoginScreen(
     isRefreshing: Boolean,
@@ -35,28 +34,24 @@ fun LoginScreen(
     onOpenQrScanner: () -> Unit,
     webViewFactory: () -> WebView,
 ) {
-    val refreshingState = rememberPullToRefreshState()
     HanimeScaffold(
         title = stringResource(R.string.login),
         onBack = onBack,
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                text = { Text(stringResource(R.string.scan_for_cookies)) },
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_baseline_scan_24),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
-                },
-                onClick = onOpenQrScanner,
-            )
+            Button(onClick = onOpenQrScanner) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_baseline_scan_24),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = stringResource(R.string.scan_for_cookies))
+            }
         },
     ) { paddingValues ->
         HanimePullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
-            state = refreshingState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),

@@ -13,11 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,13 +34,16 @@ import cn.mucute.compose.avatar.cropper.CropShape
 import cn.mucute.compose.avatar.cropper.rememberCropState
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AvatarCropScreen(
     sourceUri: String,
@@ -85,7 +83,7 @@ fun AvatarCropScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.background),
+                .background(MiuixTheme.colorScheme.background),
             contentAlignment = Alignment.Center
         ) {
             originalImageBitmap?.let { bitmap ->
@@ -101,7 +99,7 @@ fun AvatarCropScreen(
                             state = cropState,
                             shape = CropShape.Square,
                             modifier = Modifier.fillMaxSize(),
-                            backgroundColor = MaterialTheme.colorScheme.background
+                            backgroundColor = MiuixTheme.colorScheme.background
                         )
                     }
 
@@ -115,7 +113,10 @@ fun AvatarCropScreen(
                             onClick = onBack,
                             enabled = !isProcessing
                         ) {
-                            Text(stringResource(R.string.cancel))
+                            Text(
+                                text = stringResource(R.string.cancel),
+                                style = MiuixTheme.textStyles.button,
+                            )
                         }
 
                         Button(
@@ -138,7 +139,10 @@ fun AvatarCropScreen(
                             },
                             enabled = !isProcessing
                         ) {
-                            Text(stringResource(R.string.confirm))
+                            Text(
+                                text = stringResource(R.string.confirm),
+                                style = MiuixTheme.textStyles.button,
+                            )
                         }
                     }
                 }
@@ -147,7 +151,7 @@ fun AvatarCropScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    LoadingIndicator()
+                    CircularProgressIndicator()
                 }
             }
 

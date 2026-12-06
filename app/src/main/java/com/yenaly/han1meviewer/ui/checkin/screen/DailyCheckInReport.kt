@@ -24,14 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -50,9 +42,18 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
+import androidx.compose.foundation.layout.PaddingValues
 import com.yenaly.han1meviewer.ui.checkin.viewmodel.MonthlyStats
 import java.time.LocalDate
 import java.time.YearMonth
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.VerticalDivider
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 贡献报表弹窗。以日历热力图形式展示年/月打卡分布。
@@ -100,30 +101,42 @@ fun ContributionReportDialog(
             title = stringResource(R.string.checkin_report),
             onBack = onDismiss,
             actions = {
-                TextButton(onClick = { onViewModeChange("year") }) {
-                    Text(
-                        stringResource(R.string.report_year),
+                TextButton(
+                    text = stringResource(R.string.report_year),
+                    onClick = { onViewModeChange("year") },
+                    colors = ButtonDefaults.textButtonColors(
+                        color = Color.Transparent,
+                        textColor = if (viewMode == "year") MiuixTheme.colorScheme.primary
+                        else MiuixTheme.colorScheme.onSurface,
+                    ),
+                    textStyle = MiuixTheme.textStyles.button.copy(
                         fontWeight = if (viewMode == "year") FontWeight.Bold else FontWeight.Normal,
-                        color = if (viewMode == "year") MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                TextButton(onClick = { onViewModeChange("month") }) {
-                    Text(
-                        stringResource(R.string.report_month),
+                    ),
+                )
+                TextButton(
+                    text = stringResource(R.string.report_month),
+                    onClick = { onViewModeChange("month") },
+                    colors = ButtonDefaults.textButtonColors(
+                        color = Color.Transparent,
+                        textColor = if (viewMode == "month") MiuixTheme.colorScheme.primary
+                        else MiuixTheme.colorScheme.onSurface,
+                    ),
+                    textStyle = MiuixTheme.textStyles.button.copy(
                         fontWeight = if (viewMode == "month") FontWeight.Bold else FontWeight.Normal,
-                        color = if (viewMode == "month") MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                FilledIconButton(onClick = onToggleFullscreen) {
+                    ),
+                )
+                IconButton(
+                    onClick = onToggleFullscreen,
+                    backgroundColor = MiuixTheme.colorScheme.primary,
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.baseline_screen_rotation_24),
                         contentDescription = if (isFullscreen)
                             stringResource(R.string.report_portrait)
                         else
                             stringResource(R.string.report_landscape),
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(24.dp),
+                        tint = MiuixTheme.colorScheme.onPrimary,
                     )
                 }
             },
@@ -167,7 +180,10 @@ fun ContributionReportDialog(
                 val maxDay = filteredRecords.maxByOrNull { it.value }?.value ?: 0
 
                 if (totalDays > 0) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = PaddingValues(0.dp),
+                    ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -179,20 +195,18 @@ fun ContributionReportDialog(
                                 label = stringResource(R.string.report_total),
                                 value = totalCount.toString()
                             )
-                            HorizontalDivider(
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .width(1.dp)
+                            VerticalDivider(
+                                modifier = Modifier.height(48.dp),
+                                thickness = 1.dp,
                             )
                             StatItem(
                                 icon = Icons.Filled.Star,
                                 label = stringResource(R.string.report_days),
                                 value = totalDays.toString()
                             )
-                            HorizontalDivider(
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .width(1.dp)
+                            VerticalDivider(
+                                modifier = Modifier.height(48.dp),
+                                thickness = 1.dp,
                             )
                             StatItem(
                                 icon = Icons.Filled.Favorite,
@@ -205,8 +219,8 @@ fun ContributionReportDialog(
                     Spacer(modifier = Modifier.height(24.dp))
                     Text(
                         text = stringResource(R.string.report_no_data),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center
                     )
@@ -216,7 +230,10 @@ fun ContributionReportDialog(
 
                 val stats = if (viewMode == "year") yearStats else yearStats
                 if (stats.typeCounts.isNotEmpty()) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = PaddingValues(0.dp),
+                    ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -231,13 +248,13 @@ fun ContributionReportDialog(
                                         Text(text = typeEmoji(type), fontSize = 20.sp)
                                         Text(
                                             text = count.toString(),
-                                            style = MaterialTheme.typography.titleSmall,
+                                            style = MiuixTheme.textStyles.subtitle,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
                                             text = type,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            style = MiuixTheme.textStyles.footnote2,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                                         )
                                     }
                                 }
@@ -299,7 +316,7 @@ fun YearContributionView(
             }
             Text(
                 text = stringResource(R.string.report_year_format, year),
-                style = MaterialTheme.typography.titleLarge,
+                style = MiuixTheme.textStyles.title3,
                 fontWeight = FontWeight.Bold
             )
             IconButton(
@@ -325,8 +342,8 @@ fun YearContributionView(
                     monthLabels.forEach { (label, weekIdx) ->
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier
                                 .offset(x = columnWidth * weekIdx)
                                 .width(columnWidth * 4)
@@ -341,8 +358,8 @@ fun YearContributionView(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = dayLabels[dayIdx],
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.width(labelColWidth),
                         textAlign = TextAlign.Center
                     )
@@ -358,12 +375,12 @@ fun YearContributionView(
                                 .clip(RoundedCornerShape(2.dp))
                                 .background(
                                     if (count > 0) contributionColors[level]
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+                                    else MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.25f)
                                 )
                                 .then(
                                     if (isToday) Modifier.border(
                                         1.5.dp,
-                                        MaterialTheme.colorScheme.primary,
+                                        MiuixTheme.colorScheme.primary,
                                         RoundedCornerShape(2.dp)
                                     ) else Modifier
                                 )
@@ -425,7 +442,7 @@ fun MonthContributionView(
             }
             Text(
                 text = stringResource(R.string.report_year_month_format, year, month),
-                style = MaterialTheme.typography.titleLarge,
+                style = MiuixTheme.textStyles.title3,
                 fontWeight = FontWeight.Bold
             )
             IconButton(
@@ -459,8 +476,8 @@ fun MonthContributionView(
             dayLabels.forEach { day ->
                 Text(
                     text = day,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
             }
@@ -482,7 +499,7 @@ fun MonthContributionView(
                 val level = getContributionLevel(count)
                 val isToday = date == today
                 val cellBg = if (count > 0) contributionColors[level]
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+                else MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.25f)
 
                 Box(
                     modifier = Modifier
@@ -493,7 +510,7 @@ fun MonthContributionView(
                         .then(
                             if (isToday) Modifier.border(
                                 2.dp,
-                                MaterialTheme.colorScheme.primary,
+                                MiuixTheme.colorScheme.primary,
                                 RoundedCornerShape(8.dp)
                             ) else Modifier
                         ),
@@ -502,18 +519,18 @@ fun MonthContributionView(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = (day + 1).toString(),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MiuixTheme.textStyles.footnote1,
                             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                             color = if (count > 0)
-                                MaterialTheme.colorScheme.onPrimaryContainer
+                                MiuixTheme.colorScheme.onPrimaryContainer
                             else
-                                MaterialTheme.colorScheme.onSurface
+                                MiuixTheme.colorScheme.onSurface
                         )
                         if (count > 0) {
                             Text(
                                 text = stringResource(R.string.checkin_count_format, count),
                                 fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                                color = MiuixTheme.colorScheme.primary.copy(alpha = 0.7f)
                             )
                         }
                     }
@@ -535,8 +552,8 @@ fun ContributionLegend() {
     ) {
         Text(
             text = stringResource(R.string.report_legend_less),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MiuixTheme.textStyles.footnote2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         Spacer(modifier = Modifier.width(4.dp))
         contributionColors.forEach { color ->
@@ -547,7 +564,7 @@ fun ContributionLegend() {
                     .clip(RoundedCornerShape(2.dp))
                     .background(
                         if (color == Color.Transparent)
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+                            MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.25f)
                         else color
                     )
             )
@@ -555,8 +572,8 @@ fun ContributionLegend() {
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = stringResource(R.string.report_legend_more),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MiuixTheme.textStyles.footnote2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
     }
 }

@@ -1,10 +1,10 @@
 package com.yenaly.han1meviewer.ui.creatorcenter.screen
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.yenaly.han1meviewer.R
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 /**
@@ -36,7 +36,7 @@ fun String.toReviewStatusInfo(): ReviewStatusInfo = when {
     )
     else -> ReviewStatusInfo(
         text = this,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
     )
 }
 

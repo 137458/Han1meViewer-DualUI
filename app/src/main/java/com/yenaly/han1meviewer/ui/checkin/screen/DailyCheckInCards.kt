@@ -2,6 +2,7 @@ package com.yenaly.han1meviewer.ui.checkin.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -15,18 +16,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +30,15 @@ import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.VerticalDivider
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 今日打卡卡片。
@@ -60,12 +62,11 @@ fun TodayCheckInCard(
     val isMaxed = count >= maxCount
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (count > 0)
-                MaterialTheme.colorScheme.primaryContainer
-            else
-                MaterialTheme.colorScheme.surfaceVariant
-        )
+        insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(
+            color = if (count > 0) MiuixTheme.colorScheme.primaryContainer
+            else MiuixTheme.colorScheme.surfaceContainerHigh,
+        ),
     ) {
         Row(
             modifier = Modifier
@@ -76,15 +77,15 @@ fun TodayCheckInCard(
             Icon(
                 imageVector = Icons.Filled.DateRange,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                tint = MiuixTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(40.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = today.format(DateTimeFormatter.ofPattern("MM月dd日 EEEE")),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    style = MiuixTheme.textStyles.headline2,
+                    color = MiuixTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
                     text = if (count > 0) "${stringResource(R.string.today_checked)} $count/$maxCount ${
@@ -93,31 +94,37 @@ fun TodayCheckInCard(
                         )
                     }"
                     else stringResource(R.string.not_checked_yet),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Button(
                     onClick = onCheckIn,
                     enabled = !isMaxed,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                    colors = ButtonDefaults.buttonColorsPrimary(),
                 ) {
-                    Icon(Icons.Filled.Check, null, modifier = Modifier.size(18.dp))
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (count > 0) stringResource(R.string.view_checkin) else stringResource(R.string.checkin))
+                    Text(
+                        text = if (count > 0) stringResource(R.string.view_checkin) else stringResource(R.string.checkin),
+                        style = MiuixTheme.textStyles.button,
+                    )
                 }
                 if (count > 0) {
-                    TextButton(onClick = onClear) {
-                        Text(
-                            stringResource(R.string.clear_checkin),
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
-                        )
-                    }
+                    TextButton(
+                        text = stringResource(R.string.clear_checkin),
+                        onClick = onClear,
+                        colors = ButtonDefaults.textButtonColors(
+                            color = Color.Transparent,
+                            textColor = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f),
+                        ),
+                        textStyle = MiuixTheme.textStyles.footnote2,
+                    )
                 }
             }
         }
@@ -139,7 +146,10 @@ fun StatsCard(
     bestStreak: Int,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        insideMargin = PaddingValues(0.dp),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -152,20 +162,18 @@ fun StatsCard(
                 label = stringResource(R.string.this_month_checkin),
                 value = stringResource(R.string.days, checkedDays)
             )
-            HorizontalDivider(
-                modifier = Modifier
-                    .height(48.dp)
-                    .width(1.dp)
+            VerticalDivider(
+                modifier = Modifier.height(48.dp),
+                thickness = 1.dp,
             )
             StatItem(
                 icon = Icons.Filled.Favorite,
                 label = stringResource(R.string.has_cum_days),
                 value = stringResource(R.string.counts, monthlyTotal)
             )
-            HorizontalDivider(
-                modifier = Modifier
-                    .height(48.dp)
-                    .width(1.dp)
+            VerticalDivider(
+                modifier = Modifier.height(48.dp),
+                thickness = 1.dp,
             )
             StatItem(
                 icon = Icons.Filled.Favorite,
@@ -196,19 +204,19 @@ fun RowScope.StatItem(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MiuixTheme.colorScheme.primary,
             modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            style = MiuixTheme.textStyles.headline2,
+            fontWeight = FontWeight.Bold,
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.footnote2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

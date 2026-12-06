@@ -18,13 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,6 +43,14 @@ import com.yenaly.han1meviewer.ui.component.preview.fakeDownloadedGroups
 import com.yenaly.han1meviewer.ui.component.preview.fakeDownloadedNodes
 import com.yenaly.han1meviewer.ui.download.model.DownloadEvent
 import com.yenaly.han1meviewer.ui.download.model.DownloadUiState
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 已下载 Tab 页面（Content 层）。
@@ -254,7 +256,7 @@ private fun BatchActionBar(
             .navigationBarsPadding(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         shadowElevation = 12.dp,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MiuixTheme.colorScheme.surfaceContainerHigh,
     ) {
         Row(
             modifier = Modifier
@@ -271,14 +273,14 @@ private fun BatchActionBar(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.close),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
                 Text(
                     text = "${selectedCount}/${totalCount}",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MiuixTheme.textStyles.headline2,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MiuixTheme.colorScheme.onSurface,
                 )
             }
 
@@ -286,53 +288,61 @@ private fun BatchActionBar(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = onToggleSelectAll) {
-                    Text(
-                        text = if (isAllSelected) {
-                            stringResource(R.string.deselect_all)
-                        } else {
-                            stringResource(R.string.select_all)
-                        },
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-
                 TextButton(
+                    text = if (isAllSelected) {
+                        stringResource(R.string.deselect_all)
+                    } else {
+                        stringResource(R.string.select_all)
+                    },
+                    onClick = onToggleSelectAll,
+                    colors = ButtonDefaults.textButtonColors(
+                        color = Color.Transparent,
+                        textColor = MiuixTheme.colorScheme.primary,
+                    ),
+                    textStyle = MiuixTheme.textStyles.body2,
+                )
+
+                Button(
                     onClick = onMoveSelected,
                     enabled = hasSelection,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.primary
-                    )
+                    colors = ButtonDefaults.buttonColors(
+                        color = Color.Transparent,
+                        disabledColor = Color.Transparent,
+                        contentColor = MiuixTheme.colorScheme.primary,
+                        disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface.copy(alpha = 0.38f),
+                    ),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.DriveFileMove,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.move_group),
-                        style = MaterialTheme.typography.labelLarge
+                        style = MiuixTheme.textStyles.body2,
                     )
                 }
-                TextButton(
+                Button(
                     onClick = onDeleteSelected,
                     enabled = hasSelection,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error,
-                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    )
+                    colors = ButtonDefaults.buttonColors(
+                        color = Color.Transparent,
+                        disabledColor = Color.Transparent,
+                        contentColor = MiuixTheme.colorScheme.error,
+                        disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface.copy(alpha = 0.38f),
+                    ),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.delete),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (hasSelection) FontWeight.SemiBold else FontWeight.Normal
+                        style = MiuixTheme.textStyles.body2,
+                        fontWeight = if (hasSelection) FontWeight.SemiBold else FontWeight.Normal,
                     )
                 }
             }
