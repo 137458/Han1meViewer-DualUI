@@ -3,12 +3,14 @@ package com.yenaly.han1meviewer.ui.library.screen
 import android.os.Parcelable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,19 +26,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.yenaly.han1meviewer.logic.prefs.Preferences
@@ -87,6 +77,16 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
@@ -178,20 +178,26 @@ fun WatchHistoryTabScreen(
         title = stringResource(R.string.watch_history),
         onBack = onBack,
         actions = {
-            FilledIconButton(onClick = { dialog = WatchHistoryDialog.Help }) {
+            IconButton(
+                onClick = { dialog = WatchHistoryDialog.Help },
+                backgroundColor = MiuixTheme.colorScheme.primary,
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_baseline_help_24),
                     contentDescription = stringResource(R.string.help),
+                    tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }
             if (pagerState.currentPage == 0) {
-                FilledIconButton(
+                IconButton(
                     onClick = { dialog = WatchHistoryDialog.DeleteAllLocal },
                     enabled = localHistories.isNotEmpty(),
+                    backgroundColor = MiuixTheme.colorScheme.primary,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_delete_24),
                         contentDescription = stringResource(R.string.watch_history_clear_all),
+                        tint = MiuixTheme.colorScheme.onPrimary,
                     )
                 }
             }
@@ -202,18 +208,17 @@ fun WatchHistoryTabScreen(
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
-            PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
-                Tab(
-                    selected = pagerState.currentPage == 0,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
-                    text = { Text(stringResource(R.string.local)) },
-                )
-                Tab(
-                    selected = pagerState.currentPage == 1,
-                    onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
-                    text = { Text(stringResource(R.string.online)) },
-                )
-            }
+            TabRow(
+                tabs = listOf(
+                    stringResource(R.string.local),
+                    stringResource(R.string.online),
+                ),
+                selectedTabIndex = pagerState.currentPage,
+                onTabSelected = { index ->
+                    scope.launch { pagerState.animateScrollToPage(index) }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             HorizontalPager(
                 state = pagerState,
@@ -360,28 +365,37 @@ private fun WatchHistoryScreen(
             subtitle = {
                 Text(
                     text = stringResource(R.string.watch_history_total_count, histories.size),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    letterSpacing = 0.1.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             },
             onBack = onBack,
             actions = {
                 if (showHelpAction) {
-                    FilledIconButton(onClick = { dialog = HistoryListDialog.Help }) {
+                    IconButton(
+                        onClick = { dialog = HistoryListDialog.Help },
+                        backgroundColor = MiuixTheme.colorScheme.primary,
+                    ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_baseline_help_24),
                             contentDescription = stringResource(R.string.help),
+                            tint = MiuixTheme.colorScheme.onPrimary,
                         )
                     }
                 }
                 if (showDeleteAllAction) {
-                    FilledIconButton(
+                    IconButton(
                         onClick = { dialog = HistoryListDialog.DeleteAll },
-                        enabled = histories.isNotEmpty()
+                        enabled = histories.isNotEmpty(),
+                        backgroundColor = MiuixTheme.colorScheme.primary,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_baseline_delete_24),
                             contentDescription = stringResource(R.string.watch_history_clear_all),
+                            tint = MiuixTheme.colorScheme.onPrimary,
                         )
                     }
                 }
@@ -394,10 +408,6 @@ private fun WatchHistoryScreen(
     }
 }
 
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class,
-)
 @Composable
 private fun OnlineWatchHistoryScreen(
     state: PageState<PagedList<MyListItems<HanimeInfo>>>,
@@ -410,7 +420,6 @@ private fun OnlineWatchHistoryScreen(
     onGoToPage: (Int) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
-    val refreshState = rememberPullToRefreshState()
     var pendingDelete by remember { mutableStateOf<HanimeInfo?>(null) }
     var sortBarVisible by rememberSaveable { mutableStateOf(true) }
     val deleteFailedText = stringResource(R.string.delete_failed)
@@ -494,7 +503,6 @@ private fun OnlineWatchHistoryScreen(
     ) { contentPaddingTop ->
             HanimePullToRefreshBox(
                 isRefreshing = state.isPullRefreshing,
-                state = refreshState,
                 onRefresh = { onRefresh(sort) },
                 modifier = Modifier.fillMaxSize(),
                 indicatorTopPadding = contentPaddingTop,
@@ -564,8 +572,11 @@ private fun OnlineWatchHistoryGrid(
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 text = stringResource(R.string.watch_history_total_count, items.size),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.1.sp,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
             )
         }
@@ -614,16 +625,18 @@ private fun WatchHistoryCard(
         remember(history.releaseDate) { dateFormatter.format(Date(fixTimestamp(history.releaseDate))) }
     val progressMinutes = remember(history.progress) { history.progress / 60_000 }
 
-    ElevatedCard(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        shape = RoundedCornerShape(16.dp),
+        cornerRadius = 16.dp,
+        insideMargin = PaddingValues(0.dp),
+        pressFeedbackType = PressFeedbackType.Sink,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .background(MiuixTheme.colorScheme.surfaceVariant)
                 .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -651,7 +664,10 @@ private fun WatchHistoryCard(
                                 R.string.watch_history_minutes_short,
                                 progressMinutes
                             ),
-                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            letterSpacing = 0.5.sp,
+                            fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                         )
                     }
@@ -669,19 +685,25 @@ private fun WatchHistoryCard(
                 ) {
                     Text(
                         text = history.title,
-                        style = MaterialTheme.typography.titleSmall,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        letterSpacing = 0.1.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    FilledIconButton(
+                    IconButton(
                         onClick = onLongClick,
-                        modifier = Modifier.size(25.dp)
+                        modifier = Modifier.size(25.dp),
+                        backgroundColor = MiuixTheme.colorScheme.primary,
+                        minWidth = 25.dp,
+                        minHeight = 25.dp,
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = stringResource(R.string.delete_history),
+                            tint = MiuixTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -700,27 +722,32 @@ private fun WatchHistoryCard(
                         .padding(top = 4.dp),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    AssistChip(
+                    Button(
                         onClick = onClick,
-                        label = {
-                            Text(
-                                stringResource(R.string.watch_history_resume_watch),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_baseline_history_24),
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        },
-                        colors = AssistChipDefaults.assistChipColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer, // 改用 primary 强化引导
-                            labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.height(28.dp),
+                        cornerRadius = 14.dp,
+                        minWidth = 0.dp,
+                        minHeight = 28.dp,
+                        colors = ButtonDefaults.buttonColors(
+                            color = MiuixTheme.colorScheme.primaryContainer, // 改用 primary 强化引导
+                            contentColor = MiuixTheme.colorScheme.onPrimaryContainer,
                         ),
-                        modifier = Modifier.height(28.dp)
-                    )
+                        insideMargin = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_baseline_history_24),
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.watch_history_resume_watch),
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            letterSpacing = 0.5.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
                 }
             }
         }
@@ -739,13 +766,15 @@ private fun WatchHistoryMeta(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier.size(18.dp),
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            letterSpacing = 0.25.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

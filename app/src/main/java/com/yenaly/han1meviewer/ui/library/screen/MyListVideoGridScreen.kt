@@ -3,12 +3,6 @@ package com.yenaly.han1meviewer.ui.library.screen
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,7 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.HanimeInfo
@@ -41,6 +37,10 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 通用视频网格页面 Screen 层。
@@ -60,7 +60,6 @@ import kotlinx.coroutines.flow.flowOf
  * @param onLoadMore 加载更多回调
  * @param onGoToPage 跳转到指定页回调
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun VideoGridScreen(
     state: PageState<PagedList<MyListItems<HanimeInfo>>>,
@@ -128,23 +127,29 @@ fun VideoGridScreen(
         subtitle = {
             Text(
                 text = stringResource(R.string.video_count, items.size),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.1.sp,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
         },
         onBack = onBack,
         actions = {
-            FilledIconButton(onClick = { helpDialogVisible = true }) {
+            IconButton(
+                onClick = { helpDialogVisible = true },
+                backgroundColor = MiuixTheme.colorScheme.primary,
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_baseline_help_24),
                     contentDescription = stringResource(R.string.help),
+                    tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }
         },
     ) { paddingValues ->
         HanimePullToRefreshBox(
             isRefreshing = state.isPullRefreshing,
-            state = rememberPullToRefreshState(),
             onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
