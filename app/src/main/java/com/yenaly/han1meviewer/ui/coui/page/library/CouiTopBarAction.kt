@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package com.yenaly.han1meviewer.ui.coui.page.library
+
+import android.os.Build
+import androidx.annotation.DrawableRes
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.itos.coui.effect.couiToolbarFeedback
+import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.theme.CouiTheme
+import com.itos.coui.theme.LocalCouiContentColor
+import com.itos.coui.topappbar.TopAppBarButton
+
+/**
+ * COUI 顶栏动作按钮（供 [com.yenaly.han1meviewer.ui.coui.component.CouiScaffold] 的 actions 槽使用）。
+ *
+ * C0 的 CouiScaffold 只内建了返回按钮，其余动作需要页面自备。这里沿用同一套规则：
+ * API 34 起用 COUI 浮动顶栏按钮，低于该版本 [TopAppBarButton] 依赖 RuntimeShader 不可用，
+ * 退化为同尺寸的实心按钮，保证动作位置、点击语义与无障碍角色一致。
+ *
+ * @param badgeCount 大于 0 时在图标右上角叠一个强调色计数徽标（如评论数）。
+ */
+@Composable
+fun CouiTopBarAction(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    badgeCount: Int = 0,
+) {
+    CouiTopBarActionSlot(
+        painter = rememberVectorPainter(icon),
+        contentDescription = contentDescription,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        badgeCount = badgeCount,
+    )
+}
+
+/** 位图/矢量资源版本的同一按钮。 */
+@Composable
+fun CouiTopBarAction(
+    @DrawableRes iconRes: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    badgeCount: Int = 0,
+) {
+    CouiTopBarActionSlot(
+        painter = painterResource(iconRes),
+        contentDescription = contentDescription,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        badgeCount = badgeCount,
+    )
+}
+
+@Composable
+private fun CouiTopBarActionSlot(
+    painter: Painter,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    badgeCount: Int,
+) {
+    if (Build.VERSION.SDK_INT >= 34) {
+        CouiFloatingTopBarAction(painter, contentDescription, onClick, modifier, enabled, badgeCount)
+    } else {
+        CouiFlatTopBarAction(painter, contentDescription, onClick, modifier, enabled, badgeCount)
+    }
+}
+
+@RequiresApi(34)
+@Composable
+private fun CouiFloatingTopBarAction(
+    painter: Painter,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    badgeCount: Int,
+) {
+    TopAppBarButton(
+        modifier = modifier,
+        onClick = onClick,
+        enabled = enabled,
+    ) {
+        CouiTopBarActionIcon(painter, contentDescription, badgeCount)
+    }
+}
+
+@Composable
+private fun CouiFlatTopBarAction(
+    painter: Painter,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    badgeCount: Int,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val dark = CouiTheme.isDark
+    Box(
+        modifier = modifier
+            .size(40.dp)
+            .clip(CouiCapsuleShape)
+            .couiToolbarFeedback(dark, interaction, enabled)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        CouiTopBarActionIcon(painter, contentDescription, badgeCount)
+    }
+}
+
+/** 图标颜色跟随顶栏内容色（顶栏内容槽由 LocalCouiContentColor 提供）。 */
+@Composable
+private fun CouiTopBarActionIcon(
+    painter: Painter,
+    contentDescription: String,
+    badgeCount: Int,
+) {
+    val scheme = CouiTheme.colorScheme
+    val tint = LocalCouiContentColor.current.takeOrElse { scheme.onSurface }
+    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+        Image(
+            painter = painter,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(24.dp),
+            colorFilter = ColorFilter.tint(tint),
+        )
+        if (badgeCount > 0) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .clip(CircleShape)
+                    .background(scheme.accent)
+                    .padding(horizontal = 4.dp, vertical = 1.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(
+                    text = if (badgeCount > 99) "99+" else badgeCount.toString(),
+                    style = TextStyle(
+                        color = scheme.onAccent,
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                )
+            }
+        }
+    }
+}
