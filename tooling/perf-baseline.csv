@@ -12,3 +12,4 @@ timestamp,phase,device,refresh_hz,cluster,screen,action,p50_ms,p90_ms,janky_pct,
 2026-12-06 22:48:00,P6H,"Xiaomi 24129PN74C / Android 17 (SDK 37) / 1200x2670 @520dpi",120,C6,"下载 / 账户 / 签到 / 创作中心",纵向滚动,n/a,n/a,n/a,n/a,1,self_round1,"未采集：需登录账号且站点不可达；下载页无任务数据"
 2026-12-06 22:48:00,P6H,"Xiaomi 24129PN74C / Android 17 (SDK 37) / 1200x2670 @520dpi",120,A2,"播放页","连续播放 30 分钟 + 翻页 100 次",n/a,n/a,n/a,n/a,1,self_round1,"未执行：站点 TLS 不可达，无法取得可播放媒体源"
 2026-12-06 22:48:00,P6H,"Xiaomi 24129PN74C / Android 17 (SDK 37) / 1200x2670 @520dpi",120,A3,"getchu 列表 / 详情",进出各 5 次后读 meminfo,n/a,n/a,n/a,n/a,1,self_round1,"未执行：getchu 需要站点数据，TLS 不可达"
+2026-12-06 23:10:44,P6H,"Xiaomi 24129PN74C / Android 17 (SDK 37) / 1200x2670 @520dpi",120,"A1（内存压力）","外观与交互（设置页）","am send-trim-memory RUNNING_CRITICAL",n/a,n/a,n/a,n/a,1,self_round1,"进程 PID 16636 存活不变；TOTAL PSS 112784→82559 kB（onTrimMemory 清空 Coil 内存缓存）；/data 剩余 462G，未做真实写满测试（会污染设备存储）"
