@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package com.yenaly.han1meviewer.ui.coui.component
+
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.itos.coui.effect.couiToolbarFeedback
+import com.itos.coui.layout.Scaffold
+import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
+import com.itos.coui.theme.LocalCouiContentColor
+import com.itos.coui.topappbar.TopAppBar
+import com.itos.coui.topappbar.TopAppBarButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Back
+
+/**
+ * ColorOS 页面基座：COUI [Scaffold] + 紧凑 [TopAppBar]。
+ *
+ * [Scaffold] 只为顶栏、底栏和浮动操作提供 backdrop；正文里需要 backdrop 的组件
+ * （分类栏、玻璃卡片等）必须自己按需提供，本组件不替正文建立 backdrop。
+ * [content] 必须应用返回的 [PaddingValues] 并消费它，否则会与顶栏/底栏重叠。
+ */
+@Composable
+fun CouiScaffold(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+    floatingActionButton: (@Composable BoxScope.() -> Unit)? = null,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = title,
+                        kind = CouiTextKind.TopBar,
+                        textAlign = TextAlign.Start,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                // 无返回回调时不占导航槽位，标题由顶栏自行贴起始侧排布。
+                navigationIcon = { if (onBack != null) CouiTopBarBackButton(onBack) },
+                actions = actions,
+            )
+        },
+        bottomBar = bottomBar,
+        floatingActionButton = floatingActionButton,
+        content = content,
+    )
+}
+
+/**
+ * 顶栏返回按钮。[TopAppBarButton] 是 API 34 起的浮动材质组件（RuntimeShader），
+ * 低于该版本改用同尺寸的平板按钮，保留同一位置与反馈。
+ */
+@Composable
+private fun CouiTopBarBackButton(onBack: () -> Unit) {
+    if (Build.VERSION.SDK_INT >= 34) {
+        CouiFloatingBackButton(onBack)
+    } else {
+        CouiFlatBackButton(onBack)
+    }
+}
+
+@RequiresApi(34)
+@Composable
+private fun CouiFloatingBackButton(onBack: () -> Unit) {
+    TopAppBarButton(onClick = onBack) {
+        CouiBackIcon()
+    }
+}
+
+@Composable
+private fun CouiFlatBackButton(onBack: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val dark = CouiTheme.isDark
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(CouiCapsuleShape)
+            .couiToolbarFeedback(dark, interaction, enabled = true)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onBack),
+        contentAlignment = Alignment.Center,
+    ) {
+        CouiBackIcon()
+    }
+}
+
+/** 顶栏按钮内容槽：颜色由顶栏提供的 [LocalCouiContentColor] 决定。 */
+@Composable
+private fun CouiBackIcon() {
+    Image(
+        painter = rememberVectorPainter(MiuixIcons.Regular.Back),
+        contentDescription = "返回",
+        modifier = Modifier.size(24.dp),
+        colorFilter = ColorFilter.tint(LocalCouiContentColor.current),
+    )
+}

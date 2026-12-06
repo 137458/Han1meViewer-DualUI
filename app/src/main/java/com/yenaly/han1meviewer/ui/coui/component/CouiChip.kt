@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package com.yenaly.han1meviewer.ui.coui.component
+
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.chip.ChipTabRow
+import com.itos.coui.chip.CouiChipTabItem
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
+
+/**
+ * 分类栏选中下标归一化：[ChipTabRow] 要求选中项必须属于当前列表，
+ * 越界或空列表会导致 require 崩溃，因此这里先做一次纯计算。
+ */
+internal fun couiChipSelectedIndex(size: Int, requested: Int): Int = when {
+    size <= 0 -> -1
+    requested in 0 until size -> requested
+    else -> 0
+}
+
+/**
+ * 单行受控单选分类栏。
+ *
+ * API 34 起使用 COUI 玻璃分类栏；低于该版本 [ChipTabRow] 依赖 RuntimeShader，
+ * 降级为同几何的实心胶囊行（见 CouiChipPill），选中/回调语义保持一致。
+ */
+@Composable
+fun CouiChipRow(
+    items: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (items.isEmpty()) return
+    val index = couiChipSelectedIndex(items.size, selectedIndex)
+    if (Build.VERSION.SDK_INT >= 34) {
+        CouiChipRowFloating(items, index, onSelect, modifier)
+    } else {
+        CouiChipRowFlat(items, index, onSelect, modifier)
+    }
+}
+
+@RequiresApi(34)
+@Composable
+private fun CouiChipRowFloating(
+    items: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier,
+) {
+    // 分类栏的玻璃材质要采样同级不透明背景；COUI Scaffold 只给顶栏/底栏背景源，
+    // 正文组件须自备，因此这里用一块与页面同色的背景节点作为采样源。
+    val backdrop = rememberCouiBackdrop()
+    val background = CouiTheme.colorScheme.background
+    Box(modifier.fillMaxWidth()) {
+        Box(Modifier.matchParentSize().couiBackdrop(backdrop).background(background))
+        ChipTabRow(
+            modifier = Modifier.fillMaxWidth(),
+            items = items.mapIndexed { index, label -> CouiChipTabItem(index, label) },
+            selectedKey = selectedIndex,
+            onSelectedKeyChange = { key -> onSelect(key as Int) },
+            backdrop = backdrop,
+        )
+    }
+}
+
+@Composable
+private fun CouiChipRowFlat(
+    items: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items.forEachIndexed { index, label ->
+            CouiChipPill(
+                label = label,
+                selected = index == selectedIndex,
+                onClick = { onSelect(index) },
+            )
+        }
+    }
+}
+
+/**
+ * 标签：COUI 胶囊几何 + 主题色；[onClick] 非空时才是可点的单选标签。
+ *
+ * API 34 起 COUI 的 ChipTab 需要背景采样源，单标签通常叠在任意内容上，
+ * 没有可靠的不透明源，因此这里统一用实心胶囊，避免玻璃材质退化成纯色块。
+ */
+@Composable
+fun CouiTag(
+    text: String,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    CouiChipPill(label = text, selected = selected, modifier = modifier, onClick = onClick)
+}
+
+/** 实心胶囊：分类项与标签共用同一几何（32dp 高、胶囊圆角、强调色选中）。 */
+@Composable
+private fun CouiChipPill(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val scheme = CouiTheme.colorScheme
+    val click = if (onClick != null) {
+        Modifier
+            .couiButtonFeedback(CouiTheme.isDark, interaction)
+            .selectable(
+                selected = selected,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            )
+    } else {
+        Modifier
+    }
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = 52.dp, minHeight = 32.dp)
+            .clip(CouiCapsuleShape)
+            .background(if (selected) scheme.accent else scheme.container)
+            .then(click)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            kind = CouiTextKind.Search,
+            color = if (selected) scheme.onAccent else scheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}

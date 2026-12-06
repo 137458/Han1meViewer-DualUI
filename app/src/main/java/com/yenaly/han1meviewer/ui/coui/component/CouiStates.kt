@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package com.yenaly.han1meviewer.ui.coui.component
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
+import com.yenaly.han1meviewer.logic.state.PageState
+import com.yenaly.han1meviewer.logic.state.dataOrNull
+
+/** 页面状态到 COUI 展示分支的枚举；纯值类型，便于脱离组合环境做单测。 */
+internal enum class CouiPageBranch {
+    /** 有数据：直接渲染内容。 */
+    Content,
+
+    /** 有数据但刷新失败：渲染缓存内容，并在顶部叠加错误条。 */
+    ContentWithError,
+
+    /** 首次加载中。 */
+    Loading,
+
+    /** 无数据（含分页到底）。 */
+    Empty,
+
+    /** 加载失败且无缓存。 */
+    Error,
+}
+
+/**
+ * [PageState] → 展示分支的唯一映射。
+ *
+ * [PageState.Error] 携带 [PageState.Error.cachedInfo] 时仍算"有数据"，走
+ * [CouiPageBranch.ContentWithError]；没有缓存才是纯错误态。
+ */
+internal fun <T> couiPageBranchOf(state: PageState<T>): CouiPageBranch = when (state) {
+    is PageState.Success -> CouiPageBranch.Content
+    is PageState.Error -> if (state.cachedInfo != null) {
+        CouiPageBranch.ContentWithError
+    } else {
+        CouiPageBranch.Error
+    }
+
+    PageState.Loading -> CouiPageBranch.Loading
+    PageState.Empty, PageState.NoMoreData -> CouiPageBranch.Empty
+}
+
+/** 首次加载态：居中环形进度 + 可选提示。 */
+@Composable
+fun CouiLoadingState(modifier: Modifier = Modifier, message: String? = null) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        CouiLoadingIndicator()
+        if (!message.isNullOrBlank()) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = message,
+                kind = CouiTextKind.ItemSummary,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/**
+ * 环形进度指示器。
+ *
+ * COUI-Kit 没有通用不确定进度组件（ConicGlowProgressBar 是歌曲进度且需 API 33），
+ * 因此用基础 Canvas 绘制一段旋转圆弧，只占用主题强调色，不引入额外依赖。
+ */
+@Composable
+private fun CouiLoadingIndicator(modifier: Modifier = Modifier) {
+    val color = CouiTheme.colorScheme.accent
+    val transition = rememberInfiniteTransition(label = "couiLoading")
+    val rotation by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
+        label = "rotation",
+    )
+    val sweep by transition.animateFloat(
+        initialValue = 0.15f,
+        targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "sweep",
+    )
+    Canvas(modifier.size(32.dp)) {
+        val stroke = 3.dp.toPx()
+        drawArc(
+            color = color,
+            startAngle = rotation,
+            sweepAngle = sweep * 360f,
+            useCenter = false,
+            topLeft = Offset(stroke / 2f, stroke / 2f),
+            size = Size(size.width - stroke, size.height - stroke),
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
+    }
+}
+
+/** 空态：主提示 + 可选副提示。 */
+@Composable
+fun CouiEmptyState(modifier: Modifier = Modifier, hint: String, subHint: String = "") {
+    Column(
+        modifier = modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(text = hint, kind = CouiTextKind.ItemTitle)
+        if (subHint.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = subHint,
+                kind = CouiTextKind.ItemSummary,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** 错误态：错误文案 + 可选重试。 */
+@Composable
+fun CouiErrorState(
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    onRetry: (() -> Unit)? = null,
+) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = message?.takeIf { it.isNotBlank() } ?: COUI_DEFAULT_ERROR,
+            kind = CouiTextKind.ItemTitle,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (onRetry != null) {
+            Spacer(Modifier.height(16.dp))
+            CouiRetryButton(onRetry)
+        }
+    }
+}
+
+/** 强调色胶囊重试按钮；COUI-Kit 未提供通用按钮组件，这里按其圆角与按压反馈规则拼装。 */
+@Composable
+private fun CouiRetryButton(onRetry: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val dark = CouiTheme.isDark
+    val scheme = CouiTheme.colorScheme
+    Box(
+        Modifier
+            .defaultMinSize(minWidth = 88.dp, minHeight = 40.dp)
+            .clip(CouiShape(20.dp, 3f))
+            .background(scheme.accent)
+            .couiButtonFeedback(dark, interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onRetry,
+            )
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = "重试", kind = CouiTextKind.ItemTitle, color = scheme.onAccent)
+    }
+}
+
+/**
+ * [PageState] 宿主：按 [couiPageBranchOf] 的分支渲染内容、加载、空态与错误。
+ *
+ * 有缓存数据的刷新失败不清空页面，只在内容上方叠加错误条。
+ */
+@Composable
+fun <T> CouiPageStateHost(
+    state: PageState<T>,
+    modifier: Modifier = Modifier,
+    emptyHint: String,
+    loadingMessage: String? = null,
+    onRetry: (() -> Unit)? = null,
+    content: @Composable (T) -> Unit,
+) {
+    val info = state.dataOrNull
+    when (couiPageBranchOf(state)) {
+        CouiPageBranch.Content -> if (info != null) {
+            Box(modifier) { content(info) }
+        } else {
+            CouiEmptyState(modifier = modifier, hint = emptyHint)
+        }
+
+        CouiPageBranch.ContentWithError -> if (info != null) {
+            Column(modifier.fillMaxSize()) {
+                CouiErrorBar(
+                    throwable = (state as? PageState.Error)?.throwable,
+                    onRetry = onRetry,
+                )
+                Box(Modifier.weight(1f)) { content(info) }
+            }
+        } else {
+            CouiErrorState(
+                modifier = modifier,
+                message = (state as? PageState.Error)?.throwable?.message,
+                onRetry = onRetry,
+            )
+        }
+
+        CouiPageBranch.Loading -> CouiLoadingState(modifier = modifier, message = loadingMessage)
+        CouiPageBranch.Empty -> CouiEmptyState(modifier = modifier, hint = emptyHint)
+        CouiPageBranch.Error -> CouiErrorState(
+            modifier = modifier,
+            message = (state as? PageState.Error)?.throwable?.message,
+            onRetry = onRetry,
+        )
+    }
+}
+
+/** 缓存内容顶部的错误条：一行错误文案 + 可选重试。 */
+@Composable
+private fun CouiErrorBar(throwable: Throwable?, onRetry: (() -> Unit)?) {
+    val interaction = remember { MutableInteractionSource() }
+    val dark = CouiTheme.isDark
+    val scheme = CouiTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().background(scheme.card).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            modifier = Modifier.weight(1f),
+            text = throwable?.message?.takeIf { it.isNotBlank() } ?: COUI_DEFAULT_ERROR,
+            kind = CouiTextKind.ItemSummary,
+            color = scheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (onRetry != null) {
+            Spacer(Modifier.width(12.dp))
+            Text(
+                modifier = Modifier
+                    .clip(CouiShape(12.dp, 3f))
+                    .couiButtonFeedback(dark, interaction)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onRetry,
+                    )
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                text = "重试",
+                kind = CouiTextKind.ItemSummary,
+                color = scheme.accent,
+            )
+        }
+    }
+}
+
+private const val COUI_DEFAULT_ERROR = "加载失败"
