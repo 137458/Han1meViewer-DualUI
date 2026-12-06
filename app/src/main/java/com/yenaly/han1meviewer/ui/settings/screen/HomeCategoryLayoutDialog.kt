@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.runtime.Composable
@@ -43,7 +44,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
-import androidx.compose.foundation.lazy.LazyColumn as ComposeLazyColumn
 
 @Composable
 internal fun HomeCategoryLayoutDialog(
@@ -70,12 +70,13 @@ internal fun HomeCategoryLayoutDialog(
         title = stringResource(R.string.home_category_layout),
         onDismissRequest = onDismiss,
     ) {
-        ComposeLazyColumn(
+        LazyColumn(
             state = lazyListState,
             modifier = Modifier
                 .heightIn(max = 520.dp)
                 .verticalScrollbar(lazyListState),
             verticalArrangement = Arrangement.spacedBy(8.dp),
+            enableItemAnimation = false,
         ) {
             item(key = "summary") {
                 Text(

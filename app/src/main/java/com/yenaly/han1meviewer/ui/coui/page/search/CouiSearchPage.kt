@@ -8,8 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -546,7 +545,7 @@ private fun CouiHistoryList(
             color = CouiTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = CouiDimens.Space20, top = CouiDimens.Space12, bottom = CouiDimens.Space6),
         )
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), enableItemAnimation = false) {
             items(histories) { history ->
                 Row(
                     modifier = Modifier

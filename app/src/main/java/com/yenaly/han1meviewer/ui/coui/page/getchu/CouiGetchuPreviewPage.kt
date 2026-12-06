@@ -15,8 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -123,6 +122,7 @@ fun CouiGetchuPreviewContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+        enableItemAnimation = false,
     ) {
         preview.groups.forEach { group ->
             item(key = "date-${group.releaseDate}") {

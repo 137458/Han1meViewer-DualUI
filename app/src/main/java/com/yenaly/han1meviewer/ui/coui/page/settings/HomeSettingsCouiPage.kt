@@ -14,8 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +75,7 @@ fun CouiHomeSettingsContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = CouiDimens.Space16, end = CouiDimens.Space16, top = CouiDimens.Space8, bottom = CouiDimens.Space24),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space10),
+        enableItemAnimation = false,
     ) {
         items(SettingsCategory.entries, key = { it.key }) { category ->
             CouiCard(onClick = { onOpenCategory(category) }) {

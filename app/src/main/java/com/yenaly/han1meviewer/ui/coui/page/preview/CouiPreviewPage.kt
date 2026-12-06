@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -341,6 +341,7 @@ fun CouiPreviewContent(
                 .padding(paddingValues),
             contentPadding = PaddingValues(bottom = CouiDimens.Space24),
             verticalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
+            enableItemAnimation = false,
         ) {
             item {
                 CouiPreviewHeader(headerImageUrl = uiState.monthHeaderState.headerImageUrl)

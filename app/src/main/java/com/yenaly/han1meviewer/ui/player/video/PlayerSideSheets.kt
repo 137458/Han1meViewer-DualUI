@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -388,7 +388,7 @@ internal fun KeyframesSheet(
         return
     }
 
-    LazyColumn {
+    LazyColumn(enableItemAnimation = false) {
         itemsIndexed(list, key = { _, item -> item.position }) { index, item ->
             Row(
                 modifier = Modifier

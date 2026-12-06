@@ -8,8 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -75,6 +74,7 @@ fun CouiSharedHKeyframesContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(CouiDimens.Space16),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+        enableItemAnimation = false,
     ) {
         items(items) { item ->
             when (item) {

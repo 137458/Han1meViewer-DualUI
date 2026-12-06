@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -98,6 +98,7 @@ fun CouiHKeyframeSettingsContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = CouiDimens.Space24),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
+        enableItemAnimation = false,
     ) {
         item {
             CouiSettingGroup {

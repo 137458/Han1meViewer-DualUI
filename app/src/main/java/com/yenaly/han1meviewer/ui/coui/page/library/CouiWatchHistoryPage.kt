@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -279,6 +279,7 @@ private fun CouiLocalHistoryPane(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = CouiDimens.Space16, end = CouiDimens.Space16, top = CouiDimens.Space4, bottom = CouiDimens.Space24),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space10),
+        enableItemAnimation = false,
     ) {
         item {
             Text(

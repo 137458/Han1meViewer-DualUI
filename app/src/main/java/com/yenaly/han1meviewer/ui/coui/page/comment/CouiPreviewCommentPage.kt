@@ -23,9 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -659,6 +658,7 @@ private fun CouiCommentList(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
+        enableItemAnimation = false,
     ) {
         items(comments, key = { it.stableKey }) { comment ->
             CouiCommentCard(

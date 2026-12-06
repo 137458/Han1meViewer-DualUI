@@ -13,8 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -316,6 +315,7 @@ fun CouiHKeyframesContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(CouiDimens.Space16),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+        enableItemAnimation = false,
     ) {
         items(items, key = { it.videoCode }) { entity ->
             CouiCard {
