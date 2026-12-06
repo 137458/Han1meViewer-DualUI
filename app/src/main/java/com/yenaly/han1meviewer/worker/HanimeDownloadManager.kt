@@ -80,15 +80,13 @@ object HanimeDownloadManager {
             downloadChannel.trySend(DownloadMsg.ProcessNext)
         }
 
-    private val workManager = WorkManager.getInstance(applicationContext)
+    // 必须惰性取用：R8 混淆后本对象的 <clinit> 可能早于 Application.onCreate 执行，
+    // 此时 lateinit 的 applicationContext 尚未赋值，静态初始化访问会直接崩溃（P6H-1 实测）。
+    private val workManager by lazy { WorkManager.getInstance(applicationContext) }
 
     // 信号量限制同时下载的任务数量（与调度器上限同源，作为第二道闸）
     private var semaphore: Semaphore = Semaphore(1)
 
-    init {
-        // 用 Preferences 里的值初始化，保证 0 会被转换成 Int.MAX_VALUE
-        maxConcurrentDownloadCount = Preferences.downloadCountLimit
-    }
 
     // 任务异常终止后的重排次数（videoCode -> 次数），用于防止病态任务无限重排
     private val anomalyRelaunchCounts = mutableMapOf<String, Int>()
@@ -154,6 +152,9 @@ object HanimeDownloadManager {
      */
     suspend fun init() {
         Log.d(TAG, "init")
+        // 用 Preferences 里的值初始化，保证 0 会被转换成 Int.MAX_VALUE。
+        // 读取偏好需要 Context，因此从 <clinit> 移到此处（由 AppSession 在进程就绪后调用）。
+        maxConcurrentDownloadCount = Preferences.downloadCountLimit
         val allDownloading =
             DownloadDatabase.instance.hanimeDownloadDao.loadAllDownloadingHanimeOnce()
         allDownloading.forEach { entity ->

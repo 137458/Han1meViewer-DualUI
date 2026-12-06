@@ -157,6 +157,17 @@ class HanimeApplication : BaseApplication(), SingletonImageLoader.Factory, Confi
     }
 
     private fun initFirebase() {
+        // google-services.json 缺失时构建脚本不会应用 Firebase 插件，此时
+        // FirebaseApp 没有默认实例，任何 Firebase.* 调用都会抛 IllegalStateException。
+        // 本地开发与未配置密钥的构建必须仍能启动，这里整体降级为关闭上报。
+        try {
+            initFirebaseOrThrow()
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Firebase 未初始化，跳过上报初始化: ${e.message}")
+        }
+    }
+
+    private fun initFirebaseOrThrow() {
         // 用于处理 Firebase Analytics 初始化
         Firebase.analytics.setAnalyticsCollectionEnabled(Preferences.isAnalyticsEnabled)
         // 用于处理 Firebase Crashlytics 初始化
