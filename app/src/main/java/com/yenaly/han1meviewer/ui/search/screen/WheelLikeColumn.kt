@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +23,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun <T> WheelLikeColumn(
@@ -43,8 +43,8 @@ fun <T> WheelLikeColumn(
         Text(
             modifier = Modifier.align(Alignment.CenterHorizontally),
             text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
+            style = MiuixTheme.textStyles.title3,
+            color = MiuixTheme.colorScheme.primary,
         )
         LazyColumn(
             modifier = Modifier
@@ -59,11 +59,10 @@ fun <T> WheelLikeColumn(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     color = if (isSelected) {
-                        MaterialTheme.colorScheme.primary
+                        MiuixTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.96f)
+                        MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f)
                     },
-                    tonalElevation = if (isSelected) 2.dp else 0.dp,
                     onClick = { onSelect(value) },
                 ) {
                     Box(
@@ -73,9 +72,9 @@ fun <T> WheelLikeColumn(
                         Text(
                             text = label(value),
                             color = if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimary
+                                MiuixTheme.colorScheme.onPrimary
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                MiuixTheme.colorScheme.onSurfaceVariantSummary
                             },
                         )
                     }

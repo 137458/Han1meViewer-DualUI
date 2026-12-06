@@ -18,19 +18,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -68,6 +55,14 @@ import com.yenaly.han1meviewer.ui.search.model.AdvancedSearchDialogState
 import com.yenaly.han1meviewer.ui.search.model.SearchScopeSection
 import com.yenaly.han1meviewer.ui.search.viewmodel.SearchViewModel
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 private val advancedSearchTagScopeResIds = listOf(
     R.string.video_attr,
@@ -79,7 +74,6 @@ private val advancedSearchTagScopeResIds = listOf(
     R.string.sex_position,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdvancedSearchSheet(
     viewModel: SearchViewModel,
@@ -91,13 +85,8 @@ fun AdvancedSearchSheet(
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     var dialogState by remember { mutableStateOf<AdvancedSearchDialogState?>(null) }
     var selectionVersion by remember { mutableIntStateOf(0) }
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(
-            SheetValue.Hidden,
-            SheetValue.Expanded,
-        ),
-    )
+    // 弹层可见性：Miuix WindowBottomSheet 用布尔驱动，关闭后由路由卸载
+    var sheetVisible by remember { mutableStateOf(true) }
     val typeLabel = stringResource(R.string.type)
     val sortLabel = stringResource(R.string.sort_option)
     val tagLabel = stringResource(R.string.tag)
@@ -146,9 +135,12 @@ fun AdvancedSearchSheet(
         updateSelection = ::updateSelection,
     )
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
+    WindowBottomSheet(
+        show = sheetVisible,
+        onDismissRequest = {
+            sheetVisible = false
+            onDismiss()
+        },
     ) {
         Surface(
             modifier = Modifier
@@ -159,6 +151,7 @@ fun AdvancedSearchSheet(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(max = 560.dp)
                     .padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -166,7 +159,7 @@ fun AdvancedSearchSheet(
                 item {
                     Text(
                         text = stringResource(R.string.advanced_search),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MiuixTheme.textStyles.headline2,
                     )
                 }
                 if (histories.isNotEmpty()) {
@@ -423,11 +416,13 @@ private fun AdvancedSearchMultiChoiceDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.pair_widely),
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MiuixTheme.textStyles.title3,
+                            color = MiuixTheme.colorScheme.onSurface,
                         )
                         Text(
                             text = stringResource(R.string.pair_widely_alert),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                     }
                     PawSwitch(
@@ -435,28 +430,15 @@ private fun AdvancedSearchMultiChoiceDialog(
                         onCheckedChange = { broad = it },
                     )
                 }
-                PrimaryScrollableTabRow(
+                // M3 PrimaryScrollableTabRow + Tab → Miuix TabRow（字符串标签，自带横向滚动）
+                TabRow(
+                    tabs = state.scopes.map { stringResource(it.titleRes) },
                     selectedTabIndex = pagerState.currentPage,
-                    edgePadding = 16.dp,
-                    divider = {},
-                ) {
-                    state.scopes.forEachIndexed { index, scopeSection ->
-                        Tab(
-                            selected = pagerState.currentPage == index,
-                            onClick = {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(index)
-                                }
-                            },
-                            text = {
-                                Text(
-                                    text = stringResource(scopeSection.titleRes),
-                                    softWrap = false,
-                                )
-                            },
-                        )
-                    }
-                }
+                    onTabSelected = { index ->
+                        scope.launch { pagerState.animateScrollToPage(index) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.height(320.dp),
@@ -538,30 +520,28 @@ private fun AdvancedSearchReleaseDateDialog(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    FilledTonalButton(
+                    // M3 FilledTonalButton 切换组 → 自绘胶囊（与 AdvancedSearchChip 同一套做法）
+                    CriteriaPill(
+                        label = stringResource(R.string.specific_y_m),
+                        selected = selectedTab == 0,
                         modifier = Modifier.weight(1f),
-                        onClick = { selectedTab = 0 }
-                    ) {
-                        Text(stringResource(R.string.specific_y_m))
-                    }
-                    FilledTonalButton(
+                        onClick = { selectedTab = 0 },
+                    )
+                    CriteriaPill(
+                        label = stringResource(R.string.approximate_range),
+                        selected = selectedTab == 1,
                         modifier = Modifier.weight(1f),
-                        onClick = { selectedTab = 1 }
-                    ) {
-                        Text(stringResource(R.string.approximate_range))
-                    }
+                        onClick = { selectedTab = 1 },
+                    )
                 }
                 if (selectedTab == 0) {
                     TextButton(
+                        text = stringResource(
+                            if (yearOnly) R.string.switch_to_year_month else R.string.switch_to_year
+                        ),
                         modifier = Modifier.align(Alignment.CenterHorizontally),
-                        onClick = { yearOnly = !yearOnly }
-                    ) {
-                        Text(
-                            stringResource(
-                                if (yearOnly) R.string.switch_to_year_month else R.string.switch_to_year
-                            )
-                        )
-                    }
+                        onClick = { yearOnly = !yearOnly },
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -613,7 +593,8 @@ private fun AdvancedSearchHistorySection(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = stringResource(R.string.advanced_search_combination),
-            style = MaterialTheme.typography.titleMedium,
+            style = MiuixTheme.textStyles.title2,
+            color = MiuixTheme.colorScheme.onSurface,
         )
         LazyColumn(
             modifier = Modifier.heightIn(max = 300.dp),
@@ -709,17 +690,51 @@ private fun AdvancedSearchActionSection(
     ) {
         Text(
             text = stringResource(R.string.search_options_tips),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
-        FilledIconButton(
+        IconButton(
             onClick = onSearch,
             modifier = Modifier.size(60.dp),
+            backgroundColor = MiuixTheme.colorScheme.primary,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_baseline_search_24),
                 contentDescription = stringResource(R.string.search),
+                tint = MiuixTheme.colorScheme.onPrimary,
             )
         }
+    }
+}
+
+/** 双态胶囊按钮：Miuix 无 FilledTonalButton，用 Surface 自绘选中态。 */
+@Composable
+private fun CriteriaPill(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) {
+            MiuixTheme.colorScheme.primary
+        } else {
+            MiuixTheme.colorScheme.surfaceContainer
+        },
+        contentColor = if (selected) {
+            MiuixTheme.colorScheme.onPrimary
+        } else {
+            MiuixTheme.colorScheme.onSurfaceVariantSummary
+        },
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            style = MiuixTheme.textStyles.footnote1,
+        )
     }
 }
 

@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -36,17 +35,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -70,6 +59,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.logic.prefs.Preferences
@@ -94,12 +84,20 @@ import com.yenaly.han1meviewer.ui.component.content.LoadingContent
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
+import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import com.yenaly.han1meviewer.ui.theme.VideoNormalCardMinWidth
 import com.yenaly.han1meviewer.ui.theme.VideoSimplifiedCardMinWidth
 import com.yenaly.han1meviewer.ui.search.viewmodel.SearchViewModel
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -110,11 +108,7 @@ import kotlin.time.Duration.Companion.milliseconds
 // 搜索主屏幕
 // ─────────────────────────────────────────────
 
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class,
-    FlowPreview::class
-)
+@OptIn(FlowPreview::class)
 @Composable
 fun SearchScreen(
     modifier: Modifier = Modifier,
@@ -136,7 +130,6 @@ fun SearchScreen(
     var isLeavingScreen by remember { mutableStateOf(false) }
     val hideWatched by viewModel.hideWatched.collectAsStateWithLifecycle()
 
-    val refreshState = rememberPullToRefreshState()
     val gridState = rememberLazyGridState(
         initialFirstVisibleItemIndex = viewModel.gridFirstVisibleItemIndex,
         initialFirstVisibleItemScrollOffset = viewModel.gridFirstVisibleItemScrollOffset,
@@ -331,7 +324,7 @@ fun SearchScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MiuixTheme.colorScheme.background)
     ) {
         SearchAppBar(searchQuery, { searchQuery = it }, onSearch = {
             val q = searchQuery.trim()
@@ -353,7 +346,7 @@ fun SearchScreen(
                 viewModel.setHideWatched(!hideWatched)
             })
 
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine)
         CollapsingHeaderBox(
             headerVisible = filter.isNotEmpty() && isCriteriaVisible,
             modifier = Modifier.fillMaxSize(),
@@ -383,7 +376,6 @@ fun SearchScreen(
             HanimePullToRefreshBox(
                 isRefreshing = searchState.isPullRefreshing,
                 onRefresh = { executeSearch(1) },
-                state = refreshState,
                 modifier = Modifier.fillMaxSize(),
                 indicatorTopPadding = contentPaddingTop,
             ) {
@@ -429,8 +421,8 @@ fun SearchScreen(
                     ) {
                         Text(
                             stringResource(R.string.recent_searches),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                         SearchHistoryList(
@@ -469,7 +461,7 @@ fun SearchAppBar(
 ) {
     val kb = LocalSoftwareKeyboardController.current
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = MiuixTheme.colorScheme.surface,
         shadowElevation = 2.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -482,46 +474,34 @@ fun SearchAppBar(
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    stringResource(R.string.back),
-                    tint = MaterialTheme.colorScheme.onSurface
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.back),
+                    tint = MiuixTheme.colorScheme.onSurface,
                 )
             }
-            Box(
+            // 搜索框：M3 BasicTextField + 手写 placeholder → Miuix TextField（内建 label 占位）
+            TextField(
+                value = query,
+                onValueChange = onQueryChange,
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(28.dp))
                     .focusRequester(focusRequester)
-            ) {
-                BasicTextField(
-                    value = query, onValueChange = onQueryChange,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .onFocusChanged { onFocusChanged(it.isFocused) }
-                        .padding(horizontal = 16.dp),
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { kb?.hide(); onSearch() }),
-                    decorationBox = { inner ->
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                            if (query.isEmpty()) Text(
-                                stringResource(R.string.search_video_hint),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            inner()
-                        }
-                    }
-                )
-            }
+                    .onFocusChanged { onFocusChanged(it.isFocused) },
+                insideMargin = DpSize(16.dp, 8.dp),
+                cornerRadius = 28.dp,
+                label = stringResource(R.string.search_video_hint),
+                useLabelAsPlaceholder = true,
+                textStyle = MiuixTheme.textStyles.body1.copy(color = MiuixTheme.colorScheme.onSurface),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { kb?.hide(); onSearch() }),
+                cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+            )
             if (query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
                 Icon(
-                    Icons.Default.Close,
-                    stringResource(R.string.clear_checkin),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.clear_checkin),
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
             // 右侧按钮：隐藏/显示已观看的搜索结果
@@ -532,15 +512,15 @@ fun SearchAppBar(
                         contentDescription = stringResource(
                             if (hideWatched) R.string.show_watched else R.string.hide_watched
                         ),
-                        tint = if (hideWatched) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (hideWatched) MiuixTheme.colorScheme.primary
+                        else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
             }
             Text(
-                stringResource(R.string.advanced),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                text = stringResource(R.string.advanced),
+                style = MiuixTheme.textStyles.button,
+                color = MiuixTheme.colorScheme.primary,
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
                     .clickable { onOpenAdvancedSearch() }
@@ -568,7 +548,7 @@ fun SearchHistoryList(
         Column(
             modifier = modifier
                 .background(
-                    MaterialTheme.colorScheme.background
+                    MiuixTheme.colorScheme.background
                 )
         ) {
             histories.forEach { h ->
@@ -580,29 +560,29 @@ fun SearchHistoryList(
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
                     Icon(
-                        Icons.Default.Search,
-                        null,
-                        Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        h.query,
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = h.query,
+                        style = MiuixTheme.textStyles.body2,
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     IconButton(
                         onClick = { onDeleteHistory(h) },
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
-                            Icons.Default.Close,
-                            "删除",
-                            Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "删除",
+                            modifier = Modifier.size(16.dp),
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                     }
                 }
@@ -683,7 +663,6 @@ fun SearchResultsGrid(
 // 搜索状态 / 筛选标签
 // ─────────────────────────────────────────────
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SearchStateIndicator(
     state: PageState<PagedList<HanimeSearchResult>>,
@@ -763,76 +742,80 @@ private fun ActiveSearchCriteria(
     ) {
         filter.genre?.let {
             val label = viewModel.genres.find { option -> option.searchKey == it }?.name ?: it
-            AssistChip(
+            CriteriaChip(
+                label = "${stringResource(R.string.type)}: $label",
                 onClick = onClearGenre,
-                label = { Text("${stringResource(R.string.type)}: $label") },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                ),
             )
         }
         if (filter.tagCount > 0) {
-            AssistChip(
+            CriteriaChip(
+                label = "${stringResource(R.string.tag)} (${filter.tagCount})",
                 onClick = onClearTagCount,
-                label = { Text("${stringResource(R.string.tag)} (${filter.tagCount})") },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                ),
             )
         }
         filter.sort?.let {
             val label = viewModel.sortOptions.find { option -> option.searchKey == it }?.name ?: it
-            AssistChip(
+            CriteriaChip(
+                label = "${stringResource(R.string.sort_option)}: $label",
                 onClick = onClearSort,
-                label = { Text("${stringResource(R.string.sort_option)}: $label") },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                ),
             )
         }
         filter.releaseDate?.let {
-            AssistChip(
+            CriteriaChip(
+                label = "${stringResource(R.string.release_date)}: $it",
                 onClick = onClearDuration,
-                label = { Text("${stringResource(R.string.release_date)}: $it") },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                ),
             )
         }
         filter.duration?.let {
             val label = viewModel.durations.find { option -> option.searchKey == it }?.name ?: it
-            AssistChip(
+            CriteriaChip(
+                label = "${stringResource(R.string.duration)}: $label",
                 onClick = onClearDuration,
-                label = { Text("${stringResource(R.string.duration)}: $label") },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                ),
             )
         }
         if (filter.brandCount > 0) {
-            AssistChip(
+            CriteriaChip(
+                label = "${stringResource(R.string.brand)} (${filter.brandCount})",
                 onClick = onClearBrandCount,
-                label = { Text("${stringResource(R.string.brand)} (${filter.brandCount})") },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                ),
             )
         }
         if (filter.broad) {
-            AssistChip(
+            CriteriaChip(
+                label = stringResource(R.string.pair_widely),
                 onClick = onClearBroad,
-                label = { Text(stringResource(R.string.pair_widely)) },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                ),
             )
         }
-        AssistChip(
+        CriteriaChip(
+            label = stringResource(R.string.reset),
             onClick = onClearAll,
-            label = { Text(stringResource(R.string.reset)) },
-            colors = AssistChipDefaults.assistChipColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            ),
+            containerColor = MiuixTheme.colorScheme.surfaceVariant,
+            contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+    }
+}
+
+/**
+ * 已生效的搜索条件胶囊。
+ *
+ * Miuix 侧没有 chip / tag 组件，沿用自绘 [Surface]（与 AdvancedSearchChip 同一套做法）。
+ */
+@Composable
+private fun CriteriaChip(
+    label: String,
+    onClick: () -> Unit,
+    containerColor: Color = MiuixTheme.colorScheme.secondaryContainer,
+    contentColor: Color = MiuixTheme.colorScheme.onSecondaryContainer,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = containerColor,
+        contentColor = contentColor,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            style = MiuixTheme.textStyles.footnote1,
         )
     }
 }
@@ -849,13 +832,13 @@ private fun ActiveSearchCriteria(
 @Preview(showBackground = true, name = "搜索页顶栏")
 @Composable
 private fun SearchAppBarPreview() {
-    MaterialTheme { SearchAppBar("", {}, {}, {}, {}, {}, remember { FocusRequester() }) }
+    ComponentPreview { SearchAppBar("", {}, {}, {}, {}, {}, remember { FocusRequester() }) }
 }
 
 @Preview(showBackground = true, name = "搜索结果网格")
 @Composable
 private fun SearchResultsGridPreview() {
-    MaterialTheme {
+    ComponentPreview {
         SearchResultsGrid(
             fakeHomePageVideos,
             PageState.Success(
