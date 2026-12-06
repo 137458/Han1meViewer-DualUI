@@ -1,23 +1,33 @@
 package com.yenaly.han1meviewer.ui.component.video
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
+/** 标签圆角，与原 RoundedCornerShape(10.dp) 一致。 */
+private val SelectableTagCornerRadius = 10.dp
+
+/** 标签内边距，与原 padding(horizontal = 16.dp, vertical = 8.dp) 一致。 */
+private val SelectableTagInsideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+
+/**
+ * 可选中标签：选中态与未选中态的底色/文字色都带过渡动画。
+ *
+ * 载体为 Miuix [Card]（圆角、内边距、按压反馈与卡片族一致），选中态配色走
+ * [MiuixTheme] 色板；标签文字沿用 Material 3 Typography 保持原有度量。
+ */
 @Composable
 fun SelectableTag(
     text: String,
@@ -26,21 +36,24 @@ fun SelectableTag(
     modifier: Modifier = Modifier
 ) {
     val backgroundColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+        targetValue = if (selected) MiuixTheme.colorScheme.primaryContainer else MiuixTheme.colorScheme.surfaceContainerHighest,
         label = "backgroundColor"
     )
 
     val contentColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        targetValue = if (selected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.onSurfaceContainerHighest,
         label = "contentColor"
     )
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(backgroundColor)
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 8.dp), // 内边距
-        contentAlignment = Alignment.Center
+    Card(
+        modifier = modifier,
+        cornerRadius = SelectableTagCornerRadius,
+        insideMargin = SelectableTagInsideMargin,
+        colors = CardDefaults.defaultColors(
+            color = backgroundColor,
+            contentColor = contentColor,
+        ),
+        pressFeedbackType = PressFeedbackType.Sink,
+        onClick = onClick,
     ) {
         Text(
             text = text,

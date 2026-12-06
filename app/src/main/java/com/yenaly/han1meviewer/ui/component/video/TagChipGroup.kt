@@ -3,16 +3,15 @@ package com.yenaly.han1meviewer.ui.component.video
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.ChipColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,13 +30,36 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeTagList2
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardColors
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import kotlin.math.roundToInt
 import kotlin.random.Random
+
+/** 标签胶囊圆角，与原 AssistChip 的 8dp 形状一致。 */
+private val TagChipCornerRadius = 8.dp
+
+/**
+ * 标签胶囊内边距。
+ *
+ * 水平 12dp：Miuix [Card] 的内边距就是胶囊内边距（原 AssistChip 自带更紧凑的内边距），
+ * 16dp 时每个胶囊比迁移前宽约 8dp，第二行可放下的数量从 6 个掉到 4 个；收到 12dp 把密度拉回来。
+ */
+private val TagChipInsideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+
+/** 胶囊描边宽度：让胶囊与页面底色可区分（Miuix [Card] 自身没有 border 参数）。 */
+private val TagChipBorderWidth = 1.dp
 
 /**
  * 标签组组件。
  *
  * 支持流式排列、点击回调，以及可选的“超过两行折叠/展开”模式。
+ *
+ * Miuix 没有 Chip 类组件（basic 包只有 Button/TextButton/IconButton/Card），
+ * 因此标签胶囊用 [Card] + 文本自建：圆角、内边距、按压反馈与 Miuix 卡片族一致。
  */
 @Composable
 fun TagChipGroup(
@@ -92,7 +114,7 @@ fun TagChipGroup(
                 TagChip(
                     tag = tag,
                     onTagClick = onTagClick,
-                    colors = tagColors[tag] ?: AssistChipDefaults.assistChipColors(),
+                    colors = tagColors[tag] ?: CardDefaults.defaultColors(),
                 )
             }
         }.map { measurable -> measurable.measure(contentConstraints) }
@@ -166,16 +188,15 @@ fun TagChipGroup(
         val hasOverflow = collapsible && chipLayout.lineCount > collapsedMaxLines
         val togglePlaceable = if (hasOverflow) {
             subcompose(TagChipSlot.Toggle) {
-                TextButton(onClick = { expanded = !expanded }) {
+                IconButton(onClick = { expanded = !expanded }) {
                     Icon(
                         imageVector = Icons.Filled.KeyboardArrowDown,
                         contentDescription = null,
+                        tint = MiuixTheme.colorScheme.primary,
                         modifier = Modifier.graphicsLayer {
                             rotationZ = arrowRotation
                         },
                     )
-//                    Spacer(modifier = Modifier.width(4.dp))
-//                    Text(text = if (expanded) collapseText else expandText)
                 }
             }.single().measure(contentConstraints)
         } else {
@@ -235,6 +256,7 @@ fun TagChipGroup(
                 Text(
                     text = headerTitle,
                     style = MaterialTheme.typography.titleLarge,
+                    color = MiuixTheme.colorScheme.onBackground,
                 )
             }.map { measurable -> measurable.measure(contentConstraints) }
         } else {
@@ -274,44 +296,72 @@ private enum class TagChipSlot {
 private fun TagChip(
     tag: String,
     onTagClick: ((String) -> Unit)?,
-    colors: ChipColors,
+    colors: CardColors,
 ) {
-    AssistChip(
-        onClick = { onTagClick?.invoke(tag) ?: Unit },
-        label = { Text(tag) },
+    Card(
+        // Miuix Card 没有 border 参数，用标准 Modifier.border 在胶囊边缘补一圈描边；
+        // 形状取与 cornerRadius 相同的圆角，测试环境（squircle 关闭）下两者完全重合。
+        modifier = Modifier.border(
+            width = TagChipBorderWidth,
+            color = MiuixTheme.colorScheme.outline,
+            shape = RoundedCornerShape(TagChipCornerRadius),
+        ),
+        cornerRadius = TagChipCornerRadius,
+        insideMargin = TagChipInsideMargin,
         colors = colors,
-    )
+        pressFeedbackType = PressFeedbackType.Sink,
+        onClick = { onTagClick?.invoke(tag) },
+    ) {
+        Text(
+            text = tag,
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.contentColor,
+        )
+    }
 }
 
+/**
+ * 标签胶囊配色。
+ *
+ * 只收录「容器色 → 该容器上的前景色」且实测对比度足够（WCAG 相对亮度，正文 14sp 需要 ≥ 4.5:1）的配对，
+ * 亮/暗两套色板都达标才留下——胶囊在暗色主题下同样使用这张表。
+ *
+ * 注释里的数值为亮色/暗色两套 [Colors] 的对比度实测值。未收录的候选（都因对比度不足被丢弃）：
+ * onPrimaryContainer 2.76/3.39、onSecondaryContainer 2.06/2.37、onSecondaryContainerVariant 2.00/2.13、
+ * onTertiaryContainer 3.22/3.36、onSurfaceContainerHigh 2.08/2.70、
+ * 主色 alpha 底配同色实心字（primary 2.95/3.16、error 3.07/3.22）、
+ * primaryContainer 配 onSurfaceContainerHighest（亮 7.60 达标但暗 2.79 不达标）。
+ */
 @Composable
-private fun rememberTagChipColors(tags: List<String>): Map<String, ChipColors> {
-    val colorScheme = MaterialTheme.colorScheme
+private fun rememberTagChipColors(tags: List<String>): Map<String, CardColors> {
+    val colorScheme = MiuixTheme.colorScheme
     val palette = remember(colorScheme) {
         listOf(
-            colorScheme.primaryContainer to colorScheme.onPrimaryContainer,
-            colorScheme.secondaryContainer to colorScheme.onSecondaryContainer,
-            colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer,
+            // 16.04 / 14.21
             colorScheme.errorContainer to colorScheme.onErrorContainer,
-            colorScheme.surfaceContainer to colorScheme.onSurface,
-            colorScheme.surfaceContainerLow to colorScheme.onSurface,
-            colorScheme.surfaceContainerHigh to colorScheme.onSurface,
-            colorScheme.surfaceContainerHighest to colorScheme.onSurface,
-            colorScheme.inversePrimary.copy(alpha = 0.28f) to colorScheme.onSurface,
-            colorScheme.primary.copy(alpha = 0.18f) to colorScheme.primary,
-            colorScheme.secondary.copy(alpha = 0.18f) to colorScheme.secondary,
-            colorScheme.tertiary.copy(alpha = 0.18f) to colorScheme.tertiary,
-            colorScheme.error.copy(alpha = 0.16f) to colorScheme.error,
+            // 18.64 / 9.32
+            colorScheme.tertiaryContainer to colorScheme.onSurfaceContainerHighest,
+            // 17.46 / 10.68（12% 主色叠在页面底色上的实测值）
+            colorScheme.primary.copy(alpha = 0.16f) to colorScheme.onSurfaceContainerHighest,
+            // 16.94 / 11.30
+            colorScheme.error.copy(alpha = 0.16f) to colorScheme.onSurfaceContainerHighest,
+            // 18.43 / 8.15
+            colorScheme.secondaryContainer to colorScheme.onSurfaceContainerHighest,
+            // 11.58 / 7.01
+            colorScheme.secondaryVariant to colorScheme.onSecondaryVariant,
+            // 17.14 / 11.34
+            colorScheme.surfaceContainerHighest to colorScheme.onSurfaceContainerHighest,
         )
     }
     val assignedPalette = remember(tags, palette) {
         assignPaletteWithoutAdjacentRepeats(tags.distinct(), palette)
     }
-    // assistChipColors 是 @Composable 工厂，无法整体 remember；
-    // ChipColors 为轻量数据类，逐次创建开销可忽略。
+    // CardDefaults.defaultColors 是 @Composable 工厂，无法整体 remember；
+    // CardColors 为轻量数据类，逐次创建开销可忽略。
     return assignedPalette.mapValues { (_, pair) ->
-        AssistChipDefaults.assistChipColors(
-            containerColor = pair.first,
-            labelColor = pair.second,
+        CardDefaults.defaultColors(
+            color = pair.first,
+            contentColor = pair.second,
         )
     }
 }

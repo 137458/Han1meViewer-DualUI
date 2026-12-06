@@ -1,19 +1,15 @@
 package com.yenaly.han1meviewer.ui.component.video
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,12 +29,27 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.VideoComments
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.util.text.DisplayTextLocalizer
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
+
+/** 评论卡片圆角，沿用 Miuix Card 默认值。 */
+private val VideoCommentCardCornerRadius = 16.dp
+
+/** 评论卡片内边距，与原 Column 的 12dp 内边距一致。 */
+private val VideoCommentCardInsideMargin = PaddingValues(12.dp)
 
 /**
  * 视频评论卡片组件。
  *
  * 展示单条评论，支持回复、点赞、点踩、举报等操作，
  * 可选的更多回复入口。
+ *
+ * 载体为 Miuix [Card]（含报告图标按钮 [IconButton]）；正文排版沿用 Material 3
+ * Typography 以免破坏行数与卡片高度，文字取色统一走 [MiuixTheme] 色板。
+ * 卡片整体原来就带一对空点击回调，用于吃掉事件、避免列表项被误触，这里用
+ * 无副作用的 onClick/onLongPress 保留同一语义。
  *
  * @param modifier 修饰符
  * @param comment 评论数据
@@ -48,7 +59,6 @@ import com.yenaly.han1meviewer.util.text.DisplayTextLocalizer
  * @param onReport 举报回调
  * @param onViewMoreReplies 查看更多回复回调，为 null 时不显示入口
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun VideoCommentCard(
     modifier: Modifier = Modifier,
@@ -59,13 +69,15 @@ fun VideoCommentCard(
     onReport: () -> Unit,
     onViewMoreReplies: (() -> Unit)? = null,
 ) {
-    ElevatedCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = {}, onLongClick = {}),
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = VideoCommentCardCornerRadius,
+        insideMargin = VideoCommentCardInsideMargin,
+        pressFeedbackType = PressFeedbackType.Sink,
+        onClick = {},
+        onLongPress = {},
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
@@ -92,11 +104,12 @@ fun VideoCommentCard(
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        color = MiuixTheme.colorScheme.onSurfaceContainer,
                     )
                     Text(
                         text = DisplayTextLocalizer.localizeRelativeTime(comment.date),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
 
@@ -104,7 +117,7 @@ fun VideoCommentCard(
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_report_24),
                         contentDescription = stringResource(R.string.report_reason_hint),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MiuixTheme.colorScheme.primary
                     )
                 }
             }
@@ -112,13 +125,19 @@ fun VideoCommentCard(
                 Text(
                     text = comment.content,
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
                 )
             }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onThumbUp, colors = ButtonDefaults.textButtonColors()) {
+                TextButton(
+                    onClick = onThumbUp,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MiuixTheme.colorScheme.primary,
+                    ),
+                ) {
                     Icon(
                         painter = painterResource(
                             if (comment.post.likeCommentStatus) {
@@ -132,7 +151,12 @@ fun VideoCommentCard(
                     Text(comment.realLikesCount?.toString().orEmpty())
                 }
 
-                TextButton(onClick = onThumbDown, colors = ButtonDefaults.textButtonColors()) {
+                TextButton(
+                    onClick = onThumbDown,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MiuixTheme.colorScheme.primary,
+                    ),
+                ) {
                     Icon(
                         painter = painterResource(
                             if (comment.post.unlikeCommentStatus) {
@@ -145,7 +169,12 @@ fun VideoCommentCard(
                     )
                 }
 
-                TextButton(onClick = onReply) {
+                TextButton(
+                    onClick = onReply,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MiuixTheme.colorScheme.primary,
+                    ),
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_reply_24),
                         contentDescription = null,
@@ -155,7 +184,12 @@ fun VideoCommentCard(
             }
 
             if (comment.hasMoreReplies && onViewMoreReplies != null) {
-                TextButton(onClick = onViewMoreReplies) {
+                TextButton(
+                    onClick = onViewMoreReplies,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MiuixTheme.colorScheme.primary,
+                    ),
+                ) {
                     Text(stringResource(R.string.view_more_replies, comment.replyCount ?: 0))
                 }
             }

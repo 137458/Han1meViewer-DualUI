@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -18,6 +17,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 顶部可折叠条 + 内容区。
@@ -25,6 +25,9 @@ import androidx.compose.ui.zIndex
  * 条显隐只做平移 / 淡入淡出，内容区的顶部让位固定为条的全高，不随动画变化：
  * 内容区既不改尺寸也不位移（挤压会让顶部锚定的 LazyGrid 末尾拉不上来）。
  * 预留的空白只在列表 offset = 0 时可见，而那时条一定显示着。
+ *
+ * 载体是纯 Box + graphicsLayer，没有 Material 组件可替换；这里只把条的底色
+ * 从 Material 3 色板换成 [MiuixTheme] 的背景色，避免与 Miuix 页面底色错位。
  *
  * @param headerVisible 是否显示顶部条
  * @param header 顶部条内容；隐藏时仍会被测量（不绘制、不接收触摸）
@@ -54,7 +57,7 @@ fun CollapsingHeaderBox(
                         alpha = progress
                         translationY = -headerHeightPx * (1f - progress)
                     }
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(MiuixTheme.colorScheme.background)
                     .zIndex(1f),
             ) {
                 header()

@@ -22,10 +22,14 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.SubscriptionItem
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeArtists
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 /**
  * 艺术家条目组件
+ *
+ * 圆形头像 + 单行名字，没有卡片/胶囊载体：这里只把取色换成 [MiuixTheme] 色板，
+ * 点击/长按仍由 combinedClickable 处理（圆形头像上不需要卡片的矩形按压反馈）。
  *
  * @param artist 艺术家订阅信息，包含名称和头像地址
  * @param onClickArtist 点击回调，参数为艺术家名称
@@ -57,7 +61,7 @@ fun ArtistItem(
             modifier = Modifier
                 .size(56.dp)
                 .clip(CircleShape)
-                .border(4.dp, MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                .border(4.dp, MiuixTheme.colorScheme.primaryContainer, CircleShape),
             placeholder = painterResource(R.drawable.h_chan_loading_small),
             error = painterResource(R.drawable.h_chan_load_failed_small),
         )
@@ -65,6 +69,7 @@ fun ArtistItem(
         Text(
             text = artist.artistName,
             style = MaterialTheme.typography.labelSmall,
+            color = MiuixTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

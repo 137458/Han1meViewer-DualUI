@@ -1,10 +1,10 @@
 package com.yenaly.han1meviewer.ui.component.video
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,13 +36,22 @@ import com.yenaly.han1meviewer.logic.model.VideoItemType
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeVideosItem
 import com.yenaly.han1meviewer.util.text.DisplayTextLocalizer
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
+/** 卡片圆角，与原 Surface 的 RoundedCornerShape(12.dp) 保持一致。 */
+private val VideoCardCornerRadius = 12.dp
 
 /**
  * 标准视频卡片项组件。
  *
  * 展示视频封面、标题等信息，支持水平和垂直两种布局，支持点击和长按交互。
  * 自适应宽度，由外部布局控制。
+ *
+ * 载体为 Miuix [Card]（HyperOS 卡片形态与按压反馈）；卡片内的排版沿用 Material 3
+ * Typography（行高与字号参与布局，换文本载体就会改变时长标签等元素的位置语义），
+ * 取色统一走 [MiuixTheme] 色板以跟随新载体。
  *
  * @param videoItem 视频数据
  * @param isHorizontalCard 是否为水平卡片布局，默认为 true
@@ -63,19 +71,17 @@ fun VideoCardItem(
     val textFontSize = dimensionResource(id = R.dimen.video_view_and_time_and_duration).value.sp
     val iconSize = dimensionResource(id = R.dimen.view_view_and_time_icon_size)
     val imageAspectRatio = if (isHorizontalCard) 16f / 9f else 3f / 4f
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                enabled = !isPlaying,
-                onClick = { onClickVideosItem(videoItem.videoCode) },
-                onLongClick = { onLongClickVideosItem(videoItem.videoCode, videoItem.title) },
-            ),
-        shape = RoundedCornerShape(12.dp),
-        tonalElevation = 2.dp,
-        shadowElevation = 1.dp,
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+    // Miuix Card 没有 enabled 参数：不可点击态由「不传 onClick/onLongPress」表达，
+    // 与原 combinedClickable(enabled = !isPlaying) 的语义一致。
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = VideoCardCornerRadius,
+        insideMargin = PaddingValues(0.dp),
+        pressFeedbackType = PressFeedbackType.Sink,
+        onClick = if (isPlaying) null else ({ onClickVideosItem(videoItem.videoCode) }),
+        onLongPress = if (isPlaying) null else ({
+            onLongClickVideosItem(videoItem.videoCode, videoItem.title)
+        }),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -126,7 +132,7 @@ fun VideoCardItem(
                             Brush.verticalGradient(
                                 colors = listOf(
                                     Color.Transparent,
-                                    MaterialTheme.colorScheme.surfaceVariant
+                                    MiuixTheme.colorScheme.surfaceVariant
                                 ),
                             ),
                         )
@@ -136,13 +142,13 @@ fun VideoCardItem(
                         Icon(
                             painter = painterResource(id = R.drawable.ic_baseline_play_circle_outline_24),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.size(iconSize),
                         )
                         Text(
                             modifier = Modifier.padding(horizontal = 2.dp),
                             text = DisplayTextLocalizer.localizeViews(it),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MiuixTheme.colorScheme.onSurface,
                             fontSize = textFontSize,
                         )
                     }
@@ -152,13 +158,13 @@ fun VideoCardItem(
                         Icon(
                             painter = painterResource(id = R.drawable.ic_baseline_access_time_24),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.size(iconSize),
                         )
                         Text(
                             modifier = Modifier.padding(horizontal = 2.dp),
                             text = it,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MiuixTheme.colorScheme.onSurface,
                             fontSize = textFontSize,
                         )
                     }
@@ -175,7 +181,7 @@ fun VideoCardItem(
                             horizontalArrangement = Arrangement.Center,
                             modifier = Modifier
                                 .background(
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                    color = MiuixTheme.colorScheme.primary.copy(alpha = 0.85f),
                                     shape = RoundedCornerShape(20.dp)
                                 )
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -183,13 +189,13 @@ fun VideoCardItem(
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_baseline_play_circle_outline_24),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
+                                tint = MiuixTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.now_playing),
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = MiuixTheme.colorScheme.onPrimary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.labelMedium
@@ -205,7 +211,7 @@ fun VideoCardItem(
                 minLines = 2,
                 style = MaterialTheme.typography.titleSmall,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp),
@@ -215,7 +221,7 @@ fun VideoCardItem(
                 maxLines = 1,
                 style = MaterialTheme.typography.labelSmall,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp),
@@ -231,7 +237,7 @@ fun VideoCardItem(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_baseline_thumb_up_alt_24),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.size(iconSize),
                     )
                     Spacer(modifier = Modifier.width(2.dp))
@@ -240,7 +246,7 @@ fun VideoCardItem(
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
@@ -250,7 +256,7 @@ fun VideoCardItem(
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = MiuixTheme.colorScheme.onSurface,
                     )
                 }
             }
