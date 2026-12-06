@@ -48,4 +48,6 @@ data class HomeSettingsUiState(
     val homeCategoryOrder: List<String>,
     val hiddenHomeCategoryKeys: Set<String>,
     val useAvHomeCategoryTitles: Boolean,
+    /** P1-06：界面风格开关的当前状态（true = ColorOS 皮肤）。 */
+    val uiSkinColorOs: Boolean = false,
 )

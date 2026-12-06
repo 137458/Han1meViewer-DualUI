@@ -68,6 +68,7 @@ import com.yenaly.han1meviewer.ui.navigation.settings.isPipPermissionGranted
 import com.yenaly.han1meviewer.ui.navigation.settings.openPipPermissionSettings
 import com.yenaly.han1meviewer.ui.navigation.settings.toIntervalDaysPrettyString
 import com.yenaly.han1meviewer.ui.settings.model.HomeSettingsUiState
+import com.yenaly.han1meviewer.ui.skin.UiSkin
 import com.yenaly.han1meviewer.ui.theme.ThemeColorPreset
 import com.yenaly.han1meviewer.ui.settings.viewmodel.HomeSettingsViewModel
 import com.yenaly.han1meviewer.util.ext.ActivityManager
@@ -208,6 +209,7 @@ fun SettingsCategoryRouteScreen(
             launcherItems = launcherItems,
             updateSummary = updateSummary,
             cacheSummary = cacheSummary,
+            uiSkinColorOs = UiSkin.fromKey(settings.appearance.uiSkin) == UiSkin.COLOROS,
         )
     }
 
@@ -482,6 +484,14 @@ fun SettingsCategoryRouteScreen(
 
 }
 
+/** P1-06：界面风格开关的唯一写入口，UI 与单测共用。 */
+internal fun applyUiSkinPreference(colorOs: Boolean) {
+    val skinKey = if (colorOs) UiSkin.COLOROS.key else UiSkin.HYPEROS.key
+    AppDataStore.settings.set {
+        it.copy(appearance = it.appearance.copy(uiSkin = skinKey))
+    }
+}
+
 private data class LauncherItem(
     val name: String,
     @param:DrawableRes val iconRes: Int,
@@ -493,6 +503,7 @@ private fun buildHomeSettingsUiState(
     launcherItems: List<LauncherItem>,
     updateSummary: String,
     cacheSummary: String,
+    uiSkinColorOs: Boolean,
 ): HomeSettingsUiState {
     val currentAlias = Preferences.fakeLauncherIcon
     val currentItem = launcherItems.find { it.alias == currentAlias } ?: launcherItems.first()
@@ -578,5 +589,6 @@ private fun buildHomeSettingsUiState(
         homeCategoryOrder = homeCategoryOrder,
         hiddenHomeCategoryKeys = hiddenHomeCategoryKeys,
         useAvHomeCategoryTitles = Preferences.baseUrl == HanimeConstants.HANIME_URL[3],
+        uiSkinColorOs = uiSkinColorOs,
     )
 }
