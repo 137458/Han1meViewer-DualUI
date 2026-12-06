@@ -88,7 +88,7 @@
 | 💬 评论系统 | 评论排序、回复查看、举报和复制分享文本 |
 | 📥 下载管理 | 后台下载、下载分组（下载时可按系列名自动创建分组）、导入本地文件、自定义下载目录和下载后播放 |
 | 🔐 账号能力 | 登录、手动录入 cookies、账号资料、头像裁剪、登录状态检测和退出登录 |
-| 🎨 主题与设置 | Material 3 主题、动态颜色、首页布局、播放设置、MPV 设置、下载设置和网络设置 |
+| 🎨 主题与设置 | HyperOS（Miuix）/ ColorOS（COUI-Kit）双皮肤、动态取色、10 套配色预设、首页布局、播放设置、MPV 设置、下载设置和网络设置 |
 | 🕵️ 隐私保护 | 应用锁、启动器图标伪装和手动 Cookie 管理 |
 | 🌐 网络辅助 | Cloudflare 处理、备用域名、代理相关设置、CDN / 网络检测和更新检查 |
 | 📅 健康打卡 | 内置冲了么打卡页面和桌面小组件 |
@@ -161,7 +161,7 @@ DownloadScreen -> DownloadViewModel -> HanimeDownloadManager -> WorkManager Work
 | 类别 | 技术 |
 |:---:|:---|
 | 语言与工具链 | Kotlin 2.3.x · Java 21 toolchain · Android Gradle Plugin 9.2.x |
-| UI | Jetpack Compose · Material 3 · Navigation Compose + Kotlin Serialization typed routes |
+| UI | Jetpack Compose · Miuix（HyperOS）· COUI-Kit（ColorOS）· Navigation Compose + Kotlin Serialization typed routes |
 | 架构 | ViewModel · StateFlow · SharedFlow |
 | 网络 | Retrofit 3 + kotlinx.serialization converter · Jsoup HTML 解析 |
 | 数据 | Room + KSP |

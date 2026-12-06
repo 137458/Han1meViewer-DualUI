@@ -11,7 +11,7 @@ Han1meViewer 是以 Kotlin + Jetpack Compose 为主的 Android 应用，整体�
 核心技术：
 
 - Kotlin 2.4.x，Java 21；Android Gradle Plugin 9.3.x；KSP。
-- Jetpack Compose + Material 3。
+- Jetpack Compose + Miuix（HyperOS 皮肤）/ COUI-Kit（ColorOS 皮肤）双设计系统。
 - Navigation 3（`NavDisplay` + `Nav3Navigator`），路由为 `@Serializable` 数据类。
 - Hilt 构造注入（ViewModel / Worker / Application）。
 - ViewModel：`StateFlow` 承载页面状态，`SharedFlow<UiEffect>` 承载一次性效果。
@@ -883,7 +883,7 @@ var dialog by remember { mutableStateOf<DownloadDialog?>(null) }
 当前构建特征：
 
 - `compileSdk=37`，`minSdk=27`，`targetSdk=37`，Java 21。
-- Kotlin 2.4.x、AGP 9.3.x、KSP、Hilt 2.60.x + androidx.hilt 1.4.x、Navigation 3、Compose BOM 2026.08.x、Material 3 1.5.x beta。
+- Kotlin 2.4.x、AGP 9.3.x、KSP、Hilt 2.60.x + androidx.hilt 1.4.x、Navigation 3、Compose BOM 2026.08.x、Miuix 0.9.5-rc02（Material 3 已退场）。
 - Compose Compiler 插件随 Kotlin 版本。
 - Release 默认启用混淆和资源压缩；Release 只打 `arm64-v8a` ABI split。
 - APK 文件名格式：`Han1meViewer-v{versionName}.apk`。
