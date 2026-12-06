@@ -34,7 +34,17 @@ import com.yenaly.han1meviewer.base.AppLocale
 import com.yenaly.han1meviewer.base.displayRealWidthPx
 import com.yenaly.han1meviewer.logic.prefs.AppDataStore
 import com.yenaly.han1meviewer.logic.prefs.AppearanceSettings
+import com.yenaly.han1meviewer.ui.skin.AppThemeSettings
+import com.yenaly.han1meviewer.ui.skin.AppThemeSpec
+import com.yenaly.han1meviewer.ui.skin.CouiSkinTheme
+import com.yenaly.han1meviewer.ui.skin.LocalSkinTokens
+import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
+import com.yenaly.han1meviewer.ui.skin.SkinTokens
+import com.yenaly.han1meviewer.ui.skin.UiSkin
+import com.yenaly.han1meviewer.ui.skin.resolveAppThemeSpec
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
+import top.yukonga.miuix.kmp.theme.Colors
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 外观的解析视图：原始值来自 AppSettings.appearance，字体缩放在这里转成枚举。 */
 data class AppearanceState(
@@ -44,6 +54,7 @@ data class AppearanceState(
     val language: String,
     val fontScale: AppFontScale,
     val ignoreSystemDisplaySize: Boolean,
+    val uiSkin: String,
 )
 
 fun AppearanceSettings.toAppearanceState() = AppearanceState(
@@ -53,6 +64,7 @@ fun AppearanceSettings.toAppearanceState() = AppearanceState(
     language = language,
     fontScale = AppFontScale.fromKey(fontScale),
     ignoreSystemDisplaySize = ignoreSystemDisplaySize,
+    uiSkin = uiSkin,
 )
 
 @Composable
@@ -63,30 +75,47 @@ fun HanimeTheme(
     val settings by AppDataStore.settings.state.collectAsState()
     val appearance = settings.appearance.toAppearanceState()
     val configuration = LocalConfiguration.current
+    // 取系统模式，而不是 Activity 当前被 AppCompat 覆盖过的 uiMode：
+    // 从 always_on/off 切到 follow_system 时能立即拿到系统真实状态，
+    // 不用等下一次 applyDarkModeFromPreferences 更新配置。
+    val systemDarkMode = (Resources.getSystem().configuration.uiMode and
+            Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     val isDark = darkTheme ?: when (appearance.darkMode) {
         "always_on" -> true
         "always_off" -> false
-        // 取系统模式，而不是 Activity 当前被 AppCompat 覆盖过的 uiMode：
-        // 从 always_on/off 切到 follow_system 时能立即拿到系统真实状态，
-        // 不用等下一次 applyDarkModeFromPreferences 更新配置。
-        else -> (Resources.getSystem().configuration.uiMode and
-                Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        else -> systemDarkMode
     }
-    val presetColorScheme = when (val preset = ThemeColorPreset.fromKey(appearance.themeColor)) {
-        ThemeColorPreset.SYSTEM -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                dynamicColorScheme(isDark)
-            } else {
-                ThemeColorPreset.DEFAULT.colorScheme(isDark)
-            }
-        }
-
-        else -> preset.colorScheme(isDark)
+    val preset = ThemeColorPreset.fromKey(appearance.themeColor)
+    val lightPresetColorScheme = resolvePresetColorScheme(preset, darkTheme = false)
+    val darkPresetColorScheme = resolvePresetColorScheme(preset, darkTheme = true)
+    val targetColorScheme = if (isDark) {
+        if (appearance.pureBlack) darkPresetColorScheme.toPureBlackColorScheme()
+        else darkPresetColorScheme
+    } else {
+        lightPresetColorScheme
     }
-    val targetColorScheme =
-        if (isDark && appearance.pureBlack) presetColorScheme.toPureBlackColorScheme()
-        else presetColorScheme
     val colorScheme = animateColorScheme(targetColorScheme)
+
+    // 双主题：M3 色板换算成 Miuix Colors，再交给 AppThemeSpec 统一装配。
+    // 深色下 pureBlack 同时作用于两套皮肤，避免 M3 纯黑而 Miuix 仍是灰黑。
+    val skinColorsLight = lightPresetColorScheme.toMiuixColors(dark = false)
+    val skinColorsDark =
+        (if (appearance.pureBlack) darkPresetColorScheme.toPureBlackColorScheme()
+        else darkPresetColorScheme).toMiuixColors(dark = true)
+    val themeSpec = resolveAppThemeSpec(
+        settings = AppThemeSettings(
+            darkMode = appearance.darkMode,
+            pureBlack = appearance.pureBlack,
+            useDynamicColor = preset == ThemeColorPreset.SYSTEM,
+        ),
+        systemInDarkTheme = systemDarkMode,
+        lightColors = skinColorsLight,
+        darkColors = skinColorsDark,
+    )
+    // darkTheme 参数强制明暗时，以 isDark 为准（AppThemeSpec 只看设置项）。
+    val resolvedThemeSpec =
+        if (themeSpec.resolvedDark == isDark) themeSpec else themeSpec.copy(resolvedDark = isDark)
+    val skin = UiSkin.fromKey(appearance.uiSkin)
 
     // 取系统原始值，而不是 Activity 的 Configuration：AppLocale.wrap 会把旧的
     // 字体/密度覆盖写进 Activity，切换设置后不重建时那份值已经过期。
@@ -159,27 +188,72 @@ fun HanimeTheme(
             val appDensity = remember(resolvedDensity, fontScale) {
                 Density(resolvedDensity, fontScale)
             }
-            AppMaterialTheme(colorScheme = colorScheme, density = appDensity, content = content)
+            AppThemeHost(
+                colorScheme = colorScheme,
+                density = appDensity,
+                themeSpec = resolvedThemeSpec,
+                skin = skin,
+                skinColorsLight = skinColorsLight,
+                skinColorsDark = skinColorsDark,
+                content = content,
+            )
         }
     }
 }
 
 /**
- * 用覆盖后的 [density] 提供 `LocalDensity`；对已覆盖的输入再算一次结果不变，嵌套调用安全。
+ * 按预设解析出 M3 色板；SYSTEM 预设走动态取色，低版本回落 DEFAULT。
  */
 @Composable
-private fun AppMaterialTheme(
+private fun resolvePresetColorScheme(preset: ThemeColorPreset, darkTheme: Boolean): ColorScheme =
+    when (preset) {
+        ThemeColorPreset.SYSTEM -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                dynamicColorScheme(darkTheme)
+            } else {
+                ThemeColorPreset.DEFAULT.colorScheme(darkTheme)
+            }
+        }
+
+        else -> preset.colorScheme(darkTheme)
+    }
+
+/**
+ * 主题装配壳：Miuix（HyperOS）→ COUI（ColorOS 色板派生）→ Material 3（过渡期）。
+ *
+ * 用覆盖后的 [density] 提供 `LocalDensity`；对已覆盖的输入再算一次结果不变，嵌套调用安全。
+ * 三层壳只提供各自的 CompositionLocal，不改变任何 Material 3 渲染路径。
+ */
+@Composable
+private fun AppThemeHost(
     colorScheme: ColorScheme,
     density: Density,
+    themeSpec: AppThemeSpec,
+    skin: UiSkin,
+    skinColorsLight: Colors,
+    skinColorsDark: Colors,
     content: @Composable () -> Unit,
 ) {
+    val controller = remember(themeSpec) { themeSpec.toThemeController() }
+    val skinTokens = remember(skin, skinColorsLight, skinColorsDark) {
+        SkinTokens(id = skin, lightColors = skinColorsLight, darkColors = skinColorsDark)
+    }
     CompositionLocalProvider(LocalDensity provides density) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = Typography(),
-            shapes = Shapes(),
-            content = content,
-        )
+        MiuixTheme(controller = controller) {
+            CouiSkinTheme(colors = themeSpec.colors(), isDark = themeSpec.resolvedDark) {
+                CompositionLocalProvider(
+                    LocalUiSkin provides skin,
+                    LocalSkinTokens provides skinTokens,
+                ) {
+                    MaterialTheme(
+                        colorScheme = colorScheme,
+                        typography = Typography(),
+                        shapes = Shapes(),
+                        content = content,
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -11,6 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.yenaly.han1meviewer.R
+import top.yukonga.miuix.kmp.theme.Colors
+import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 
 enum class ThemeColorPreset(
     val displayNameRes: Int,
@@ -474,3 +477,91 @@ fun dynamicColorScheme(darkTheme: Boolean): ColorScheme {
     val context = LocalContext.current
     return if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
 }
+
+/**
+ * 把既有的 M3 色板换算成 Miuix [Colors]，供 Miuix / COUI 两套皮肤共用。
+ *
+ * 这里是全仓唯一一处 M→Miuix 的角色映射：M3 已有的角色按同义映射，M3 没有的角色
+ * （disabled*、slider*、windowDimming）沿用 Miuix 深/浅色默认值，不做二次猜测。
+ * 这样 10 套手写色板 + 动态取色 + 纯黑都不需要各自维护第二份色表。
+ */
+fun ColorScheme.toMiuixColors(dark: Boolean): Colors = if (dark) {
+    miuixDarkColorScheme(
+        primary = primary,
+        onPrimary = onPrimary,
+        primaryVariant = primaryContainer,
+        onPrimaryVariant = onPrimaryContainer,
+        error = error,
+        onError = onError,
+        errorContainer = errorContainer,
+        onErrorContainer = onErrorContainer,
+        primaryContainer = primaryContainer,
+        onPrimaryContainer = onPrimaryContainer,
+        secondary = secondary,
+        onSecondary = onSecondary,
+        secondaryVariant = secondaryContainer,
+        onSecondaryVariant = onSecondaryContainer,
+        secondaryContainer = secondaryContainer,
+        onSecondaryContainer = onSecondaryContainer,
+        tertiaryContainer = tertiaryContainer,
+        onTertiaryContainer = onTertiaryContainer,
+        background = background,
+        onBackground = onBackground,
+        onBackgroundVariant = onSurfaceVariant,
+        surface = surface,
+        onSurface = onSurface,
+        surfaceVariant = surfaceVariant,
+        onSurfaceSecondary = onSurface,
+        onSurfaceVariantSummary = onSurfaceVariant,
+        onSurfaceVariantActions = onSurfaceVariant,
+        surfaceContainer = surfaceContainer,
+        onSurfaceContainer = onSurface,
+        onSurfaceContainerVariant = onSurfaceVariant,
+        surfaceContainerHigh = surfaceContainerHigh,
+        onSurfaceContainerHigh = onSurface,
+        surfaceContainerHighest = surfaceContainerHighest,
+        onSurfaceContainerHighest = onSurface,
+        outline = outline,
+        dividerLine = outlineVariant,
+    )
+} else {
+    miuixLightColorScheme(
+        primary = primary,
+        onPrimary = onPrimary,
+        primaryVariant = primaryContainer,
+        onPrimaryVariant = onPrimaryContainer,
+        error = error,
+        onError = onError,
+        errorContainer = errorContainer,
+        onErrorContainer = onErrorContainer,
+        primaryContainer = primaryContainer,
+        onPrimaryContainer = onPrimaryContainer,
+        secondary = secondary,
+        onSecondary = onSecondary,
+        secondaryVariant = secondaryContainer,
+        onSecondaryVariant = onSecondaryContainer,
+        secondaryContainer = secondaryContainer,
+        onSecondaryContainer = onSecondaryContainer,
+        tertiaryContainer = tertiaryContainer,
+        onTertiaryContainer = onTertiaryContainer,
+        background = background,
+        onBackground = onBackground,
+        onBackgroundVariant = onSurfaceVariant,
+        surface = surface,
+        onSurface = onSurface,
+        surfaceVariant = surfaceVariant,
+        onSurfaceSecondary = onSurface,
+        onSurfaceVariantSummary = onSurfaceVariant,
+        onSurfaceVariantActions = onSurfaceVariant,
+        surfaceContainer = surfaceContainer,
+        onSurfaceContainer = onSurface,
+        onSurfaceContainerVariant = onSurfaceVariant,
+        surfaceContainerHigh = surfaceContainerHigh,
+        onSurfaceContainerHigh = onSurface,
+        surfaceContainerHighest = surfaceContainerHighest,
+        onSurfaceContainerHighest = onSurface,
+        outline = outline,
+        dividerLine = outlineVariant,
+    )
+}
+
