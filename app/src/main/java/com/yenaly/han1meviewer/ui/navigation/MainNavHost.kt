@@ -13,6 +13,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.checkin.DailyCheckInRouteScreen
+import com.yenaly.han1meviewer.ui.coui.registry.couiPages
 import com.yenaly.han1meviewer.ui.comment.PreviewCommentRouteScreen
 import com.yenaly.han1meviewer.ui.download.DownloadRouteScreen
 import com.yenaly.han1meviewer.ui.getchu.GetchuPreviewDetailRouteScreen
@@ -115,299 +117,357 @@ fun MainNavHost(
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
 
     val entryProvider = entryProvider<NavKey> {
-        screen<HomeRoute> {
-            HomeRouteScreen(
-                activity = activity,
-                onNavigateToPreview = { navigator.navigateSafely(PreviewRoute) },
-                onNavigateToSearch = { query -> navigator.navigateSafely(SearchRoute(query = query)) },
-                onNavigateToSearchAdvanced = { params ->
-                    navigator.navigateSafely(
-                        SearchRoute(advancedSearchJson = Json.encodeToString(params))
-                    )
-                },
-                onNavigateToVideo = onNavigateToVideo,
-            )
-        }
-        screen<ContentLibraryRoute> {
-            ContentLibraryScreen(
-                isLoggedIn = isLoggedIn,
-                onRequireLogin = onRequireLogin,
-                onNavigateToVideo = onNavigateToVideo,
-                onNavigateToLocalVideo = onNavigateToLocalVideo,
-            )
-        }
-        screen<ProfileRoute> {
-            ProfileScreen(
-                isLoggedIn = isLoggedIn,
-                avatarUrl = avatarUrl,
-                username = username,
-                currentSite = currentSite,
-                onAccountClick = {
-                    if (isLoggedIn) {
-                        navigator.navigateSafely(AccountRoute)
-                    } else {
-                        onRequireLogin()
-                    }
-                },
-                onAvatarLongClick = onLogoutClick,
-                onDailyCheckInClick = { navigator.navigateSafely(DailyCheckInRoute) },
-                onCreatorCenterClick = {
-                    if (isLoggedIn) {
-                        navigator.navigateSafely(CreatorCenterRoute)
-                    } else {
-                        onRequireLogin()
-                    }
-                },
-                onSettingsClick = { navigator.navigateSafely(HomeSettingsRoute) },
-                onSwitchSiteClick = onSwitchSiteClick,
-            )
-        }
-        screen<WatchHistoryRoute> {
-            WatchHistoryRouteScreen(
-                onBack = onBack,
-                onNavigateToVideo = onNavigateToVideo,
-            )
-        }
-        screen<MyFavVideoRoute> {
-            FavVideoRouteScreen(
-                onBack = onBack,
-                onNavigateToVideo = onNavigateToVideo,
-            )
-        }
-        screen<MyWatchLaterRoute> {
-            WatchLaterRouteScreen(
-                onBack = onBack,
-                onNavigateToVideo = onNavigateToVideo,
-            )
-        }
-        screen<MyPlaylistRoute> {
-            MyPlaylistRouteScreen(
-                onBack = onBack,
-                onNavigateToVideo = onNavigateToVideo,
-            )
-        }
-        screen<SubscriptionRoute> {
-            SubscriptionRouteScreen(
-                onBack = onBack,
-                onNavigateToSearch = { query -> navigator.navigateSafely(SearchRoute(query = query)) },
-                onNavigateToVideo = onNavigateToVideo,
-            )
-        }
-        screen<DailyCheckInRoute> {
-            DailyCheckInRouteScreen(
-                activity = activity,
-                onBack = onBack,
-                onNavigateToVideo = onNavigateToVideo,
-            )
-        }
-        screen<DownloadRoute> {
-            DownloadRouteScreen(
-                onBack = onBack,
-                onNavigateToVideo = onNavigateToVideo,
-                onNavigateToLocalVideo = onNavigateToLocalVideo,
-            )
-        }
-        screen<CreatorCenterRoute> {
-            val creatorViewModel: CreatorCenterViewModel = hiltViewModel()
-            CreatorCenterScreen(
-                viewModel = creatorViewModel,
-                onBack = onBack,
-                onOpenUploadedVideo = { item -> onNavigateToVideo(item.videoCode) },
-                onOpenUploadingVideo = { item -> onNavigateToLocalVideo("-1", item.remoteVideoUrl) },
-            )
-        }
-        screen<AccountRoute> {
-            val accountViewModel: UserAccountViewModel = hiltViewModel()
-            AccountScreen(
-                viewModel = accountViewModel,
-                onBack = onBack,
-                onOpenAvatarCrop = { sourceUri ->
-                    navigator.navigateSafely(AvatarCropRoute(sourceUri))
-                },
-                pendingAvatarCropResult = pendingAvatarCropResult,
-                onAvatarCropResultConsumed = { pendingAvatarCropResult = null },
-                onRefreshHome = { activity.viewModel.getHomePage() },
-                onLogout = { activity.requestLogout(closeCurrentPageOnConfirm = true) },
-            )
-        }
-        screen<AvatarCropRoute> { key ->
-            AvatarCropScreen(
-                sourceUri = key.sourceUri,
-                onBack = onBack,
-                onConfirm = { file ->
-                    pendingAvatarCropResult = file.absolutePath
-                    onBack()
-                },
-            )
-        }
-        screen<AboutAppRoute> {
-            SettingsScaffold(
-                navigator = navigator,
-                fallbackDestination = HomeSettingsRoute,
-            ) {
-                AboutAppScreen()
+        screen<HomeRoute> { key ->
+            SkinRoute(key) {
+                HomeRouteScreen(
+                    activity = activity,
+                    onNavigateToPreview = { navigator.navigateSafely(PreviewRoute) },
+                    onNavigateToSearch = { query -> navigator.navigateSafely(SearchRoute(query = query)) },
+                    onNavigateToSearchAdvanced = { params ->
+                        navigator.navigateSafely(
+                            SearchRoute(advancedSearchJson = Json.encodeToString(params))
+                        )
+                    },
+                    onNavigateToVideo = onNavigateToVideo,
+                )
             }
         }
-        screen<HomeSettingsRoute> {
-            SettingsScaffold(
-                navigator = navigator,
-                fallbackDestination = HomeRoute,
-            ) {
-                SettingsHomeRouteScreen(
-                    onOpenCategory = { category ->
-                        navigator.navigateSettingsCategoryDestination(category)
+        screen<ContentLibraryRoute> { key ->
+            SkinRoute(key) {
+                ContentLibraryScreen(
+                    isLoggedIn = isLoggedIn,
+                    onRequireLogin = onRequireLogin,
+                    onNavigateToVideo = onNavigateToVideo,
+                    onNavigateToLocalVideo = onNavigateToLocalVideo,
+                )
+            }
+        }
+        screen<ProfileRoute> { key ->
+            SkinRoute(key) {
+                ProfileScreen(
+                    isLoggedIn = isLoggedIn,
+                    avatarUrl = avatarUrl,
+                    username = username,
+                    currentSite = currentSite,
+                    onAccountClick = {
+                        if (isLoggedIn) {
+                            navigator.navigateSafely(AccountRoute)
+                        } else {
+                            onRequireLogin()
+                        }
+                    },
+                    onAvatarLongClick = onLogoutClick,
+                    onDailyCheckInClick = { navigator.navigateSafely(DailyCheckInRoute) },
+                    onCreatorCenterClick = {
+                        if (isLoggedIn) {
+                            navigator.navigateSafely(CreatorCenterRoute)
+                        } else {
+                            onRequireLogin()
+                        }
+                    },
+                    onSettingsClick = { navigator.navigateSafely(HomeSettingsRoute) },
+                    onSwitchSiteClick = onSwitchSiteClick,
+                )
+            }
+        }
+        screen<WatchHistoryRoute> { key ->
+            SkinRoute(key) {
+                WatchHistoryRouteScreen(
+                    onBack = onBack,
+                    onNavigateToVideo = onNavigateToVideo,
+                )
+            }
+        }
+        screen<MyFavVideoRoute> { key ->
+            SkinRoute(key) {
+                FavVideoRouteScreen(
+                    onBack = onBack,
+                    onNavigateToVideo = onNavigateToVideo,
+                )
+            }
+        }
+        screen<MyWatchLaterRoute> { key ->
+            SkinRoute(key) {
+                WatchLaterRouteScreen(
+                    onBack = onBack,
+                    onNavigateToVideo = onNavigateToVideo,
+                )
+            }
+        }
+        screen<MyPlaylistRoute> { key ->
+            SkinRoute(key) {
+                MyPlaylistRouteScreen(
+                    onBack = onBack,
+                    onNavigateToVideo = onNavigateToVideo,
+                )
+            }
+        }
+        screen<SubscriptionRoute> { key ->
+            SkinRoute(key) {
+                SubscriptionRouteScreen(
+                    onBack = onBack,
+                    onNavigateToSearch = { query -> navigator.navigateSafely(SearchRoute(query = query)) },
+                    onNavigateToVideo = onNavigateToVideo,
+                )
+            }
+        }
+        screen<DailyCheckInRoute> { key ->
+            SkinRoute(key) {
+                DailyCheckInRouteScreen(
+                    activity = activity,
+                    onBack = onBack,
+                    onNavigateToVideo = onNavigateToVideo,
+                )
+            }
+        }
+        screen<DownloadRoute> { key ->
+            SkinRoute(key) {
+                DownloadRouteScreen(
+                    onBack = onBack,
+                    onNavigateToVideo = onNavigateToVideo,
+                    onNavigateToLocalVideo = onNavigateToLocalVideo,
+                )
+            }
+        }
+        screen<CreatorCenterRoute> { key ->
+            SkinRoute(key) {
+                val creatorViewModel: CreatorCenterViewModel = hiltViewModel()
+                CreatorCenterScreen(
+                    viewModel = creatorViewModel,
+                    onBack = onBack,
+                    onOpenUploadedVideo = { item -> onNavigateToVideo(item.videoCode) },
+                    onOpenUploadingVideo = { item -> onNavigateToLocalVideo("-1", item.remoteVideoUrl) },
+                )
+            }
+        }
+        screen<AccountRoute> { key ->
+            SkinRoute(key) {
+                val accountViewModel: UserAccountViewModel = hiltViewModel()
+                AccountScreen(
+                    viewModel = accountViewModel,
+                    onBack = onBack,
+                    onOpenAvatarCrop = { sourceUri ->
+                        navigator.navigateSafely(AvatarCropRoute(sourceUri))
+                    },
+                    pendingAvatarCropResult = pendingAvatarCropResult,
+                    onAvatarCropResultConsumed = { pendingAvatarCropResult = null },
+                    onRefreshHome = { activity.viewModel.getHomePage() },
+                    onLogout = { activity.requestLogout(closeCurrentPageOnConfirm = true) },
+                )
+            }
+        }
+        screen<AvatarCropRoute> { key ->
+            SkinRoute(key) {
+                AvatarCropScreen(
+                    sourceUri = key.sourceUri,
+                    onBack = onBack,
+                    onConfirm = { file ->
+                        pendingAvatarCropResult = file.absolutePath
+                        onBack()
                     },
                 )
+            }
+        }
+        screen<AboutAppRoute> { key ->
+            SkinRoute(key) {
+                SettingsScaffold(
+                    navigator = navigator,
+                    fallbackDestination = HomeSettingsRoute,
+                ) {
+                    AboutAppScreen()
+                }
+            }
+        }
+        screen<HomeSettingsRoute> { key ->
+            SkinRoute(key) {
+                SettingsScaffold(
+                    navigator = navigator,
+                    fallbackDestination = HomeRoute,
+                ) {
+                    SettingsHomeRouteScreen(
+                        onOpenCategory = { category ->
+                            navigator.navigateSettingsCategoryDestination(category)
+                        },
+                    )
+                }
             }
         }
         screen<SettingsCategoryRoute> { key ->
-            val category = SettingsCategory.fromKey(key.categoryKey)
-                ?: SettingsCategory.Appearance
-            SettingsScaffold(
-                navigator = navigator,
-                fallbackDestination = HomeSettingsRoute,
-            ) {
-                SettingsCategoryRouteScreen(
-                    category = category,
-                    activity = activity,
-                    onNavigateToPlayerSettings = {
-                        navigator.navigateSettingsDestination(PlayerSettingsRoute)
-                    },
-                    onNavigateToHKeyframes = {
-                        navigator.navigateSettingsDestination(HKeyframesRoute)
-                    },
-                    onNavigateToSharedHKeyframes = {
-                        navigator.navigateSettingsDestination(SharedHKeyframesRoute)
-                    },
-                    onNavigateToAboutPage = {
-                        navigator.navigateSettingsDestination(AboutAppRoute)
-                    },
-                )
+            SkinRoute(key) {
+                val category = SettingsCategory.fromKey(key.categoryKey)
+                    ?: SettingsCategory.Appearance
+                SettingsScaffold(
+                    navigator = navigator,
+                    fallbackDestination = HomeSettingsRoute,
+                ) {
+                    SettingsCategoryRouteScreen(
+                        category = category,
+                        activity = activity,
+                        onNavigateToPlayerSettings = {
+                            navigator.navigateSettingsDestination(PlayerSettingsRoute)
+                        },
+                        onNavigateToHKeyframes = {
+                            navigator.navigateSettingsDestination(HKeyframesRoute)
+                        },
+                        onNavigateToSharedHKeyframes = {
+                            navigator.navigateSettingsDestination(SharedHKeyframesRoute)
+                        },
+                        onNavigateToAboutPage = {
+                            navigator.navigateSettingsDestination(AboutAppRoute)
+                        },
+                    )
+                }
             }
         }
-        screen<PlayerSettingsRoute> {
-            SettingsScaffold(
-                navigator = navigator,
-                fallbackDestination = HomeSettingsRoute,
-            ) {
-                PlayerSettingsRouteScreen(
-                    onNavigateToMpvSettings = {
-                        navigator.navigateSettingsDestination(MpvPlayerSettingsRoute)
+        screen<PlayerSettingsRoute> { key ->
+            SkinRoute(key) {
+                SettingsScaffold(
+                    navigator = navigator,
+                    fallbackDestination = HomeSettingsRoute,
+                ) {
+                    PlayerSettingsRouteScreen(
+                        onNavigateToMpvSettings = {
+                            navigator.navigateSettingsDestination(MpvPlayerSettingsRoute)
+                        },
+                    )
+                }
+            }
+        }
+        screen<NetworkSettingsRoute> { key ->
+            SkinRoute(key) {
+                SettingsScaffold(
+                    navigator = navigator,
+                    fallbackDestination = HomeSettingsRoute,
+                ) {
+                    NetworkSettingsRouteScreen()
+                }
+            }
+        }
+        screen<DownloadSettingsRoute> { key ->
+            SkinRoute(key) {
+                SettingsScaffold(
+                    navigator = navigator,
+                    fallbackDestination = HomeSettingsRoute,
+                ) {
+                    DownloadSettingsRouteScreen(activity = activity)
+                }
+            }
+        }
+        screen<MpvPlayerSettingsRoute> { key ->
+            SkinRoute(key) {
+                SettingsScaffold(
+                    navigator = navigator,
+                    fallbackDestination = PlayerSettingsRoute,
+                ) {
+                    MpvPlayerSettingsRouteScreen()
+                }
+            }
+        }
+        screen<HKeyframesRoute> { key ->
+            SkinRoute(key) {
+                var importDialogVisible by remember { mutableStateOf(false) }
+                SettingsScaffold(
+                    navigator = navigator,
+                    fallbackDestination = HKeyframeSettingsRoute,
+                    actions = {
+                        HKeyframesTopBarActions(onImportClick = { importDialogVisible = true })
                     },
-                )
+                ) {
+                    HKeyframesRouteScreen(
+                        onOpenVideo = onNavigateToVideo,
+                        importDialogVisible = importDialogVisible,
+                        onImportDialogDismiss = { importDialogVisible = false },
+                    )
+                }
             }
         }
-        screen<NetworkSettingsRoute> {
-            SettingsScaffold(
-                navigator = navigator,
-                fallbackDestination = HomeSettingsRoute,
-            ) {
-                NetworkSettingsRouteScreen()
+        screen<SharedHKeyframesRoute> { key ->
+            SkinRoute(key) {
+                SettingsScaffold(
+                    navigator = navigator,
+                    fallbackDestination = HKeyframeSettingsRoute,
+                ) {
+                    SharedHKeyframesRouteScreen(
+                        onOpenVideo = onNavigateToVideo,
+                    )
+                }
             }
         }
-        screen<DownloadSettingsRoute> {
-            SettingsScaffold(
-                navigator = navigator,
-                fallbackDestination = HomeSettingsRoute,
-            ) {
-                DownloadSettingsRouteScreen(activity = activity)
-            }
-        }
-        screen<MpvPlayerSettingsRoute> {
-            SettingsScaffold(
-                navigator = navigator,
-                fallbackDestination = PlayerSettingsRoute,
-            ) {
-                MpvPlayerSettingsRouteScreen()
-            }
-        }
-        screen<HKeyframesRoute> {
-            var importDialogVisible by remember { mutableStateOf(false) }
-            SettingsScaffold(
-                navigator = navigator,
-                fallbackDestination = HKeyframeSettingsRoute,
-                actions = {
-                    HKeyframesTopBarActions(onImportClick = { importDialogVisible = true })
-                },
-            ) {
-                HKeyframesRouteScreen(
-                    onOpenVideo = onNavigateToVideo,
-                    importDialogVisible = importDialogVisible,
-                    onImportDialogDismiss = { importDialogVisible = false },
-                )
-            }
-        }
-        screen<SharedHKeyframesRoute> {
-            SettingsScaffold(
-                navigator = navigator,
-                fallbackDestination = HKeyframeSettingsRoute,
-            ) {
-                SharedHKeyframesRouteScreen(
-                    onOpenVideo = onNavigateToVideo,
-                )
-            }
-        }
-        screen<HKeyframeSettingsRoute> {
-            SettingsScaffold(
-                navigator = navigator,
-                fallbackDestination = HomeSettingsRoute,
-            ) {
-                HKeyframeSettingsRouteScreen(
-                    onNavigateToHKeyframes = {
-                        navigator.navigateSettingsDestination(HKeyframesRoute)
-                    },
-                    onNavigateToSharedHKeyframes = {
-                        navigator.navigateSettingsDestination(SharedHKeyframesRoute)
-                    },
-                )
+        screen<HKeyframeSettingsRoute> { key ->
+            SkinRoute(key) {
+                SettingsScaffold(
+                    navigator = navigator,
+                    fallbackDestination = HomeSettingsRoute,
+                ) {
+                    HKeyframeSettingsRouteScreen(
+                        onNavigateToHKeyframes = {
+                            navigator.navigateSettingsDestination(HKeyframesRoute)
+                        },
+                        onNavigateToSharedHKeyframes = {
+                            navigator.navigateSettingsDestination(SharedHKeyframesRoute)
+                        },
+                    )
+                }
             }
         }
         screen<SearchRoute> { key ->
-            SearchRouteScreen(
-                route = key,
-                onBack = onBack,
-                onNavigateToVideo = onNavigateToVideo,
-            )
+            SkinRoute(key) {
+                SearchRouteScreen(
+                    route = key,
+                    onBack = onBack,
+                    onNavigateToVideo = onNavigateToVideo,
+                )
+            }
         }
-        screen<PreviewRoute> {
-            PreviewRouteScreen(
-                activity = activity,
-                onBack = onBack,
-                onNavigateToGetchuPreview = {
-                    navigator.navigateSafely(GetchuPreviewRoute)
-                },
-                onNavigateToPreviewComment = { date, dateCode ->
-                    navigator.navigateSafely(PreviewCommentRoute(date, dateCode))
-                },
-                onNavigateToVideo = onNavigateToVideo,
-            )
+        screen<PreviewRoute> { key ->
+            SkinRoute(key) {
+                PreviewRouteScreen(
+                    activity = activity,
+                    onBack = onBack,
+                    onNavigateToGetchuPreview = {
+                        navigator.navigateSafely(GetchuPreviewRoute)
+                    },
+                    onNavigateToPreviewComment = { date, dateCode ->
+                        navigator.navigateSafely(PreviewCommentRoute(date, dateCode))
+                    },
+                    onNavigateToVideo = onNavigateToVideo,
+                )
+            }
         }
-        screen<GetchuPreviewRoute> {
-            GetchuPreviewRouteScreen(
-                onBack = onBack,
-                onNavigateToDetail = { id -> navigator.navigateSafely(GetchuPreviewDetailRoute(id)) },
-            )
+        screen<GetchuPreviewRoute> { key ->
+            SkinRoute(key) {
+                GetchuPreviewRouteScreen(
+                    onBack = onBack,
+                    onNavigateToDetail = { id -> navigator.navigateSafely(GetchuPreviewDetailRoute(id)) },
+                )
+            }
         }
         screen<GetchuPreviewDetailRoute> { key ->
-            GetchuPreviewDetailRouteScreen(
-                route = key,
-                onBack = onBack,
-                onNavigateToDetail = { id -> navigator.navigateSafely(GetchuPreviewDetailRoute(id)) },
-                onNavigateToVideoUrl = { url -> navigator.navigateSafely(VideoRoute("-1", url)) },
-            )
+            SkinRoute(key) {
+                GetchuPreviewDetailRouteScreen(
+                    route = key,
+                    onBack = onBack,
+                    onNavigateToDetail = { id -> navigator.navigateSafely(GetchuPreviewDetailRoute(id)) },
+                    onNavigateToVideoUrl = { url -> navigator.navigateSafely(VideoRoute("-1", url)) },
+                )
+            }
         }
         screen<PreviewCommentRoute> { key ->
-            PreviewCommentRouteScreen(
-                activity = activity,
-                route = key,
-                onBack = onBack,
-            )
+            SkinRoute(key) {
+                PreviewCommentRouteScreen(
+                    activity = activity,
+                    route = key,
+                    onBack = onBack,
+                )
+            }
         }
         screen<VideoRoute> { key ->
-            VideoRouteScreen(
-                activity = activity,
-                route = key,
-            )
+            SkinRoute(key) {
+                VideoRouteScreen(
+                    activity = activity,
+                    route = key,
+                )
+            }
         }
     }
 
@@ -415,41 +475,44 @@ fun MainNavHost(
     // seekTo 抛 IllegalArgumentException 崩溃），再交给 NavDisplay 使用；
     // 对返回行为本身完全透明。
     SanitizedPredictiveBackOwner {
-        NavDisplay(
-            backStack = navigationState.entriesInUse,
-            onBack = { navigator.goBack() },
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
-                rememberViewModelStoreNavEntryDecorator<NavKey>(),
-            ),
-            // 新页面进入：从右侧滑入，同时伴随淡入
-            // 旧页面退出：向左轻微偏移（1/3 宽度）并缩小、淡出，营造“压在下面”的感觉
-            transitionSpec = {
-                when {
-                    targetState.topKey().isAutoPlayVideo() ->
-                        EnterTransition.None togetherWith ExitTransition.None
-                    // 双栏设置只切换右侧内容，左栏保持不动。
-                    suppressSettingsPaneTransition(isExpandedWidth) ->
-                        EnterTransition.None togetherWith ExitTransition.None
-                    else -> slideIntoContainer(
-                        towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                        animationSpec = tween(450, easing = FastOutSlowInEasing)
-                    ) + fadeIn(animationSpec = tween(450)) togetherWith
-                        slideOutOfContainer(
+        // ColorOS 页面覆盖表：SkinRoute 从这里取页面，缺项回落 HyperOS。
+        CompositionLocalProvider(LocalCouiPages provides couiPages) {
+            NavDisplay(
+                backStack = navigationState.entriesInUse,
+                onBack = { navigator.goBack() },
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
+                    rememberViewModelStoreNavEntryDecorator<NavKey>(),
+                ),
+                // 新页面进入：从右侧滑入，同时伴随淡入
+                // 旧页面退出：向左轻微偏移（1/3 宽度）并缩小、淡出，营造“压在下面”的感觉
+                transitionSpec = {
+                    when {
+                        targetState.topKey().isAutoPlayVideo() ->
+                            EnterTransition.None togetherWith ExitTransition.None
+                        // 双栏设置只切换右侧内容，左栏保持不动。
+                        suppressSettingsPaneTransition(isExpandedWidth) ->
+                            EnterTransition.None togetherWith ExitTransition.None
+                        else -> slideIntoContainer(
                             towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                            targetOffset = { it / 3 },
                             animationSpec = tween(450, easing = FastOutSlowInEasing)
-                        ) + scaleOut(targetScale = 0.9f) + fadeOut(animationSpec = tween(300))
-                }
-            },
-            // 返回（pop/预测返回）：新页面从左侧滑入（1/3 宽度）并放大恢复，
-            // 旧页面向右滑出淡出
-            popTransitionSpec = { mainPopTransform(suppressSettingsPaneTransition(isExpandedWidth)) },
-            predictivePopTransitionSpec = { _ ->
-                mainPopTransform(suppressSettingsPaneTransition(isExpandedWidth))
-            },
-            entryProvider = entryProvider,
-        )
+                        ) + fadeIn(animationSpec = tween(450)) togetherWith
+                            slideOutOfContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                                targetOffset = { it / 3 },
+                                animationSpec = tween(450, easing = FastOutSlowInEasing)
+                            ) + scaleOut(targetScale = 0.9f) + fadeOut(animationSpec = tween(300))
+                    }
+                },
+                // 返回（pop/预测返回）：新页面从左侧滑入（1/3 宽度）并放大恢复，
+                // 旧页面向右滑出淡出
+                popTransitionSpec = { mainPopTransform(suppressSettingsPaneTransition(isExpandedWidth)) },
+                predictivePopTransitionSpec = { _ ->
+                    mainPopTransform(suppressSettingsPaneTransition(isExpandedWidth))
+                },
+                entryProvider = entryProvider,
+            )
+        }
     }
 }
 
