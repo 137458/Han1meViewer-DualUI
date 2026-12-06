@@ -1,0 +1,340 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package com.yenaly.han1meviewer.ui.coui.page.playlist
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
+import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.logic.model.Playlists
+import com.yenaly.han1meviewer.logic.prefs.Preferences
+import com.yenaly.han1meviewer.logic.state.PageState
+import com.yenaly.han1meviewer.logic.state.PagedList
+import com.yenaly.han1meviewer.logic.state.dataOrNull
+import com.yenaly.han1meviewer.logic.state.isPullRefreshing
+import com.yenaly.han1meviewer.ui.component.dialog.TextInputDialog
+import com.yenaly.han1meviewer.ui.component.dialog.TextInputField
+import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
+import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
+import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
+import com.yenaly.han1meviewer.ui.component.list.LoadMoreFooter
+import com.yenaly.han1meviewer.ui.component.list.PaginationPager
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
+import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
+import com.yenaly.han1meviewer.ui.component.video.RetryableImage
+import com.yenaly.han1meviewer.ui.component.video.getColumnCount
+import com.yenaly.han1meviewer.ui.coui.component.CouiPageCardShape
+import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
+import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
+import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
+import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.navigation.MyPlaylistRoute
+import com.yenaly.han1meviewer.ui.navigation.VideoRoute
+import com.yenaly.han1meviewer.ui.playlist.model.PlaylistEvent
+import com.yenaly.han1meviewer.ui.playlist.screen.PlaylistBottomSheet
+import com.yenaly.han1meviewer.ui.playlist.viewmodel.MyPlayListViewModel
+import com.yenaly.han1meviewer.util.clip.copyTextToClipboard
+import com.yenaly.han1meviewer.util.getHanimeShareText
+import kotlinx.coroutines.launch
+
+/**
+ * 我的播放清单的 ColorOS 实现（P4-C3）。
+ *
+ * 清单网格、三态与分页脚按 COUI 重排（A 路线）；两个重型覆盖层沿用 HyperOS 实现（B 路线）：
+ * [PlaylistBottomSheet]（清单内视频、删除/编辑确认、手势）与 [TextInputDialog]（新建清单的
+ * 多字段表单），它们各自带完整子对话框与状态编排，重写会丢功能。
+ */
+@Composable
+fun CouiPlaylistScreen(key: MyPlaylistRoute) {
+    val viewModel: MyPlayListViewModel = hiltViewModel()
+    val navigator = rememberCouiNavigator()
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    UiEffectHost(effects = viewModel.effects)
+
+    val state by viewModel.myPlaylistsFlow.collectAsStateWithLifecycle()
+    val uiState by viewModel.mainUiState.collectAsStateWithLifecycle()
+
+    // 打开弹层内视频后页面会离开前台，回到前台时恢复弹层显示。
+    var hideSheetForNavigation by rememberSaveable { mutableStateOf(false) }
+    var createDialogVisible by rememberSaveable { mutableStateOf(false) }
+
+    val addFailedText = stringResource(R.string.add_failed)
+    val addSuccessText = stringResource(R.string.add_success)
+
+    LaunchedEffect(Unit) {
+        if (state is PageState.Loading && state.dataOrNull == null) viewModel.refreshMyPlayList()
+    }
+
+    DisposableEffect(lifecycleOwner, uiState.showSheet) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && uiState.showSheet) {
+                hideSheetForNavigation = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.createPlaylistFlow.collect { result ->
+            when (result) {
+                PageState.NoMoreData, PageState.Empty, is PageState.Loading -> Unit
+                is PageState.Error -> GlobalToasts.show(addFailedText, level = GlobalToasts.ToastLevel.ERROR)
+                is PageState.Success -> {
+                    GlobalToasts.show(addSuccessText, level = GlobalToasts.ToastLevel.SUCCESS)
+                    viewModel.refreshMyPlayList()
+                }
+            }
+        }
+    }
+
+    val onEvent: (PlaylistEvent) -> Unit = { event ->
+        when (event) {
+            PlaylistEvent.OnBack -> navigator.couiGoBack()
+            PlaylistEvent.OnRefresh -> viewModel.refreshMyPlayList()
+            PlaylistEvent.OnLoadMore -> viewModel.loadMoreMyPlayList()
+            is PlaylistEvent.OnGoToPage -> viewModel.goToPlaylistListPage(event.page)
+            is PlaylistEvent.OnPlaylistClick -> {
+                viewModel.setShowSheet(true)
+                viewModel.setListInfo(event.listCode, event.title)
+            }
+
+            PlaylistEvent.OnDismissSheet -> {
+                hideSheetForNavigation = false
+                viewModel.setShowSheet(false)
+                viewModel.clearPlaylistItems()
+            }
+
+            is PlaylistEvent.OnCreatePlaylist -> viewModel.createPlaylist(event.title, event.desc)
+        }
+    }
+
+    CouiPlaylistContent(
+        state = state,
+        onEvent = onEvent,
+        onCreatePlaylist = { createDialogVisible = true },
+    )
+
+    if (uiState.showSheet && !hideSheetForNavigation) {
+        PlaylistBottomSheet(
+            listCode = uiState.selectedListCode,
+            onDismiss = { onEvent(PlaylistEvent.OnDismissSheet) },
+            playListTitle = uiState.selectedListTitle,
+            onClickItem = { code ->
+                hideSheetForNavigation = true
+                navigator?.navigateSafely(VideoRoute(code))
+            },
+            onLongClickItem = { code, title ->
+                copyTextToClipboard(getHanimeShareText(title, code))
+                GlobalToasts.show(
+                    context.getString(R.string.copy_to_clipboard),
+                    level = GlobalToasts.ToastLevel.INFO,
+                )
+            },
+            vm = viewModel,
+            context = context,
+        )
+    }
+
+    TextInputDialog(
+        visible = createDialogVisible,
+        title = stringResource(R.string.create_new_playlist),
+        fields = listOf(
+            TextInputField(label = stringResource(R.string.playlist_title)),
+            TextInputField(label = stringResource(R.string.playlist_description)),
+        ),
+        confirmText = stringResource(R.string.confirm),
+        dismissText = stringResource(R.string.cancel),
+        onConfirm = { values ->
+            createDialogVisible = false
+            onEvent(
+                PlaylistEvent.OnCreatePlaylist(
+                    values.getOrElse(0) { "" },
+                    values.getOrElse(1) { "" },
+                )
+            )
+        },
+        onDismiss = { createDialogVisible = false },
+    )
+}
+
+/** 播放清单页无状态内容：清单网格 + 三态 + 分页脚，供截图与回归使用。 */
+@Composable
+fun CouiPlaylistContent(
+    state: PageState<PagedList<Playlists>>,
+    onEvent: (PlaylistEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    onCreatePlaylist: () -> Unit = {},
+) {
+    val gridState = rememberLazyGridState()
+    val paginationMode = Preferences.searchPagination
+    val scope = rememberCoroutineScope()
+    val playlists = state.dataOrNull?.items?.playlists.orEmpty()
+
+    gridState.LoadMoreEffect(state, enabled = !paginationMode) { onEvent(PlaylistEvent.OnLoadMore) }
+
+    CouiScaffold(
+        modifier = modifier,
+        title = stringResource(R.string.my_list),
+        onBack = { onEvent(PlaylistEvent.OnBack) },
+        actions = { CouiTextAction(stringResource(R.string.add), onCreatePlaylist) },
+    ) { padding ->
+        HanimePullToRefreshBox(
+            isRefreshing = state.isPullRefreshing,
+            onRefresh = { onEvent(PlaylistEvent.OnRefresh) },
+            modifier = Modifier.fillMaxSize().padding(padding),
+        ) {
+            CouiPageStateHost(
+                state = state,
+                modifier = Modifier.fillMaxSize(),
+                emptyHint = stringResource(R.string.empty_content),
+                onRetry = { onEvent(PlaylistEvent.OnRefresh) },
+            ) { paged ->
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(maxOf(2, getColumnCount(180))),
+                    state = gridState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(paged.items.playlists, key = { it.listCode }) { playlist ->
+                        CouiPlaylistTile(
+                            playlist = playlist,
+                            onClick = {
+                                onEvent(
+                                    PlaylistEvent.OnPlaylistClick(playlist.listCode, playlist.title)
+                                )
+                            },
+                        )
+                    }
+                    if (playlists.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            if (paginationMode) {
+                                PaginationPager(
+                                    currentPage = paged.page.coerceAtLeast(1),
+                                    totalPages = paged.totalPages,
+                                    onPageSelected = { page ->
+                                        onEvent(PlaylistEvent.OnGoToPage(page))
+                                        scope.launch { gridState.scrollToItem(0) }
+                                    },
+                                    modifier = Modifier.padding(vertical = 4.dp),
+                                )
+                            } else {
+                                LoadMoreFooter(
+                                    state = state,
+                                    onRetry = { onEvent(PlaylistEvent.OnLoadMore) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 清单磁贴：封面 + 右下角数量角标 + 标题，整块可点。 */
+@Composable
+private fun CouiPlaylistTile(
+    playlist: Playlists.Playlist,
+    onClick: () -> Unit,
+) {
+    val scheme = CouiTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .clip(CouiPageCardShape)
+            .background(scheme.card)
+            .clickable(onClick = onClick),
+    ) {
+        Box {
+            RetryableImage(
+                model = playlist.coverUrl.orEmpty(),
+                contentDescription = playlist.title,
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                placeholder = painterResource(R.drawable.h_chan_loading),
+                error = painterResource(R.drawable.h_chan_load_failed),
+                contentScale = ContentScale.Crop,
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(6.dp)
+                    .clip(CouiCapsuleShape)
+                    .background(scheme.surface.copy(alpha = 0.8f))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            ) {
+                CouiText(
+                    text = stringResource(R.string.video_count, playlist.total),
+                    kind = CouiTextKind.ItemSummary,
+                )
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(10.dp)) {
+            CouiText(
+                text = playlist.title,
+                kind = CouiTextKind.ItemTitle,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** 顶栏文字动作：COUI 未提供通用按钮，按胶囊几何拼一个无底色的点击热区。 */
+@Composable
+private fun CouiTextAction(text: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .clip(CouiCapsuleShape)
+            .couiButtonFeedback(CouiTheme.isDark, interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        CouiText(text = text, kind = CouiTextKind.ItemTitle, color = CouiTheme.colorScheme.accent)
+    }
+}
