@@ -4,18 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +29,11 @@ import com.yenaly.han1meviewer.ui.component.video.TagChipGroup
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeNewHanimeInfo
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 预览详情卡片。
@@ -47,11 +48,12 @@ fun PreviewInfoCard(
     onOpenVideo: (String?) -> Unit,
     onOpenImage: (Int, List<String>) -> Unit,
 ) {
-    ElevatedCard(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(28.dp),
+        cornerRadius = 28.dp,
+        insideMargin = PaddingValues(0.dp),
     ) {
         Column {
             Box(
@@ -73,7 +75,7 @@ fun PreviewInfoCard(
                             Brush.verticalGradient(
                                 listOf(
                                     Color.Transparent,
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+                                    MiuixTheme.colorScheme.surface.copy(alpha = 0.92f)
                                 )
                             )
                         )
@@ -88,14 +90,14 @@ fun PreviewInfoCard(
                     ) {
                         Text(
                             text = previewInfo.videoTitle.orEmpty(),
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MiuixTheme.textStyles.title3,
                             fontWeight = FontWeight.Bold,
                         )
                         if (!previewInfo.title.isNullOrBlank()) {
                             Text(
                                 text = previewInfo.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MiuixTheme.textStyles.headline2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
                     }
@@ -111,13 +113,13 @@ fun PreviewInfoCard(
                         if (!previewInfo.brand.isNullOrBlank()) {
                             Text(
                                 text = "${stringResource(R.string.brand)}: ${previewInfo.brand}",
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MiuixTheme.textStyles.body2,
                             )
                         }
                         if (!previewInfo.releaseDate.isNullOrBlank()) {
                             Text(
                                 text = "${stringResource(R.string.release_date)}: ${previewInfo.releaseDate}",
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MiuixTheme.textStyles.body2,
                             )
                         }
                     }
@@ -131,8 +133,8 @@ fun PreviewInfoCard(
                     SelectionContainer {
                         Text(
                             text = previewInfo.introduction,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                     }
                 }
@@ -147,9 +149,11 @@ fun PreviewInfoCard(
                             previewInfo.relatedPicsUrl,
                             key = { index, _ -> "$index-${previewInfo.videoCode}" }
                         ) { index, url ->
-                            ElevatedCard(
+                            Card(
                                 onClick = { onOpenImage(index, previewInfo.relatedPicsUrl) },
-                                shape = RoundedCornerShape(16.dp)
+                                cornerRadius = 16.dp,
+                                insideMargin = PaddingValues(0.dp),
+                                pressFeedbackType = PressFeedbackType.Sink,
                             ) {
                                 AsyncImage(
                                     model = url,

@@ -2,7 +2,6 @@ package com.yenaly.han1meviewer.ui.preview.screen
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -51,7 +50,7 @@ import com.yenaly.han1meviewer.ui.preview.screen.currentDateCode as currentMonth
  * @param previewViewModel 预览 ViewModel
  * @param commentViewModel 评论 ViewModel（需 Activity scope）
  */
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PreviewScreen(
     onBack: () -> Unit,

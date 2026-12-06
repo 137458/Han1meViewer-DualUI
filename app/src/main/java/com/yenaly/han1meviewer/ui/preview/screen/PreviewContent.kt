@@ -27,14 +27,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,8 +52,15 @@ import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.preview.model.PreviewEvent
 import com.yenaly.han1meviewer.ui.preview.model.PreviewUiState
+import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.BadgedBox
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PreviewContent(
     uiState: PreviewUiState,
@@ -107,19 +106,27 @@ fun PreviewContent(
             }
         },
         actions = {
-            FilledIconButton(onClick = { onEvent(PreviewEvent.OnOpenGetchuPreview) }) {
+            IconButton(
+                onClick = { onEvent(PreviewEvent.OnOpenGetchuPreview) },
+                backgroundColor = MiuixTheme.colorScheme.secondaryVariant,
+            ) {
                 Icon(
                     imageVector = Icons.Default.CalendarMonth,
                     contentDescription = stringResource(R.string.getchu_preview),
+                    tint = MiuixTheme.colorScheme.onSecondaryVariant,
                 )
             }
-            FilledIconButton(onClick = {
-                onEvent(
-                    PreviewEvent.OnOpenComment(
-                    uiState.currentDateLabel,
-                    uiState.monthHeaderState.dateCode
-                ))
-            }) {
+            IconButton(
+                onClick = {
+                    onEvent(
+                        PreviewEvent.OnOpenComment(
+                            uiState.currentDateLabel,
+                            uiState.monthHeaderState.dateCode
+                        )
+                    )
+                },
+                backgroundColor = MiuixTheme.colorScheme.secondaryVariant,
+            ) {
                 BadgedBox(
                     badge = {
                         if (uiState.commentCount > 0) {
@@ -130,6 +137,7 @@ fun PreviewContent(
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_comment_24),
                         contentDescription = stringResource(R.string.comment),
+                        tint = MiuixTheme.colorScheme.onSecondaryVariant,
                     )
                 }
             }
@@ -285,7 +293,7 @@ private fun PreviewHeaderSection(
                     Brush.verticalGradient(
                         listOf(
                             Color.Transparent,
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
+                            MiuixTheme.colorScheme.surface.copy(alpha = 0.88f)
                         )
                     )
                 )
@@ -298,17 +306,17 @@ private fun PreviewHeaderSection(
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                FilledTonalButton(
+                Button(
                     onClick = onPrev,
                     enabled = canPrev,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 ) {
                     Text(prevLabel)
                 }
-                FilledTonalButton(
+                Button(
                     onClick = onNext,
                     enabled = canNext,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 ) {
                     Text(nextLabel)
                 }

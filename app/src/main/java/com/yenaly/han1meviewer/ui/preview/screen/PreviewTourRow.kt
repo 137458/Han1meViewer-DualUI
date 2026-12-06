@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -26,6 +23,9 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 预览游览行。水平滚动展示当月最新影片缩略图，选中项高亮。
@@ -65,14 +65,16 @@ fun PreviewTourRow(
             latestHanime,
             key = { index, item -> item.videoCode.ifBlank { "tour-$index" } },
         ) { index, item ->
-            OutlinedCard(
+            Card(
                 onClick = {
                     onSelect(index)
                     scope.launch {
                         centerPreviewTourItem(listState, index)
                     }
                 },
-                shape = RoundedCornerShape(18.dp),
+                cornerRadius = 18.dp,
+                insideMargin = PaddingValues(0.dp),
+                pressFeedbackType = PressFeedbackType.Sink,
             ) {
                 Box {
                     AsyncImage(
@@ -87,7 +89,7 @@ fun PreviewTourRow(
                         Box(
                             modifier = Modifier
                                 .matchParentSize()
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+                                .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.18f))
                         )
                     }
                 }

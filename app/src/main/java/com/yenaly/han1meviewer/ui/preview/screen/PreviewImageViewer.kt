@@ -17,11 +17,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +42,11 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.yenaly.han1meviewer.R
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 预览图片查看器弹窗。支持翻页浏览、双击/双指缩放。
@@ -77,7 +77,7 @@ fun PreviewImageViewerDialog(
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surface,
+            color = MiuixTheme.colorScheme.surface,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 HorizontalPager(
@@ -106,8 +106,8 @@ fun PreviewImageViewerDialog(
                                 .background(
                                     Brush.verticalGradient(
                                         listOf(
-                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.18f),
-                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.42f),
+                                            MiuixTheme.colorScheme.surface.copy(alpha = 0.18f),
+                                            MiuixTheme.colorScheme.surface.copy(alpha = 0.42f),
                                         )
                                     )
                                 )
@@ -146,14 +146,14 @@ fun PreviewImageViewerDialog(
                         .statusBarsPadding()
                         .padding(16.dp)
                         .background(
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                            MiuixTheme.colorScheme.surface.copy(alpha = 0.72f),
                             CircleShape
                         ),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_arrow_back_24),
                         contentDescription = stringResource(R.string.back),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = MiuixTheme.colorScheme.onSurface,
                     )
                 }
 
@@ -164,7 +164,7 @@ fun PreviewImageViewerDialog(
                             .navigationBarsPadding()
                             .padding(bottom = 24.dp)
                             .background(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                                MiuixTheme.colorScheme.surface.copy(alpha = 0.72f),
                                 RoundedCornerShape(999.dp)
                             )
                             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -187,8 +187,8 @@ fun PreviewImageViewerDialog(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "${pagerState.currentPage + 1}/${imageUrls.size}",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.labelMedium,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            style = MiuixTheme.textStyles.footnote2,
                         )
                     }
                 }
