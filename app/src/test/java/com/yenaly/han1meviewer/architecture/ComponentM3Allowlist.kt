@@ -3,12 +3,13 @@ package com.yenaly.han1meviewer.architecture
 /**
  * R8 允许清单：ui/component 内允许保留的 Material 3 符号。
  *
- * 每一条都必须写明保留理由，且只允许收缩（P2H-1 收敛后的结果，共 33 条）：
+ * 每一条都必须写明保留理由，且只允许收缩（P2H-1 收敛后的结果，共 35 条）：
  * - appbar 四文件：ColorOS 皮肤分支按设计仍以 M3 实现（P3/P4 换 COUI），
  *   且 TopAppBar* 系列是跨 29 处调用点的公开契约；
  * - list/HanimePullToRefreshBox：pulltorefresh 属 M3 Expressive API，Miuix 无等价物；
  * - settings/SettingItem：PawSwitch 依赖 M3 Switch 的 thumbContent 插槽与
- *   M3 LocalContentColor 自动着色。
+ *   M3 LocalContentColor 自动着色；
+ * - preview/ComponentPreview：预览壳需与生产嵌套一致，给 ColorOS 分支提供 M3 typography 兜底。
  */
 internal object ComponentM3Allowlist {
 
@@ -22,6 +23,16 @@ internal object ComponentM3Allowlist {
     )
 
     val entries: List<Entry> = listOf(
+        Entry(
+            path = "ui/component/preview/ComponentPreview.kt",
+            symbol = "androidx.compose.material3.MaterialTheme",
+            reason = "预览壳必须与生产 AppThemeHost 的 MiuixTheme → MaterialTheme 嵌套一致，否则仍以 M3 实现的 ColorOS 分支（appbar 四文件、pull-to-refresh）在预览与截图里失去 bodyLarge typography 与 LocalContentColor 兜底，字号会从 16sp 缩到 14sp 并与生产不一致",
+        ),
+        Entry(
+            path = "ui/component/preview/ComponentPreview.kt",
+            symbol = "androidx.compose.material3.Surface",
+            reason = "同上：MaterialTheme 的容器与背景色来源，替换成 Miuix Surface 会改变预览底色与 LocalContentColor 链路",
+        ),
         Entry(
             path = "ui/component/appbar/HanimeAppBarSurface.kt",
             symbol = "androidx.compose.material3.ExperimentalMaterial3Api",
