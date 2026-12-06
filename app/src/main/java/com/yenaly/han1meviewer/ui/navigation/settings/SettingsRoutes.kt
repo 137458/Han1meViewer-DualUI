@@ -154,8 +154,7 @@ sealed interface SettingsScreenDestination {
     val category: SettingsCategory?
 
     /**
-     * 用于 [androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator]
-     * 的可保存内容键，不能直接使用 sealed 对象。
+     * 可保存的内容键：双栏设置的左栏选中态按这个字符串记录，不能直接使用 sealed 对象。
      */
     val contentKey: String
 

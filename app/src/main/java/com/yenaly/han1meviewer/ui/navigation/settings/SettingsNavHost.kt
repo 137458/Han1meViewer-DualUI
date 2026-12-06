@@ -4,40 +4,37 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.adaptive.layout.AnimatedPane
-import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
-import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
-import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
-import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowSizeClass
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
+import com.yenaly.han1meviewer.ui.component.layout.WindowWidthExpandedLowerBound
+import com.yenaly.han1meviewer.ui.component.layout.rememberIsWidthAtLeast
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.navigation.navigateSettingsCategoryDestination
 import com.yenaly.han1meviewer.ui.settings.screen.SettingsCategoryItem
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
 import com.yenaly.han1meviewer.util.analytics.logScreenViewEvent
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.VerticalDivider
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
+/** 双栏设置左栏的固定宽度：够放下分类标题与摘要，又不至于挤掉右侧内容。 */
+private val SettingsListPaneWidth = 320.dp
+
 @Composable
 fun SettingsScaffold(
     navigator: com.yenaly.han1meviewer.ui.navigation.Navigator,
@@ -62,9 +59,7 @@ fun SettingsScaffold(
         activity.logScreenViewEvent(currentScreen.screenClassName)
     }
 
-    val useTwoPane = currentWindowAdaptiveInfoV2()
-        .windowSizeClass
-        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+    val useTwoPane = rememberIsWidthAtLeast(WindowWidthExpandedLowerBound)
 
     if (useTwoPane) {
         SettingsTwoPaneScaffold(
@@ -84,7 +79,6 @@ fun SettingsScaffold(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsSinglePaneScaffold(
     currentScreen: SettingsScreenDestination,
@@ -118,7 +112,12 @@ private fun SettingsSinglePaneScaffold(
     }
 }
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+/**
+ * 双栏设置：左栏固定宽度放分类列表，右栏放当前分类的内容。
+ *
+ * 与单栏共用同一个 [SettingsSinglePaneScaffold]（含顶栏与返回逻辑），因此两种宽度下
+ * 页面的导航语义完全一致；两侧之间用一条分隔线区分。
+ */
 @Composable
 private fun SettingsTwoPaneScaffold(
     appNavigator: com.yenaly.han1meviewer.ui.navigation.Navigator,
@@ -127,40 +126,25 @@ private fun SettingsTwoPaneScaffold(
     onBack: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val navigator = rememberListDetailPaneScaffoldNavigator<String>()
-    // 双栏设置始终同时展示列表与详情，避免路由切换时左栏被重新展开而产生滑动。
-    val fixedTwoPaneValue = remember {
-        ThreePaneScaffoldValue(
-            primary = PaneAdaptedValue.Expanded,
-            secondary = PaneAdaptedValue.Expanded,
-            tertiary = PaneAdaptedValue.Hidden,
-        )
+    Row(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.width(SettingsListPaneWidth).fillMaxHeight()) {
+            SettingsListPane(
+                selectedCategory = currentScreen.category,
+                onSelect = { category ->
+                    appNavigator.navigateSettingsCategoryDestination(category)
+                },
+            )
+        }
+        VerticalDivider(modifier = Modifier.fillMaxHeight())
+        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            SettingsSinglePaneScaffold(
+                currentScreen = currentScreen,
+                actions = actions,
+                onBack = onBack,
+                content = content,
+            )
+        }
     }
-
-    ListDetailPaneScaffold(
-        directive = navigator.scaffoldDirective,
-        value = fixedTwoPaneValue,
-        listPane = {
-            AnimatedPane {
-                SettingsListPane(
-                    selectedCategory = currentScreen.category,
-                    onSelect = { category ->
-                        appNavigator.navigateSettingsCategoryDestination(category)
-                    },
-                )
-            }
-        },
-        detailPane = {
-            AnimatedPane {
-                SettingsSinglePaneScaffold(
-                    currentScreen = currentScreen,
-                    actions = actions,
-                    onBack = onBack,
-                    content = content,
-                )
-            }
-        },
-    )
 }
 
 @Composable
@@ -189,13 +173,13 @@ private fun SettingsListPane(
             ) {
                 Text(
                     text = stringResource(R.string.settings),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MiuixTheme.textStyles.title2,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = stringResource(R.string.settings_pane_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onBackgroundVariant,
                 )
             }
             LazyColumn(

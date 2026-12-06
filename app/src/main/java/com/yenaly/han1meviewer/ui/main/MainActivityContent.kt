@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,8 +45,6 @@ import com.yenaly.han1meviewer.ui.navigation.handleMainIntent
 import com.yenaly.han1meviewer.ui.navigation.navigateTopLevelDestination
 import com.yenaly.han1meviewer.ui.navigation.rememberNavigationState
 import com.yenaly.han1meviewer.ui.navigation.settings.buildDomainOptions
-import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
-import com.yenaly.han1meviewer.ui.skin.UiSkin
 import com.yenaly.han1meviewer.ui.theme.HanimeTheme
 import com.yenaly.han1meviewer.ui.home.viewmodel.HomePageViewModel
 import com.yenaly.han1meviewer.util.analytics.HAnalytics
@@ -74,12 +71,9 @@ fun MainActivityContent(
     onNavigateControllerReady: (Navigator) -> Unit,
 ) {
     HanimeTheme {
-        // 窗口底色跟随当前皮肤：HYPEROS 取 Miuix 的 background，COLOROS 仍是 Material 配色。
-        // 否则状态栏/启动过渡会在 Miuix 页面下透出一层 Material 的淡紫底色。
-        val windowBackground = when (LocalUiSkin.current) {
-            UiSkin.COLOROS -> MaterialTheme.colorScheme.background
-            UiSkin.HYPEROS -> MiuixTheme.colorScheme.background
-        }
+        // 窗口底色取当前色板的 background：两套皮肤共用同一份色板，
+        // 否则状态栏/启动过渡会在页面切换时透出底层 Activity 的默认底色。
+        val windowBackground = MiuixTheme.colorScheme.background
         LaunchedEffect(windowBackground) {
             activity.window.setBackgroundDrawable(windowBackground.toArgb().toDrawable())
         }

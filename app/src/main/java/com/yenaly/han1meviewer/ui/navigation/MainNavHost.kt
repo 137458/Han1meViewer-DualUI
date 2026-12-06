@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -27,9 +26,10 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
-import androidx.window.core.layout.WindowSizeClass
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.checkin.DailyCheckInRouteScreen
+import com.yenaly.han1meviewer.ui.component.layout.WindowWidthExpandedLowerBound
+import com.yenaly.han1meviewer.ui.component.layout.rememberIsWidthAtLeast
 import com.yenaly.han1meviewer.ui.coui.registry.couiPages
 import com.yenaly.han1meviewer.ui.comment.PreviewCommentRouteScreen
 import com.yenaly.han1meviewer.ui.download.DownloadRouteScreen
@@ -112,9 +112,7 @@ fun MainNavHost(
         }
     }
 
-    val isExpandedWidth = currentWindowAdaptiveInfoV2()
-        .windowSizeClass
-        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+    val isExpandedWidth = rememberIsWidthAtLeast(WindowWidthExpandedLowerBound)
 
     val entryProvider = entryProvider<NavKey> {
         screen<HomeRoute> { key ->

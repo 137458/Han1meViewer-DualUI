@@ -9,20 +9,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowSizeClass
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.component.layout.WindowWidthExpandedLowerBound
+import com.yenaly.han1meviewer.ui.component.layout.rememberIsWidthAtLeast
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.settings.screen.SettingsCategoryItem
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 设置首页。
@@ -33,9 +33,7 @@ import com.yenaly.han1meviewer.ui.settings.screen.SettingsCategoryItem
 fun SettingsHomeRouteScreen(
     onOpenCategory: (SettingsCategory) -> Unit,
 ) {
-    val useTwoPane = currentWindowAdaptiveInfoV2()
-        .windowSizeClass
-        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+    val useTwoPane = rememberIsWidthAtLeast(WindowWidthExpandedLowerBound)
 
     if (useTwoPane) {
         SettingsEmptyDetailPane()
@@ -80,18 +78,18 @@ private fun SettingsEmptyDetailPane() {
             Icon(
                 imageVector = Icons.Filled.Settings,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MiuixTheme.colorScheme.primary,
                 modifier = Modifier.size(48.dp),
             )
             Text(
                 text = stringResource(R.string.settings_select_category_hint),
-                style = MaterialTheme.typography.titleMedium,
+                style = MiuixTheme.textStyles.headline2,
                 textAlign = TextAlign.Center,
             )
             Text(
                 text = stringResource(R.string.settings_pane_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onBackgroundVariant,
                 textAlign = TextAlign.Center,
             )
         }
