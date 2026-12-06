@@ -43,3 +43,4 @@ jobs:
 
       - name: Unit Tests & Architecture Guards
         run: ./gradlew :app:testDebugUnitTest
+# PR Check 触发验证（临时注释，随验证分支删除）
