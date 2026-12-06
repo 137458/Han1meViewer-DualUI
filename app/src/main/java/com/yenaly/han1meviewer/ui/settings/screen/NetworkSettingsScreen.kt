@@ -12,13 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
@@ -41,6 +35,13 @@ import com.yenaly.han1meviewer.ui.component.settings.SettingsGroupTitle
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlinx.parcelize.Parcelize
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 data class NetworkSettingsUiState(
     val domainName: String,
@@ -376,8 +377,8 @@ private fun ProxyDialog(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Checkbox(
-                            checked = selectedType == option,
-                            onCheckedChange = null,
+                            state = ToggleableState(selectedType == option),
+                            onClick = null,
                         )
                         Text(
                             when (option) {
@@ -391,18 +392,18 @@ private fun ProxyDialog(
                 }
                 val editable =
                     selectedType == ProxyTypeOption.Http || selectedType == ProxyTypeOption.Socks
-                OutlinedTextField(
+                SettingsTextField(
                     value = ip,
                     onValueChange = { ip = it },
                     enabled = editable,
-                    label = { Text(stringResource(R.string.host_or_ipv4)) },
+                    label = stringResource(R.string.host_or_ipv4),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                SettingsTextField(
                     value = portText,
                     onValueChange = { portText = it.filter(Char::isDigit).take(5) },
                     enabled = editable,
-                    label = { Text(stringResource(R.string.port)) },
+                    label = stringResource(R.string.port),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -429,7 +430,7 @@ private fun DelayTestDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = currentHost,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MiuixTheme.textStyles.body1,
                 )
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 320.dp),
@@ -479,7 +480,7 @@ private fun DohTestDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = currentHost,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MiuixTheme.textStyles.body1,
                 )
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 320.dp),
@@ -505,7 +506,7 @@ private fun DohTestDialog(
                             if (item.ips.isNotEmpty()) {
                                 Text(
                                     text = item.ips.joinToString(),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MiuixTheme.textStyles.footnote1,
                                 )
                             }
                         }
@@ -576,7 +577,7 @@ private fun DohDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Checkbox(checked = dohEnabled, onCheckedChange = null)
+                    Checkbox(state = ToggleableState(dohEnabled), onClick = null)
                     Text(stringResource(R.string.use_doh))
                 }
 
@@ -588,28 +589,28 @@ private fun DohDialog(
                     onClick = { presetDialog = NetworkEditDialog.Preset },
                 )
 
-                OutlinedTextField(
+                SettingsTextField(
                     value = customValue,
                     onValueChange = { customValue = it },
-                    label = { Text(stringResource(R.string.doh_custom_url)) },
+                    label = stringResource(R.string.doh_custom_url),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
 
-                OutlinedTextField(
+                SettingsTextField(
                     value = bootstrapValue,
                     onValueChange = { bootstrapValue = it },
-                    label = { Text(stringResource(R.string.doh_bootstrap_ips)) },
+                    label = stringResource(R.string.doh_bootstrap_ips),
                     modifier = Modifier.fillMaxWidth(),
-                    supportingText = { Text(stringResource(R.string.doh_bootstrap_ips_summary)) },
+                    supportingText = stringResource(R.string.doh_bootstrap_ips_summary),
                 )
 
-                OutlinedTextField(
+                SettingsTextField(
                     value = timeoutValue,
                     onValueChange = { timeoutValue = it.filter(Char::isDigit).take(2) },
-                    label = { Text(stringResource(R.string.doh_timeout_seconds)) },
+                    label = stringResource(R.string.doh_timeout_seconds),
                     modifier = Modifier.fillMaxWidth(),
-                    supportingText = { Text(stringResource(R.string.doh_timeout_seconds_summary)) },
+                    supportingText = stringResource(R.string.doh_timeout_seconds_summary),
                     singleLine = true,
                 )
             }
@@ -636,13 +637,13 @@ private fun CustomHostsDialog(
         cancelable = true,
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                SettingsTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text(stringResource(R.string.host_or_ipv4)) },
+                    label = stringResource(R.string.host_or_ipv4),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    supportingText = { Text(stringResource(R.string.custom_hosts_format)) },
+                    supportingText = stringResource(R.string.custom_hosts_format),
                 )
             }
         },
@@ -688,23 +689,23 @@ private fun CustomMirrorSiteDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Checkbox(checked = customEnabled, onCheckedChange = null)
+                    Checkbox(state = ToggleableState(customEnabled), onClick = null)
                     Text(stringResource(R.string.enable_custom_mirror_site))
                 }
 
-                OutlinedTextField(
+                SettingsTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text(stringResource(R.string.custom_mirror_site)) },
+                    label = stringResource(R.string.custom_mirror_site),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    supportingText = { Text(stringResource(R.string.custom_mirror_site_hint)) },
+                    supportingText = stringResource(R.string.custom_mirror_site_hint),
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = stringResource(R.string.custom_mirror_api_path_mode),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MiuixTheme.textStyles.body1,
                     )
                     CustomMirrorPathModeOption(
                         selected = appendPathToApi,
@@ -729,14 +730,14 @@ private fun CustomMirrorSiteDialog(
                 }
 
                 if (isTesting) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), progress = null)
                 }
 
                 testResult?.let {
                     Text(
                         text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
             }
@@ -767,8 +768,39 @@ private fun CustomMirrorPathModeOption(
             Text(title)
             Text(
                 text = summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+    }
+}
+
+@Suppress("DEPRECATION")
+@Composable
+private fun SettingsTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    singleLine: Boolean = false,
+    supportingText: String? = null,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MiuixTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = label,
+            enabled = enabled,
+            singleLine = singleLine,
+        )
+        supportingText?.let {
+            Text(
+                text = it,
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
     }

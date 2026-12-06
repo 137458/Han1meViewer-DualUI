@@ -13,27 +13,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,10 +31,24 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
+import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
+import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.settings.model.GridRangeOption
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowDialog
 import java.util.Locale
 
+/**
+ * 栅格配置弹窗骨架：说明卡片 + 若干「减 / 数值 / 加」行。
+ *
+ * 基于 Miuix [WindowDialog]，对话框自负窗口，不依赖 Miuix Scaffold 宿主。
+ */
 @Composable
 fun BaseGridConfigDialog(
     title: String,
@@ -58,25 +62,22 @@ fun BaseGridConfigDialog(
     onReset: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    AlertDialog(
+    // 须在父 composition 读，见 DialogBody
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+
+    WindowDialog(
+        show = true,
+        title = title,
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-        },
-        text = {
+    ) {
+        DialogBody(windowHeightPx) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shape = MaterialTheme.shapes.medium,
+                    color = MiuixTheme.colorScheme.surfaceContainer,
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -85,18 +86,18 @@ fun BaseGridConfigDialog(
                     ) {
                         Text(
                             text = hintText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                         Text(
                             text = widthHintText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                         Text(
                             text = bucketHintText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.primary
                         )
                     }
                 }
@@ -105,38 +106,32 @@ fun BaseGridConfigDialog(
                     GridConfigInputRow(option = option, isDecimal = isDecimal)
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm, enabled = canConfirm) {
-                Text(stringResource(R.string.confirm))
-            }
-        },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    onClick = onReset,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.tertiary)
-                ) {
-                    Text(stringResource(R.string.reset))
-                }
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
         }
-    )
+        DialogActions(
+            listOf(
+                DialogAction(text = stringResource(R.string.reset), onClick = onReset),
+                DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
+                DialogAction(
+                    text = stringResource(R.string.confirm),
+                    onClick = onConfirm,
+                    enabled = canConfirm,
+                    primary = true,
+                ),
+            ),
+        )
+    }
 }
 
 @Composable
 private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
     val containerColor = if (option.isHighlighted) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
+        MiuixTheme.colorScheme.surfaceContainerHigh
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
+        MiuixTheme.colorScheme.surfaceContainer
     }
 
     val borderStroke = if (option.isHighlighted) {
-        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
+        BorderStroke(1.5.dp, MiuixTheme.colorScheme.primary.copy(alpha = 0.7f))
     } else {
         null
     }
@@ -157,7 +152,7 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
 
     Surface(
         color = containerColor,
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(16.dp),
         border = borderStroke,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -175,15 +170,25 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
                         .width(4.dp)
                         .height(36.dp)
                         .clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
-                        .background(if (option.isHighlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+                        .background(
+                            if (option.isHighlighted) {
+                                MiuixTheme.colorScheme.primary
+                            } else {
+                                MiuixTheme.colorScheme.dividerLine
+                            }
+                        )
                 )
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = option.label,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MiuixTheme.textStyles.body2,
                         fontWeight = if (option.isHighlighted) FontWeight.Bold else FontWeight.Normal,
-                        color = if (option.isHighlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        color = if (option.isHighlighted) {
+                            MiuixTheme.colorScheme.primary
+                        } else {
+                            MiuixTheme.colorScheme.onSurface
+                        },
                     )
 
                     if (option.highlightLabels.isNotEmpty()) {
@@ -191,13 +196,13 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             option.highlightLabels.forEach { text ->
                                 Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = MiuixTheme.colorScheme.primaryContainer,
+                                    contentColor = MiuixTheme.colorScheme.onPrimaryContainer,
                                     shape = RoundedCornerShape(4.dp),
                                 ) {
                                     Text(
                                         text = text,
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MiuixTheme.textStyles.footnote2,
                                         modifier = Modifier.padding(
                                             horizontal = 6.dp,
                                             vertical = 2.dp
@@ -213,17 +218,17 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp) // 控件之间的间距
                 ) {
-                    FilledIconButton(
+                    IconButton(
                         onClick = { convertAndStep(false) },
                         modifier = Modifier.size(32.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        minWidth = 32.dp,
+                        minHeight = 32.dp,
+                        backgroundColor = MiuixTheme.colorScheme.surfaceVariant,
                     ) {
                         Icon(
                             imageVector = Icons.Default.Remove,
                             contentDescription = "减少",
+                            tint = MiuixTheme.colorScheme.onSurfaceSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -240,9 +245,9 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
                         },
                         singleLine = true,
                         maxLines = 1,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        textStyle = MiuixTheme.textStyles.body2.copy(
                             textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MiuixTheme.colorScheme.onSurface
                         ),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = if (isDecimal) KeyboardType.Decimal else KeyboardType.Number
@@ -255,11 +260,11 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
                                     .border(
                                         width = 1.dp,
                                         color = if (option.isError) {
-                                            MaterialTheme.colorScheme.error
+                                            MiuixTheme.colorScheme.error
                                         } else {
-                                            MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+                                            MiuixTheme.colorScheme.outline.copy(alpha = 0.6f)
                                         },
-                                        shape = MaterialTheme.shapes.extraSmall
+                                        shape = RoundedCornerShape(6.dp)
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -268,17 +273,17 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
                         }
                     )
 
-                    FilledIconButton(
+                    IconButton(
                         onClick = { convertAndStep(true) },
                         modifier = Modifier.size(32.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        minWidth = 32.dp,
+                        minHeight = 32.dp,
+                        backgroundColor = MiuixTheme.colorScheme.primaryContainer,
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = "增加",
+                            tint = MiuixTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(16.dp)
                         )
                     }

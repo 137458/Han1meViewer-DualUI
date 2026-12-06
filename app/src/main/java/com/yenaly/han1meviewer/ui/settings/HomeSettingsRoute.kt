@@ -10,16 +10,13 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.Firebase
@@ -53,6 +49,8 @@ import com.yenaly.han1meviewer.logic.prefs.AppDataStore
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
+import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
+import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.home.model.defaultHomeCategoryPreferenceItems
@@ -74,9 +72,13 @@ import com.yenaly.han1meviewer.ui.settings.viewmodel.HomeSettingsViewModel
 import com.yenaly.han1meviewer.util.ext.ActivityManager
 import com.yenaly.han1meviewer.util.ui.ThemeUtils
 import com.yenaly.han1meviewer.util.ext.browse
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 @SuppressLint("LocalContextGetResourceValueCall")
-@OptIn(ExperimentalMaterial3Api::class)
 /** 本页对话框互斥，用一个 sealed 状态代替一组布尔 */
 private sealed interface HomeSettingsDialog {
     data object ClearCacheConfirm : HomeSettingsDialog
@@ -435,50 +437,56 @@ fun SettingsCategoryRouteScreen(
     )
 
     if (dialog == HomeSettingsDialog.LauncherPicker) {
-        Dialog(
+        // 基于 Miuix WindowDialog（与原裸 Dialog 一样自负窗口，不依赖 Miuix Scaffold 宿主）；
+        // 图标保留原始配色，故用可点击 Card 行而非会统一染色的设置行组件
+        WindowDialog(
+            show = true,
+            title = stringResource(R.string.fake_app_icon),
             onDismissRequest = { dialog = null },
         ) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.fake_app_icon),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    launcherItems.forEach { item ->
-                        TextButton(
-                            onClick = {
-                                AppDataStore.settings.set { it.copy(misc = it.misc.copy(fakeLauncherIcon = item.alias)) }
-                                (context.applicationContext as? HanimeApplication)?.switchLauncher(
-                                    item.alias
-                                )
-                                GlobalToasts.show(fakeIconHint, level = GlobalToasts.ToastLevel.INFO)
-                                dialog = null
-                            },
+                launcherItems.forEach { item ->
+                    Card(
+                        onClick = {
+                            AppDataStore.settings.set { it.copy(misc = it.misc.copy(fakeLauncherIcon = item.alias)) }
+                            (context.applicationContext as? HanimeApplication)?.switchLauncher(
+                                item.alias
+                            )
+                            GlobalToasts.show(fakeIconHint, level = GlobalToasts.ToastLevel.INFO)
+                            dialog = null
+                        },
+                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    ) {
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Icon(
-                                    painter = painterResource(item.iconRes),
-                                    contentDescription = null,
-                                    tint = Color.Unspecified,
-                                    modifier = Modifier.size(30.dp),
-                                )
-                                Text(item.name)
-                            }
+                            Icon(
+                                painter = painterResource(item.iconRes),
+                                contentDescription = null,
+                                tint = Color.Unspecified,
+                                modifier = Modifier.size(30.dp),
+                            )
+                            Text(text = item.name, style = MiuixTheme.textStyles.body1)
                         }
                     }
                 }
             }
+            DialogActions(
+                listOf(
+                    DialogAction(
+                        text = stringResource(R.string.cancel),
+                        onClick = { dialog = null },
+                    ),
+                ),
+            )
         }
     }
 

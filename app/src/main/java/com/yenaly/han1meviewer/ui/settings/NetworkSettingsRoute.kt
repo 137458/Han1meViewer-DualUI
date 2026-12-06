@@ -12,7 +12,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +54,7 @@ import com.yenaly.han1meviewer.util.ext.ActivityManager
 import com.yenaly.han1meviewer.util.ext.applicationContext
 import kotlinx.coroutines.launch
 import okhttp3.Request
+import top.yukonga.miuix.kmp.basic.Text
 import java.net.InetAddress
 import java.util.concurrent.Executors
 

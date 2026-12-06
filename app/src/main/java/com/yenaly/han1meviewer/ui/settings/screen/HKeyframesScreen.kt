@@ -8,13 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +31,11 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.player.PlayerUtils
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlinx.serialization.json.Json
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private enum class HKeyframeDialog {
     EditEntity,
@@ -197,12 +195,9 @@ private fun HKeyframeEntityCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
+        insideMargin = PaddingValues(12.dp),
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
@@ -211,23 +206,23 @@ private fun HKeyframeEntityCard(
             ) {
                 Text(
                     text = entity.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MiuixTheme.textStyles.body1,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onEdit) { Text(stringResource(R.string.edit)) }
-                    TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
-                    TextButton(onClick = onShare) { Text(stringResource(R.string.share)) }
+                    TextButton(text = stringResource(R.string.edit), onClick = onEdit)
+                    TextButton(text = stringResource(R.string.delete), onClick = onDelete)
+                    TextButton(text = stringResource(R.string.share), onClick = onShare)
                 }
             }
 
             Text(
                 text = stringResource(R.string.h_keyframe_title_prefix) + entity.videoCode,
                 modifier = Modifier.clickable(onClick = onOpenVideo),
-                color = MaterialTheme.colorScheme.primary,
+                color = MiuixTheme.colorScheme.primary,
             )
 
             HorizontalDivider()
@@ -258,25 +253,25 @@ private fun HKeyframeRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = PlayerUtils.stringForTime(keyframe.position),
-                style = MaterialTheme.typography.titleSmall,
+                style = MiuixTheme.textStyles.body1,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
                 text = "#$index",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
             keyframe.prompt?.takeIf { it.isNotBlank() }?.let {
                 Text(
                     text = "➥ $it",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onEdit) { Text(stringResource(R.string.edit)) }
-            TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
+            TextButton(text = stringResource(R.string.edit), onClick = onEdit)
+            TextButton(text = stringResource(R.string.delete), onClick = onDelete)
         }
     }
 }

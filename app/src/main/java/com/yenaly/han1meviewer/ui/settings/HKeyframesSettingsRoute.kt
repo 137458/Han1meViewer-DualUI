@@ -2,17 +2,15 @@ package com.yenaly.han1meviewer.ui.settings
 
 import android.content.Context
 import android.util.Base64
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -32,13 +30,22 @@ import com.yenaly.han1meviewer.ui.settings.screen.SharedHKeyframesScreen
 import com.yenaly.han1meviewer.ui.settings.viewmodel.SettingsViewModel
 import com.yenaly.han1meviewer.util.clip.copyToClipboard
 import kotlinx.serialization.json.Json
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun HKeyframesTopBarActions(onImportClick: () -> Unit) {
-    FilledIconButton(onClick = onImportClick) {
+    // Miuix 没有 FilledIconButton：用主色底的 IconButton（40dp 圆形，与原实心按钮同尺寸）
+    IconButton(
+        onClick = onImportClick,
+        backgroundColor = MiuixTheme.colorScheme.primary,
+    ) {
         Icon(
             imageVector = Icons.Filled.Add,
             contentDescription = stringResource(R.string.h_keyframes_import_shared),
+            tint = MiuixTheme.colorScheme.onPrimary,
         )
     }
 }
@@ -142,10 +149,11 @@ private fun ImportSharedHKeyframeDialog(
         onDismiss = { onDismiss() },
         cancelable = true,
         content = {
-            OutlinedTextField(
+            MiuixTextField(
                 value = content,
                 onValueChange = { content = it },
-                label = { Text(stringResource(R.string.h_keyframes_import_shared_hint)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.h_keyframes_import_shared_hint),
             )
         },
     )

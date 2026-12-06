@@ -12,9 +12,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +42,9 @@ import com.yenaly.han1meviewer.ui.settings.screen.DownloadSettingsScreen
 import com.yenaly.han1meviewer.ui.settings.screen.DownloadSettingsUiState
 import com.yenaly.han1meviewer.util.file.SafFileManager
 import com.yenaly.han1meviewer.worker.HanimeDownloadManager
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** 下载设置页的对话框状态；同一时刻只会出现一个。 */
 private sealed interface DownloadDialog {
@@ -263,28 +263,27 @@ fun DownloadSettingsRouteScreen(
     }
 
     if (importInProgress) {
-        // 不可交互的进度弹窗（无按钮、不可取消），对话框原语均带确认按钮，故直接使用 AlertDialog
-        AlertDialog(
+        // 不可交互的进度弹窗（无按钮、不可取消）：WindowDialog 不强制按钮，正好承接原 AlertDialog
+        WindowDialog(
+            show = true,
+            title = stringResource(R.string.import_progress),
             onDismissRequest = {},
-            title = { Text(stringResource(R.string.import_progress)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.importing))
-                    LinearProgressIndicator(
-                        progress = {
-                            if (importTotal > 0) importMigrated.toFloat() / importTotal else 0f
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    val percent = if (importTotal > 0) importMigrated * 100 / importTotal else 0
-                    Text(
-                        stringResource(R.string.import_progress_format)
-                            .format(importMigrated, importTotal, percent)
-                    )
-                }
-            },
-            confirmButton = {},
-        )
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.importing))
+                LinearProgressIndicator(
+                    progress = {
+                        if (importTotal > 0) importMigrated.toFloat() / importTotal else 0f
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val percent = if (importTotal > 0) importMigrated * 100 / importTotal else 0
+                Text(
+                    stringResource(R.string.import_progress_format)
+                        .format(importMigrated, importTotal, percent)
+                )
+            }
+        }
     }
 }
 

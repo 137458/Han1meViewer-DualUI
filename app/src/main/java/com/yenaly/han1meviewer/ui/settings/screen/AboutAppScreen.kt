@@ -30,11 +30,6 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -75,6 +70,11 @@ import com.yenaly.han1meviewer.ui.component.settings.SettingsGroupTitle
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.util.ext.browse
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val EASTER_EGG_TAP_COUNT = 7
@@ -210,7 +210,7 @@ fun AboutAppScreen() {
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(start = 56.dp, end = 20.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.5f),
                 )
                 DisclaimerRow(
                     icon = Icons.Rounded.Lock,
@@ -238,8 +238,8 @@ fun AboutAppScreen() {
                     R.string.about_last_updated,
                     stringResource(R.string.about_last_updated_date),
                 ),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 8.dp, top = 12.dp),
@@ -261,10 +261,10 @@ private fun DisclaimerGroup(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MiuixTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+            color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.4f),
         ),
     ) {
         Column(content = content)
@@ -286,7 +286,7 @@ private fun DisclaimerRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MiuixTheme.colorScheme.primary,
             modifier = Modifier
                 .padding(top = 1.dp)
                 .size(20.dp),
@@ -294,15 +294,15 @@ private fun DisclaimerRow(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MiuixTheme.textStyles.body1,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MiuixTheme.colorScheme.onSurface,
             )
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MiuixTheme.textStyles.body2,
                 lineHeight = 22.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
         }
     }
@@ -315,7 +315,7 @@ private fun HighlightDisclaimerCard(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    val scheme = MaterialTheme.colorScheme
+    val scheme = MiuixTheme.colorScheme
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -334,13 +334,13 @@ private fun HighlightDisclaimerCard(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MiuixTheme.textStyles.body1,
                         fontWeight = FontWeight.SemiBold,
                         color = scheme.onErrorContainer,
                     )
                     Text(
                         text = text,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MiuixTheme.textStyles.body2,
                         lineHeight = 22.sp,
                         color = scheme.onErrorContainer.copy(alpha = 0.85f),
                     )
@@ -396,23 +396,23 @@ private fun AboutSupportNote(text: String) {
         Icon(
             imageVector = Icons.Rounded.Favorite,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MiuixTheme.colorScheme.primary,
             modifier = Modifier
                 .padding(top = 3.dp)
                 .size(14.dp),
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.bodySmall,
+            style = MiuixTheme.textStyles.footnote1,
             lineHeight = 20.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
     }
 }
 
 @Composable
 private fun AboutThanks(text: String) {
-    val scheme = MaterialTheme.colorScheme
+    val scheme = MiuixTheme.colorScheme
     val revealState = rememberRevealOnVisible()
     val reveal = revealState.progress
 
@@ -465,12 +465,12 @@ private fun AboutThanks(text: String) {
 
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MiuixTheme.textStyles.body2,
             fontSize = 13.sp,
             letterSpacing = 2.sp,
             lineHeight = 24.sp,
             textAlign = TextAlign.Center,
-            color = scheme.onSurfaceVariant.copy(alpha = 0.85f),
+            color = scheme.onSurfaceVariantSummary.copy(alpha = 0.85f),
             modifier = Modifier
                 .padding(horizontal = 32.dp)
                 .graphicsLayer {
@@ -525,8 +525,8 @@ private fun AboutHeaderCard(onClick: () -> Unit) {
             .clip(shape)
             .clickable(onClick = onClick),
         shape = shape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        tonalElevation = 2.dp,
+        color = MiuixTheme.colorScheme.primaryContainer,
+        shadowElevation = 2.dp,
     ) {
         Row(
             modifier = Modifier
@@ -548,19 +548,19 @@ private fun AboutHeaderCard(onClick: () -> Unit) {
             ) {
                 Text(
                     text = stringResource(R.string.hanime_app_name),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MiuixTheme.textStyles.title3,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MiuixTheme.colorScheme.onPrimaryContainer,
                 )
                 Text(
                     text = stringResource(R.string.about_app_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                 )
                 Text(
                     text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                 )
             }
         }

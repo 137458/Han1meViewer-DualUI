@@ -1,6 +1,5 @@
 package com.yenaly.han1meviewer.ui.settings.screen
 
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +13,7 @@ import com.yenaly.han1meviewer.logic.prefs.HorizontalCardCountConfig
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.settings.model.GridRangeOption
+import top.yukonga.miuix.kmp.basic.Surface
 
 
 @Composable

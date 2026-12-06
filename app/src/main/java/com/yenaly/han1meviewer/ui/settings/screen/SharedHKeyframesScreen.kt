@@ -1,15 +1,8 @@
 package com.yenaly.han1meviewer.ui.settings.screen
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -22,8 +15,12 @@ import com.yenaly.han1meviewer.logic.entity.HKeyframeHeader
 import com.yenaly.han1meviewer.logic.entity.HKeyframeType
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
-import com.yenaly.han1meviewer.ui.player.PlayerUtils
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.player.PlayerUtils
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SharedHKeyframesScreen(
@@ -54,7 +51,7 @@ fun SharedHKeyframesScreen(
 private fun SharedHeader(header: HKeyframeHeader) {
     Text(
         text = header.title,
-        style = MaterialTheme.typography.titleLarge,
+        style = MiuixTheme.textStyles.title3,
         fontWeight = FontWeight.Bold,
     )
 }
@@ -65,40 +62,36 @@ private fun SharedEntityCard(
     onOpenVideo: () -> Unit,
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        insideMargin = PaddingValues(12.dp),
+        onClick = onOpenVideo,
     ) {
-        Column(
-            modifier = Modifier
-                .clickable(onClick = onOpenVideo)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                entity.title,
-                style = MaterialTheme.typography.titleMedium,
+                text = entity.title,
+                style = MiuixTheme.textStyles.body1,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = stringResource(R.string.h_keyframe_title_prefix) + entity.videoCode,
-                color = MaterialTheme.colorScheme.primary,
+                color = MiuixTheme.colorScheme.primary,
             )
             Text(
                 text = "@${entity.author}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
             entity.keyframes.forEach { keyframe ->
                 HorizontalDivider()
                 Text(
                     text = PlayerUtils.stringForTime(keyframe.position),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MiuixTheme.textStyles.body1,
                     fontWeight = FontWeight.SemiBold,
                 )
                 keyframe.prompt?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = "➥ $it",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
             }
