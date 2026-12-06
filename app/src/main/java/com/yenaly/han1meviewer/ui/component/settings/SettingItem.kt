@@ -4,46 +4,65 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.RadioButtonLocation
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.preference.SliderPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/**
+ * 设置行卡片的左右外边距。
+ *
+ * 与 [SmallTitle] 默认的 28.dp 左右内边距对齐：12.dp（卡片外边距）+ 16.dp（行内边距）= 28.dp，
+ * 因此分组标题与卡片内的行标题会在同一条竖线上。
+ */
+private val SettingRowHorizontalMargin = 12.dp
+
+/** 设置行图标尺寸。 */
+private val SettingIconSize = 22.dp
+
+/** 设置行卡片圆角，与 Miuix CardDefaults.CornerRadius（16.dp）一致。 */
+private val SettingRowCornerRadius = 16.dp
 
 /**
  * 带猫爪图标的 M3 开关。
  *
  * 切换时猫爪会「撞墙摇晃」：先顺着拇指滑动的方向快速倾倒、撞上轨道边缘，
  * 再高弹性地来回晃几下回正。
+ *
+ * 保留 M3 实现的原因：Miuix 的 [top.yukonga.miuix.kmp.basic.Switch] 是固定轨道 + 固定拇指的
+ * 组合，没有 thumbContent 插槽，无法承载猫爪拇指与倾倒动画。设置行已改用 Miuix 的
+ * [SwitchPreference]，本组件仅服务于非设置行的 4 处调用点。
  */
 @Composable
 fun PawSwitch(
@@ -93,6 +112,51 @@ fun PawSwitch(
     )
 }
 
+/**
+ * 单行设置卡片。
+ *
+ * 调用方都是 flat 的 LazyColumn，每行各自占一个 item，行与行之间无法共享同一张卡片，
+ * 因此卡片化按行落地：每行是一张左右各留 [SettingRowHorizontalMargin] 的圆角卡片，
+ * 卡片自身不设内边距，由行组件（Miuix Preference / [BasicComponent]）提供 16.dp 内边距。
+ */
+@Composable
+private fun SettingRowCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = SettingRowHorizontalMargin),
+        cornerRadius = SettingRowCornerRadius,
+        insideMargin = PaddingValues(0.dp),
+        content = content,
+    )
+}
+
+/** 设置行的起始图标，颜色跟随 Miuix 主题。 */
+@Composable
+private fun SettingStartIcon(iconRes: Int, enabled: Boolean = true) {
+    Icon(
+        painter = painterResource(iconRes),
+        contentDescription = null,
+        tint = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledPrimary,
+        modifier = Modifier.size(SettingIconSize),
+    )
+}
+
+/** 设置行末端的取值文字。 */
+@Composable
+private fun RowScope.SettingValueText(text: String) {
+    Text(
+        text = text,
+        style = MiuixTheme.textStyles.body2,
+        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
 @Composable
 fun SettingSwitchItem(
     title: String,
@@ -103,40 +167,18 @@ fun SettingSwitchItem(
     iconRes: Int? = null,
     enabled: Boolean = true,
 ) {
-    val contentAlpha = if (enabled) 1f else 0.38f
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        iconRes?.let {
-            Icon(
-                painter = painterResource(it),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = contentAlpha),
-                modifier = Modifier.size(22.dp),
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
-            )
-            if (!summary.isNullOrBlank()) {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
-                )
-            }
-        }
-        PawSwitch(
+    val startAction: (@Composable () -> Unit)? = if (iconRes != null) {
+        { SettingStartIcon(iconRes = iconRes, enabled = enabled) }
+    } else {
+        null
+    }
+    SettingRowCard(modifier) {
+        SwitchPreference(
             checked = checked,
             onCheckedChange = onCheckedChange,
+            title = title,
+            summary = summary?.takeIf { it.isNotBlank() },
+            startAction = startAction,
             enabled = enabled,
         )
     }
@@ -152,44 +194,22 @@ fun SettingNavigationItem(
     iconRes: Int? = null,
     enabled: Boolean = true,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        iconRes?.let {
-            Icon(
-                painter = painterResource(it),
-                contentDescription = null,
-                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (!summary.isNullOrBlank()) {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        if (!valueText.isNullOrBlank()) {
-            Text(
-                text = valueText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+    val startAction: (@Composable () -> Unit)? = if (iconRes != null) {
+        { SettingStartIcon(iconRes = iconRes, enabled = enabled) }
+    } else {
+        null
+    }
+    SettingRowCard(modifier) {
+        ArrowPreference(
+            title = title,
+            summary = summary?.takeIf { it.isNotBlank() },
+            startAction = startAction,
+            endActions = {
+                valueText?.takeIf { it.isNotBlank() }?.let { SettingValueText(it) }
+            },
+            onClick = onClick,
+            enabled = enabled,
+        )
     }
 }
 
@@ -201,61 +221,19 @@ fun SettingInfoItem(
     valueText: String? = null,
     iconRes: Int? = null,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        iconRes?.let {
-            Icon(
-                painter = painterResource(it),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (!summary.isNullOrBlank()) {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        if (!valueText.isNullOrBlank()) {
-            Text(
-                text = valueText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    val startAction: (@Composable () -> Unit)? = if (iconRes != null) {
+        { SettingStartIcon(iconRes = iconRes) }
+    } else {
+        null
     }
-}
-
-/**
- * 猫头滑块拇指
- */
-@Composable
-private fun CatHeadSliderThumb(modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.size(30.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.primary,
-        shadowElevation = 4.dp,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_baseline_cat_head_24),
-            contentDescription = null,
-            modifier = Modifier.padding(2.dp),
+    SettingRowCard(modifier) {
+        BasicComponent(
+            title = title,
+            summary = summary?.takeIf { it.isNotBlank() },
+            startAction = startAction,
+            endActions = {
+                valueText?.takeIf { it.isNotBlank() }?.let { SettingValueText(it) }
+            },
         )
     }
 }
@@ -271,65 +249,30 @@ fun SettingSliderItem(
     summary: String? = null,
     iconRes: Int? = null,
 ) {
+    // Miuix 的 steps 语义与 M3 一致：端点之间的离散档位数。
     val totalSteps = if (step > 0) {
         ((valueRange.last - valueRange.first) / step) - 1
     } else {
         0
     }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            iconRes?.let {
-                Icon(
-                    painter = painterResource(it),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        if (!summary.isNullOrBlank()) {
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        val sliderState = remember(valueRange, totalSteps) {
-            SliderState(
-                value = value.toFloat(),
-                steps = totalSteps.coerceAtLeast(0),
-                trackRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
-            )
-        }
-        LaunchedEffect(value) {
-            if (!sliderState.isDragging) {
-                sliderState.value = value.toFloat()
-            }
-        }
-        Slider(
-            state = sliderState,
-            onValueChange = {
-                // SliderState 不会自动跟随手势，必须同步写入当前拖动位置。
-                sliderState.value = it
-                onValueChange(it.roundToInt())
-            },
-            thumb = { CatHeadSliderThumb() },
+    val startAction: (@Composable () -> Unit)? = if (iconRes != null) {
+        { SettingStartIcon(iconRes = iconRes) }
+    } else {
+        null
+    }
+    SettingRowCard(modifier) {
+        SliderPreference(
+            value = value.toFloat(),
+            onValueChange = { onValueChange(it.roundToInt()) },
+            title = title,
+            summary = summary?.takeIf { it.isNotBlank() },
+            startAction = startAction,
+            valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
+            steps = totalSteps.coerceAtLeast(0),
         )
     }
 }
+
 @Composable
 fun SettingChoiceItem(
     title: String,
@@ -339,60 +282,30 @@ fun SettingChoiceItem(
     summary: String? = null,
     iconRes: Int? = null,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        iconRes?.let {
-            Icon(
-                painter = painterResource(it),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (!summary.isNullOrBlank()) {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        if (selected) {
-            Icon(
-                painter = painterResource(R.drawable.ic_fill_cat_head_24),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+    val startAction: (@Composable () -> Unit)? = if (iconRes != null) {
+        { SettingStartIcon(iconRes = iconRes) }
+    } else {
+        null
+    }
+    SettingRowCard(modifier) {
+        RadioButtonPreference(
+            title = title,
+            selected = selected,
+            onClick = onClick,
+            summary = summary?.takeIf { it.isNotBlank() },
+            startAction = startAction,
+            radioButtonLocation = RadioButtonLocation.End,
+        )
     }
 }
 
 @Composable
 fun SettingsGroupTitle(title: String) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-        )
-        HorizontalDivider()
-    }
+    SmallTitle(
+        text = title,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
-
 
 @Preview(showBackground = true)
 @Composable
