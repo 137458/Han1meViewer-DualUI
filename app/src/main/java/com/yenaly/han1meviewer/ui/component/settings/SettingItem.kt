@@ -4,24 +4,32 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -30,7 +38,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -51,18 +59,29 @@ private val SettingRowHorizontalMargin = 12.dp
 /** 设置行图标尺寸。 */
 private val SettingIconSize = 22.dp
 
+/** 猫爪开关的轨道与拇指尺寸，与 M3 Switch 的默认几何一致。 */
+private val PawSwitchWidth = 52.dp
+private val PawSwitchHeight = 32.dp
+private val PawSwitchThumbSize = 20.dp
+private val PawSwitchInset = 6.dp
+private val PawSwitchThumbTravel = PawSwitchWidth - PawSwitchThumbSize - PawSwitchInset * 2
+private val PawSwitchIconSize = 16.dp
+
+/** 禁用态透明度，与 M3 Switch 的禁用视觉一致。 */
+private const val DisabledAlpha = 0.38f
+
 /** 设置行卡片圆角，与 Miuix CardDefaults.CornerRadius（16.dp）一致。 */
 private val SettingRowCornerRadius = 16.dp
 
 /**
- * 带猫爪图标的 M3 开关。
+ * 带猫爪图标的开关。
  *
  * 切换时猫爪会「撞墙摇晃」：先顺着拇指滑动的方向快速倾倒、撞上轨道边缘，
  * 再高弹性地来回晃几下回正。
  *
- * 保留 M3 实现的原因：Miuix 的 [top.yukonga.miuix.kmp.basic.Switch] 是固定轨道 + 固定拇指的
- * 组合，没有 thumbContent 插槽，无法承载猫爪拇指与倾倒动画。设置行已改用 Miuix 的
- * [SwitchPreference]，本组件仅服务于非设置行的 4 处调用点。
+ * Miuix 的 [top.yukonga.miuix.kmp.basic.Switch] 是固定轨道 + 固定拇指的组合，没有拇指插槽，
+ * 承载不了猫爪拇指与倾倒动画，因此这里用 foundation 的基础件按同一套几何尺寸自绘：
+ * 52×32dp 轨道 + 20dp 拇指，语义（Role.Switch + toggleable）与 Miuix Switch 一致。
  */
 @Composable
 fun PawSwitch(
@@ -92,24 +111,53 @@ fun PawSwitch(
             ),
         )
     }
-    Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier,
-        enabled = enabled,
-        colors = SwitchDefaults.colors(
-            checkedIconColor = MiuixTheme.colorScheme.primary,
-        ),
-        thumbContent = {
+    val trackColor by animateColorAsState(
+        if (checked) MiuixTheme.colorScheme.primary
+        else MiuixTheme.colorScheme.surfaceContainerHighest,
+        label = "pawSwitchTrack",
+    )
+    val thumbColor by animateColorAsState(
+        if (checked) MiuixTheme.colorScheme.onPrimary
+        else MiuixTheme.colorScheme.outline,
+        label = "pawSwitchThumb",
+    )
+    val thumbOffset by animateDpAsState(
+        targetValue = if (checked) PawSwitchThumbTravel else 0.dp,
+        label = "pawSwitchThumbOffset",
+    )
+    Box(
+        modifier = modifier
+            .size(width = PawSwitchWidth, height = PawSwitchHeight)
+            .clip(CircleShape)
+            .background(trackColor)
+            .alpha(if (enabled) 1f else DisabledAlpha)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = { onCheckedChange?.invoke(it) },
+            )
+            .padding(horizontal = PawSwitchInset, vertical = (PawSwitchHeight - PawSwitchThumbSize) / 2),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .size(PawSwitchThumbSize)
+                .clip(CircleShape)
+                .background(thumbColor),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_baseline_paw_24),
                 contentDescription = null,
+                tint = if (checked) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surface,
                 modifier = Modifier
-                    .size(SwitchDefaults.IconSize)
+                    .size(PawSwitchIconSize)
                     .graphicsLayer { rotationZ = pawRotation.value },
             )
-        },
-    )
+        }
+    }
 }
 
 /**
@@ -137,7 +185,7 @@ private fun SettingRowCard(
 /** 设置行的起始图标，颜色跟随 Miuix 主题。 */
 @Composable
 private fun SettingStartIcon(iconRes: Int, enabled: Boolean = true) {
-    MiuixIcon(
+    Icon(
         painter = painterResource(iconRes),
         contentDescription = null,
         tint = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledPrimary,

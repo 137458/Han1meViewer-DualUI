@@ -1,28 +1,28 @@
 package com.yenaly.han1meviewer.ui.component.list
 
-import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshState
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.basic.PullToRefresh
+import top.yukonga.miuix.kmp.basic.PullToRefreshState
+import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 全局统一的下拉刷新容器：M3 [PullToRefreshBox] + expressive 指示器，从容器顶边（顶栏下方）滑出。
- * 页面不要直接用 PullToRefreshBox 或 Modifier.pullToRefresh。
+ * 全局统一的下拉刷新容器：Miuix [PullToRefresh]，双皮肤共用同一实现。
+ * 页面不要直接用 PullToRefresh 或 Modifier.pullToRefresh。
  *
- * @param indicatorTopPadding 指示器距容器顶部的让位，配合 [com.yenaly.han1meviewer.ui.component.layout.CollapsingHeaderBox] 让指示器从条的下方滑出
+ * @param state 下拉刷新的视觉状态，调用方一般用默认值即可
+ * @param enabled 为 false 时只渲染内容、不挂下拉手势（例如登录页这类不可刷新的页面）
+ * @param indicatorTopPadding 指示器距容器顶部的让位，配合
+ *   [com.yenaly.han1meviewer.ui.component.layout.CollapsingHeaderBox] 让指示器从条的下方滑出
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HanimePullToRefreshBox(
     isRefreshing: Boolean,
@@ -33,29 +33,23 @@ fun HanimePullToRefreshBox(
     indicatorTopPadding: Dp = 0.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    PullToRefreshBox(
+    if (!enabled) {
+        Box(modifier = modifier) { content() }
+        return
+    }
+    PullToRefresh(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         modifier = modifier,
-        state = state,
-        enabled = enabled,
-        indicator = {
-            // 以顶边为锚点缩放，围绕中心缩放会让指示器在槽位中间凭空出现
-            val scale = if (isRefreshing) 1f
-            else LinearOutSlowInEasing.transform(state.distanceFraction).coerceIn(0f, 1f)
-            PullToRefreshDefaults.LoadingIndicator(
-                state = state,
-                isRefreshing = isRefreshing,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = indicatorTopPadding)
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        transformOrigin = TransformOrigin(0.5f, 0f)
-                    },
-            )
-        },
-        content = content,
-    )
+        pullToRefreshState = state,
+        // 只让位指示器，不缩进内容：与 CollapsingHeaderBox 的顶栏让位配合
+        contentPadding = PaddingValues(top = indicatorTopPadding),
+        color = MiuixTheme.colorScheme.primary,
+        // Miuix 的指示器自带一行状态文案；本项目的下拉刷新一直是无文案的纯指示器，
+        // 这里把文案字号收为 0，保持与既有页面一致的观感。
+        refreshTexts = listOf(""),
+        refreshTextStyle = TextStyle(fontSize = 0.sp, lineHeight = 0.sp),
+    ) {
+        Box { content() }
+    }
 }
