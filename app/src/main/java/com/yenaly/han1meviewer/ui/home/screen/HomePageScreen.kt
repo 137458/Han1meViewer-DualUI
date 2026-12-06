@@ -11,10 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +40,7 @@ import com.yenaly.han1meviewer.ui.home.component.HomePageTopBar
 import com.yenaly.han1meviewer.ui.home.viewmodel.HomePageViewModel
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
 import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 首页容器屏幕，负责连接 ViewModel 状态与导航回调。
@@ -53,7 +50,6 @@ import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
  * @param modifier 作用于屏幕根布局的修饰符。
  */
 @SuppressLint("LocalContextGetResourceValueCall")
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomePageScreen(
     viewModel: HomePageViewModel,
@@ -63,7 +59,6 @@ fun HomePageScreen(
     UiEffectHost(effects = viewModel.effects)
     val context = LocalContext.current
     val pageState by viewModel.homePageFlow.collectAsStateWithLifecycle()
-    val refreshState = rememberPullToRefreshState()
     var wasRefreshing by remember { mutableStateOf(false) }
     val loadingHint = rememberRandomLoadingHint()
     LaunchedEffect(Unit) {
@@ -101,7 +96,7 @@ fun HomePageScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MiuixTheme.colorScheme.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             HomePageTopBar(
@@ -110,7 +105,6 @@ fun HomePageScreen(
             )
             HanimePullToRefreshBox(
                 modifier = Modifier.fillMaxSize(),
-                state = refreshState,
                 isRefreshing = isCurrentlyRefreshing,
                 onRefresh = { viewModel.getHomePage(isRefresh = true) },
             ) {

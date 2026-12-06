@@ -2,25 +2,12 @@ package com.yenaly.han1meviewer.ui.announcement
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,11 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
@@ -45,13 +32,24 @@ import coil3.request.crossfade
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.Announcement
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
+import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
+import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
+import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
 import com.yenaly.han1meviewer.ui.home.saveImageToGallery
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowDialog
 
-
+/**
+ * 公告详情弹窗。
+ *
+ * 基于 Miuix [WindowDialog]：标题走对话框标题，正文限高由 [DialogBody] 负责，
+ * 底部按钮走 [DialogActions]；正文内的图片点按全屏、长按保存。
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AnnouncementDialog(
@@ -62,102 +60,75 @@ fun AnnouncementDialog(
     val scope = rememberCoroutineScope()
     var fullScreenImageVisible by remember { mutableStateOf(false) }
     var saveImageConfirmVisible by remember { mutableStateOf(false) }
+    // 须在父 composition 读，见 DialogBody
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp
-        ) {
+    WindowDialog(
+        show = true,
+        title = announcementData.title,
+        onDismissRequest = onDismiss,
+    ) {
+        DialogBody(windowHeightPx) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 560.dp)
-                    .padding(24.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_baseline_alert_24),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(32.dp),
-                    )
-                    Spacer(Modifier.height(16.dp))
-
+                if (announcementData.timestamp > 0) {
                     Text(
-                        text = announcementData.title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        text = announcementData.getFormattedDate(),
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        letterSpacing = 0.4.sp,
                     )
-                    Spacer(Modifier.height(8.dp))
-
-                    if (announcementData.timestamp > 0) {
-                        Text(
-                            text = announcementData.getFormattedDate(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(16.dp))
-                    }
-
-                    Text(
-                        text = announcementData.getFormatedContent(),
-                        style = TextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                    )
-
-                    if (!announcementData.imageUrl.isNullOrBlank()) {
-                        Spacer(Modifier.height(16.dp))
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(announcementData.imageUrl)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(180.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .combinedClickable(
-                                    onClick = { fullScreenImageVisible = true },
-                                    onLongClick = { saveImageConfirmVisible = true },
-                                ),
-                        )
-                    }
+                    Spacer(Modifier.height(12.dp))
                 }
 
-                if (!announcementData.negativeText.isNullOrBlank() &&
-                    !announcementData.positiveText.isNullOrBlank()
-                ) {
-                    Spacer(Modifier.height(24.dp))
-                }
-                Row(
+                Text(
+                    text = announcementData.getFormatedContent(),
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    letterSpacing = 0.25.sp,
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (!announcementData.negativeText.isNullOrBlank()) {
-                        TextButton(onClick = onDismiss) {
-                            Text(text = announcementData.negativeText)
-                        }
-                        Spacer(Modifier.width(8.dp))
-                    }
+                )
 
-                    TextButton(onClick = onDismiss) {
-                        Text(
-                            text = announcementData.positiveText
-                                ?: stringResource(R.string.i_understand)
-                        )
-                    }
+                if (!announcementData.imageUrl.isNullOrBlank()) {
+                    Spacer(Modifier.height(16.dp))
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(announcementData.imageUrl)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .combinedClickable(
+                                onClick = { fullScreenImageVisible = true },
+                                onLongClick = { saveImageConfirmVisible = true },
+                            ),
+                    )
                 }
             }
         }
+
+        val actions = buildList {
+            announcementData.negativeText?.takeIf { it.isNotBlank() }?.let { negative ->
+                add(DialogAction(text = negative, onClick = onDismiss))
+            }
+            add(
+                DialogAction(
+                    text = announcementData.positiveText?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.i_understand),
+                    onClick = onDismiss,
+                    primary = true,
+                ),
+            )
+        }
+        DialogActions(actions)
     }
 
     if (fullScreenImageVisible && !announcementData.imageUrl.isNullOrBlank()) {

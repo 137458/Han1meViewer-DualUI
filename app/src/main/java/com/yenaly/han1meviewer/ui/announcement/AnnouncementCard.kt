@@ -19,10 +19,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.Announcement
 import com.yenaly.han1meviewer.ui.component.list.AutoScrollEffect
@@ -43,6 +40,10 @@ import com.yenaly.han1meviewer.ui.component.layout.PageIndicator
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
 import com.yenaly.han1meviewer.ui.home.formatTimestamp
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.time.Duration.Companion.seconds
 
 /** 公告轮播的间隔，比图片轮播长一些，留出阅读时间。 */
@@ -80,7 +81,7 @@ fun AnnouncementCard(
                 .fillMaxWidth()
                 .height(80.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .background(MiuixTheme.colorScheme.secondaryContainer)
         ) {
             HorizontalPager(
                 state = pagerState,
@@ -104,8 +105,10 @@ fun AnnouncementCard(
                         ) {
                             Text(
                                 text = item.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                color = MiuixTheme.colorScheme.onSecondaryContainer,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                letterSpacing = 0.25.sp,
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -113,16 +116,21 @@ fun AnnouncementCard(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = time,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                color = MiuixTheme.colorScheme.onSecondaryContainer,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
+                                letterSpacing = 0.5.sp,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = item.content,
-                            style = MaterialTheme.typography.labelSmall,
+                            color = MiuixTheme.colorScheme.onSecondaryContainer,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            letterSpacing = 0.5.sp,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -148,7 +156,7 @@ fun AnnouncementCard(
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(R.string.close),
                     modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    tint = MiuixTheme.colorScheme.onSecondaryContainer
                 )
             }
         }
@@ -160,8 +168,11 @@ fun AnnouncementCard(
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = stringResource(R.string.view_all),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = MiuixTheme.colorScheme.primary,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.5.sp,
+                fontWeight = FontWeight.Medium,
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
                     .clickable { allDialogVisible = true }
@@ -185,7 +196,7 @@ private fun AnnouncementCardSinglePreview() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.background)
                 .padding(12.dp)
         ) {
             AnnouncementCard(
@@ -204,7 +215,7 @@ private fun AnnouncementCardMultiplePreview() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.background)
                 .padding(12.dp)
         ) {
             AnnouncementCard(

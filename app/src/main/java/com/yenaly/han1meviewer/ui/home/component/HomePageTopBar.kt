@@ -16,12 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,11 +33,17 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -53,7 +53,6 @@ import kotlin.time.Duration.Companion.milliseconds
  * @param onNavigateToPreview 点击新番按钮时调用。
  * @param modifier 应用于顶部栏根布局的修饰符。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomePageTopBar(
     onSearchClick: () -> Unit,
@@ -69,7 +68,7 @@ fun HomePageTopBar(
     val hiss = stringResource(R.string.hiss)
     val growl = stringResource(R.string.growl)
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = MiuixTheme.colorScheme.surface,
         modifier = modifier
             .fillMaxWidth()
             .drawWithContent {
@@ -94,7 +93,7 @@ fun HomePageTopBar(
             Icon(
                 painter = painterResource(R.drawable.ic_baseline_h_chan_single_color),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MiuixTheme.colorScheme.primary,
                 modifier = Modifier
                     .padding(horizontal = 1.dp)
                     .size(50.dp)
@@ -120,7 +119,7 @@ fun HomePageTopBar(
                     .weight(1f)
                     .height(48.dp)
                     .clip(RoundedCornerShape(28.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(MiuixTheme.colorScheme.surfaceContainerHigh)
                     .clickable(
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() }
@@ -132,14 +131,16 @@ fun HomePageTopBar(
                     Icon(
                         imageVector = Icons.Default.Search,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        randomHint,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge
+                        text = randomHint,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp,
+                        letterSpacing = 0.5.sp
                     )
                 }
             }
@@ -147,7 +148,7 @@ fun HomePageTopBar(
                 Icon(
                     painter = painterResource(R.drawable.ic_baseline_newspaper_24),
                     contentDescription = stringResource(R.string.hanime_list),
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = MiuixTheme.colorScheme.onSurface
                 )
             }
         }

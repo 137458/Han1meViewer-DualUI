@@ -1,6 +1,8 @@
 package com.yenaly.han1meviewer.ui.home.screen
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,8 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,6 +39,7 @@ import com.yenaly.han1meviewer.ui.home.component.CategoryRow
 import com.yenaly.han1meviewer.ui.home.component.HeroQueue
 import com.yenaly.han1meviewer.ui.home.model.rememberHomeHeroSpec
 import com.yenaly.han1meviewer.ui.home.toAdvancedSearchParams
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
 
 /**
@@ -180,7 +181,11 @@ fun HomePageContent(
 @Composable
 private fun HomePageContentPreview() {
     ComponentPreview {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MiuixTheme.colorScheme.background)
+        ) {
             HomePageContent(
                 data = HomeData(
                     page = fakeHomePage,
@@ -197,7 +202,11 @@ private fun HomePageContentPreview() {
 @Composable
 private fun HomePageContentTabletPreview() {
     ComponentPreview {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MiuixTheme.colorScheme.background)
+        ) {
             HomePageContent(
                 data = HomeData(
                     page = fakeHomePage,
@@ -214,7 +223,11 @@ private fun HomePageContentTabletPreview() {
 @Composable
 private fun HomePageContentTabletPreviewWithQueue() {
     ComponentPreview {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MiuixTheme.colorScheme.background)
+        ) {
             HomePageContent(
                 data = HomeData(
                     page = fakeHomePage,
