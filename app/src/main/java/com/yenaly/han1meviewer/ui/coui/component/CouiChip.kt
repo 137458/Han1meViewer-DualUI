@@ -166,7 +166,8 @@ private fun CouiChipPill(
             .clip(CouiCapsuleShape)
             .background(if (selected) scheme.accent else scheme.container)
             .then(click)
-            .semantics { selected = selectedState }
+            // 限定接收者：外层同名参数 selected 会遮蔽 SemanticsPropertyReceiver.selected
+            .semantics { this.selected = selectedState }
             .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space6),
         contentAlignment = Alignment.Center,
     ) {

@@ -188,7 +188,10 @@ class CouiAccessibilityTest {
 
     // ---- 顶栏返回按钮 ----
 
+    // sdk 31：TopAppBar 在 API ≥ 33 走 COUI 渐变材质，Robolectric 的 SkSL 不支持 layout(color)，
+    // 只能在 < 33 的实心分支上测量几何，这与 min.sdk=31 真机路径一致。
     @Test
+    @Config(sdk = [31])
     fun `coui scaffold back button click area is at least 48dp`() {
         composeRule.setContent {
             SkinHarness(skin = UiSkin.COLOROS) {
@@ -201,6 +204,7 @@ class CouiAccessibilityTest {
     }
 
     @Test
+    @Config(sdk = [31])
     fun `coui scaffold back button has non blank default description`() {
         composeRule.setContent {
             SkinHarness(skin = UiSkin.COLOROS) {
@@ -217,6 +221,7 @@ class CouiAccessibilityTest {
     }
 
     @Test
+    @Config(sdk = [31])
     fun `coui scaffold back button uses provided description`() {
         composeRule.setContent {
             SkinHarness(skin = UiSkin.COLOROS) {
