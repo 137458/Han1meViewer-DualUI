@@ -12,21 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircleOutline
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +38,12 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeGetchuPreviewDetail
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun GetchuPreviewDetailContent(
@@ -61,13 +57,14 @@ internal fun GetchuPreviewDetailContent(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MiuixTheme.colorScheme.background),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            ElevatedCard(
-                shape = RoundedCornerShape(24.dp),
+            Card(
+                cornerRadius = 24.dp,
+                insideMargin = PaddingValues(0.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
@@ -94,7 +91,7 @@ internal fun GetchuPreviewDetailContent(
                                     Brush.verticalGradient(
                                         colors = listOf(
                                             Color.Transparent,
-                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                            MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.8f)
                                         )
                                     )
                                 )
@@ -107,7 +104,7 @@ internal fun GetchuPreviewDetailContent(
                         ) {
                             Text(
                                 text = detail.title,
-                                style = MaterialTheme.typography.headlineSmall,
+                                style = MiuixTheme.textStyles.headline2,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -124,28 +121,28 @@ internal fun GetchuPreviewDetailContent(
                             detail.brand?.let {
                                 Text(
                                     text = "${stringResource(R.string.brand)}: $it",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                                 )
                             }
                             detail.releaseDate?.let {
                                 Text(
                                     text = "${stringResource(R.string.release_date)}: $it",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                                 )
                             }
                             detail.price?.let {
                                 Text(
                                     text = it,
-                                    style = MaterialTheme.typography.titleMedium,
+                                    style = MiuixTheme.textStyles.title2,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary // 价格高亮
+                                    color = MiuixTheme.colorScheme.primary // 价格高亮
                                 )
                             }
                         }
 
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.5f))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -155,38 +152,73 @@ internal fun GetchuPreviewDetailContent(
                                 Button(
                                     modifier = Modifier.weight(1f),
                                     onClick = { onNavigateToVideoUrl(detail.videoUrls.first()) },
-                                    contentPadding = PaddingValues(vertical = 12.dp)
+                                    insideMargin = PaddingValues(vertical = 12.dp)
                                 ) {
-                                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = null,
+                                        tint = MiuixTheme.colorScheme.onPrimary,
+                                    )
                                     Spacer(Modifier.width(4.dp))
-                                    Text(stringResource(R.string.play_trailer))
+                                    Text(
+                                        text = stringResource(R.string.play_trailer),
+                                        color = MiuixTheme.colorScheme.onPrimary,
+                                    )
                                 }
                             }
 
-                            OutlinedButton(
+                            // 次级操作：M3 OutlinedButton 换成 Miuix Card(onClick) 承载（无描边按钮）
+                            Card(
                                 modifier = Modifier.weight(1f),
+                                cornerRadius = 16.dp,
+                                insideMargin = PaddingValues(vertical = 12.dp),
                                 onClick = { uriHandler.openUri(detail.productUrl) },
-                                contentPadding = PaddingValues(vertical = 12.dp)
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.jump_to_webpage))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                        contentDescription = null,
+                                        tint = MiuixTheme.colorScheme.onSurfaceContainer,
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.jump_to_webpage),
+                                        color = MiuixTheme.colorScheme.onSurfaceContainer,
+                                    )
+                                }
                             }
                         }
 
                         if (detail.videoUrls.size > 1) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 detail.videoUrls.drop(1).forEachIndexed { index, url ->
-                                    TextButton(
+                                    // 次级操作：M3 TextButton 换成 Miuix Card(onClick)
+                                    Card(
                                         modifier = Modifier.fillMaxWidth(),
+                                        cornerRadius = 16.dp,
+                                        insideMargin = PaddingValues(vertical = 12.dp),
                                         onClick = { onNavigateToVideoUrl(url) },
-                                        colors = ButtonDefaults.textButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                                        )
                                     ) {
-                                        Icon(Icons.Default.PlayCircleOutline, contentDescription = null)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("${stringResource(R.string.play_trailer)} ${index + 2}")
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.Center,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.PlayCircleOutline,
+                                                contentDescription = null,
+                                                tint = MiuixTheme.colorScheme.onSurfaceContainer,
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                text = "${stringResource(R.string.play_trailer)} ${index + 2}",
+                                                color = MiuixTheme.colorScheme.onSurfaceContainer,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -220,9 +252,10 @@ internal fun GetchuPreviewDetailContent(
                         itemsIndexed(
                             detail.sampleImages,
                             key = { index, url -> "$index-$url" }) { index, url ->
-                            ElevatedCard(
+                            Card(
                                 onClick = { onOpenImage(index, detail.sampleImages) },
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                                cornerRadius = 16.dp,
+                                insideMargin = PaddingValues(0.dp),
                             ) {
                                 AsyncImage(
                                     model = getchuImageRequest(url),

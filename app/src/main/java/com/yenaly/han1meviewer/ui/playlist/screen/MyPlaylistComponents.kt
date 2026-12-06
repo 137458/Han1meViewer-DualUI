@@ -4,16 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +26,9 @@ import com.yenaly.han1meviewer.logic.model.Playlists
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakePlaylists
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 播放列表项组件。
@@ -48,8 +48,8 @@ fun PlaylistItem(
     Card(
         modifier = modifier
             .clickable(enabled = onClick != null) { onClick?.invoke() },
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        cornerRadius = 12.dp,
+        insideMargin = PaddingValues(0.dp),
     ) {
         Column {
             Box(modifier = Modifier.height(100.dp)) {
@@ -66,14 +66,14 @@ fun PlaylistItem(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .background(
-                            MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f),
+                            Color.Black.copy(alpha = 0.5f),
                             shape = RoundedCornerShape(topStart = 8.dp)
                         )
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.video_count, playlist.total),
-                        style = MaterialTheme.typography.bodySmall.copy(color = Color.White),
+                        style = MiuixTheme.textStyles.footnote1.copy(color = Color.White),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -84,7 +84,8 @@ fun PlaylistItem(
 
             Text(
                 text = playlist.title,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),

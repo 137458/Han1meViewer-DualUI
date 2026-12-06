@@ -4,9 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +20,7 @@ import com.yenaly.han1meviewer.ui.component.list.PageContent
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
 import com.yenaly.han1meviewer.ui.subscription.viewmodel.MySubscriptionsViewModel
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 订阅页面 Screen 层。
@@ -36,7 +34,6 @@ import com.yenaly.han1meviewer.ui.subscription.viewmodel.MySubscriptionsViewMode
  * @param onClickVideosItem 点击视频 → 跳转详情
  * @param onLongClickVideosItem 长按视频 → 复制分享文本
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SubscriptionScreen(
     navigateBack: () -> Unit,
@@ -49,7 +46,6 @@ fun SubscriptionScreen(
     val state by viewModel.subscriptionsState.collectAsStateWithLifecycle()
     val scrollBehavior = rememberPinnedAppBarScrollBehavior()
     val gridState = rememberLazyGridState()
-    val refreshState = rememberPullToRefreshState()
 
     LaunchedEffect(Unit) {
         if (state is PageState.Loading && state.dataOrNull == null) viewModel.refresh()
@@ -78,8 +74,7 @@ fun SubscriptionScreen(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
-            state = refreshState,
+                .background(MiuixTheme.colorScheme.background),
             isRefreshing = state.isPullRefreshing,
             onRefresh = { handleEvent(SubscriptionEvent.OnRefresh) },
         ) {

@@ -2,6 +2,7 @@ package com.yenaly.han1meviewer.ui.getchu.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -9,9 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +28,9 @@ import com.yenaly.han1meviewer.logic.getchu.GetchuPreviewDetail
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeGetchuPreviewItem
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun GetchuPreviewItemCard(
@@ -38,13 +39,13 @@ internal fun GetchuPreviewItemCard(
     modifier: Modifier = Modifier,
     imageLoader: ImageLoader,
 ) {
-    ElevatedCard(
+    Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        cornerRadius = 20.dp,
+        insideMargin = PaddingValues(12.dp),
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AsyncImage(
@@ -64,20 +65,22 @@ internal fun GetchuPreviewItemCard(
             ) {
                 Text(
                     item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MiuixTheme.textStyles.title2,
+                    fontWeight = FontWeight.Bold,
+                    color = MiuixTheme.colorScheme.onSurface
                 )
                 item.brand?.let {
                     Text(
                         "${stringResource(R.string.brand)}: $it",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )
                 }
                 item.price?.let {
                     Text(
                         "$it (JPY)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.primary
                     )
                 }
             }
@@ -89,15 +92,17 @@ internal fun GetchuPreviewItemCard(
 internal fun GetchuTextSection(section: GetchuPreviewDetail.TextSection) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GetchuSectionTitle(getchuTextSectionTitle(section.title))
-        ElevatedCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                SelectionContainer {
-                    Text(
-                        section.body,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 20.dp,
+            insideMargin = PaddingValues(16.dp),
+        ) {
+            SelectionContainer {
+                Text(
+                    section.body,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
             }
         }
     }
@@ -117,9 +122,9 @@ internal fun getchuTextSectionTitle(title: String): String {
 internal fun GetchuSectionTitle(title: String) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleMedium,
+        style = MiuixTheme.textStyles.title2,
         fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface
+        color = MiuixTheme.colorScheme.onSurface
     )
 }
 

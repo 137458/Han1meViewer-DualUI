@@ -14,24 +14,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults.topAppBarColors
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -52,6 +41,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.R
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
 import com.yenaly.han1meviewer.logic.model.HanimeInfo
 import com.yenaly.han1meviewer.logic.model.MyListItems
 import com.yenaly.han1meviewer.logic.state.PageState
@@ -95,7 +90,6 @@ private sealed interface PlaylistSheetDialog {
     data object EditPlaylist : PlaylistSheetDialog
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistBottomSheet(
     listCode: String,
@@ -113,10 +107,8 @@ fun PlaylistBottomSheet(
     val deleteSuccess = stringResource(R.string.delete_success)
     val modifySuccess = stringResource(R.string.modify_success)
     val deleteFailed = stringResource(R.string.delete_failed)
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
+    // 弹窗自身的可见性：Miuix WindowBottomSheet 用布尔驱动，关闭后由父层卸载
+    var sheetVisible by remember { mutableStateOf(true) }
     if (listCode.isNotEmpty()) {
         vm.setListInfo(listCode, playListTitle)
     }
@@ -144,8 +136,6 @@ fun PlaylistBottomSheet(
         }
     }
 
-    LaunchedEffect(Unit) { sheetState.show() }
-
     LaunchedEffect(gridState, currentCode) {
         snapshotFlow { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
             .collect { (index, offset) ->
@@ -153,16 +143,33 @@ fun PlaylistBottomSheet(
             }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, dragHandle = null) {
+    WindowBottomSheet(
+        show = sheetVisible,
+        onDismissRequest = {
+            sheetVisible = false
+            onDismiss()
+        },
+    ) {
         if (playlist.isEmpty() && playlistState is PageState.Loading) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                InfiniteProgressIndicator(color = MiuixTheme.colorScheme.primary)
             }
         } else if (playlist.isEmpty() && playlistState is PageState.Error) {
-            Box(Modifier
-                .fillMaxSize()
-                .height(200.dp), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.load_failed_retry))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.load_failed_retry),
+                    color = MiuixTheme.colorScheme.onSurface,
+                )
             }
         } else {
             AnimatedVisibility(visible = true, enter = fadeIn()) {
@@ -194,7 +201,7 @@ fun PlaylistBottomSheet(
                 PageState.Loading -> {}
                 is PageState.Success -> {
                     if (result.info.isDeleted) {
-                        sheetState.hide()
+                        sheetVisible = false
                         onDismiss()
                         GlobalToasts.show(deleteSuccess, level = GlobalToasts.ToastLevel.SUCCESS)
                         vm.refreshMyPlayList()
@@ -223,7 +230,6 @@ fun PlaylistBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlaylistSheetContent(
     gridState: LazyGridState,
@@ -244,7 +250,11 @@ private fun PlaylistSheetContent(
     val searchPagination = Preferences.searchPagination
     val scope = rememberCoroutineScope()
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 560.dp),
+    ) {
         Box(Modifier
             .fillMaxWidth()
             .height(240.dp)) {
@@ -267,15 +277,18 @@ private fun PlaylistSheetContent(
                         Brush.verticalGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                                MiuixTheme.colorScheme.primary.copy(alpha = 0.6f)
                             ),
                             startY = 0f, endY = Float.POSITIVE_INFINITY
                         )
                     )
             )
-            TopAppBar(
-                title = { Text(playListTitle, color = Color.White) },
-                colors = topAppBarColors(containerColor = Color.Transparent)
+            // 原 M3 TopAppBar 只在弹层顶部当标题用，这里直接用 Miuix Text 铺在渐隐层上
+            Text(
+                text = playListTitle,
+                modifier = Modifier.padding(start = 16.dp, top = 12.dp),
+                style = MiuixTheme.textStyles.title3,
+                color = Color.White,
             )
 
             Box(
@@ -294,36 +307,34 @@ private fun PlaylistSheetContent(
                         .padding(start = 8.dp)) {
                         Text(
                             desc ?: "",
-                            style = MaterialTheme.typography.bodyLarge.copy(
+                            style = MiuixTheme.textStyles.body1.copy(
                                 color = Color.White.copy(alpha = 0.8f)
                             ),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Button(
+                    IconButton(
                         onClick = { dialog = PlaylistSheetDialog.DeletePlaylistConfirm },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
                         modifier = Modifier.size(40.dp),
-                        contentPadding = PaddingValues(0.dp)
+                        backgroundColor = Color.Red,
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_baseline_delete_24),
-                            stringResource(R.string.delete),
-                            tint = Color.White
+                            painter = painterResource(R.drawable.ic_baseline_delete_24),
+                            contentDescription = stringResource(R.string.delete),
+                            tint = Color.White,
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    Button(
+                    IconButton(
                         onClick = { dialog = PlaylistSheetDialog.EditPlaylist },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.7f)),
                         modifier = Modifier.size(40.dp),
-                        contentPadding = PaddingValues(0.dp)
+                        backgroundColor = Color.White.copy(alpha = 0.7f),
                     ) {
                         Icon(
-                            painterResource(R.drawable.baseline_edit_24),
-                            stringResource(R.string.edit),
-                            tint = Color.Red
+                            painter = painterResource(R.drawable.baseline_edit_24),
+                            contentDescription = stringResource(R.string.edit),
+                            tint = Color.Red,
                         )
                     }
                 }
@@ -332,7 +343,11 @@ private fun PlaylistSheetContent(
 
         Spacer(Modifier.height(8.dp))
 
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+        ) {
             val columns = maxOf(2, (maxWidth / VideoNormalCardMinWidth).toInt())
 
             LazyVerticalGrid(

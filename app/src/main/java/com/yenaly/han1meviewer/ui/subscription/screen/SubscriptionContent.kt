@@ -23,11 +23,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -56,12 +51,17 @@ import com.yenaly.han1meviewer.ui.component.list.PaginationPager
 import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
+import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeArtists
 import com.yenaly.han1meviewer.ui.component.preview.fakeVideos
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.theme.ArtistIconSize
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 订阅页面 Content 层。纯 UI，不持有 ViewModel。
@@ -72,7 +72,6 @@ import kotlinx.coroutines.launch
  * @param onEvent 用户事件回调
  * @param gridState LazyGrid 滚动状态（UI 框架层）
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SubscriptionContent(
     state: PageState<PagedList<MySubscriptions>>,
@@ -136,7 +135,7 @@ fun SubscriptionContent(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
                     thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant
+                    color = MiuixTheme.colorScheme.dividerLine
                 )
             }
 
@@ -210,8 +209,8 @@ private fun ArtistListSection(
         ) {
             Text(
                 text = stringResource(R.string.subscribed_artists_count, artists.size),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title3,
+                color = MiuixTheme.colorScheme.onSurface,
             )
             AnimatedVisibility(visible = showArtistOverflowHint) {
                 Row(
@@ -220,13 +219,13 @@ private fun ArtistListSection(
                 ) {
                     Text(
                         text = stringResource(R.string.swipe_more),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_arrow_forward_24),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.width(16.dp)
                     )
                 }
@@ -271,7 +270,7 @@ private fun ArtistListSection(
                             Brush.horizontalGradient(
                                 colors = listOf(
                                     Color.Transparent,
-                                    MaterialTheme.colorScheme.background,
+                                    MiuixTheme.colorScheme.background,
                                 )
                             )
                         )
@@ -284,7 +283,7 @@ private fun ArtistListSection(
 @Preview(device = "spec:width=411dp,height=891dp", showBackground = true)
 @Composable
 private fun PreviewSubscriptionContent() {
-    MaterialTheme {
+    ComponentPreview {
         SubscriptionContent(
             state = PageState.Success(
                 PagedList(MySubscriptions(fakeArtists, fakeVideos, maxPage = 1), page = 1, hasMore = false)

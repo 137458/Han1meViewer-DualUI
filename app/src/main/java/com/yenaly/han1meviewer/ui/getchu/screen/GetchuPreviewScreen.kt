@@ -1,25 +1,16 @@
 package com.yenaly.han1meviewer.ui.getchu.screen
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,14 +33,18 @@ import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.ui.component.list.PageContent
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
+import com.yenaly.han1meviewer.ui.component.dialog.ChoiceDialog
 import com.yenaly.han1meviewer.ui.component.list.isFirstPageEmpty
 import com.yenaly.han1meviewer.ui.component.list.isFirstPageError
 import com.yenaly.han1meviewer.ui.component.list.isFirstPageLoading
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.getchu.viewmodel.GetchuPreviewViewModel
 import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GetchuPreviewScreen(
     onBack: () -> Unit,
@@ -73,47 +68,49 @@ fun GetchuPreviewScreen(
         onBack = onBack,
         // 标题本身是月份选择入口（带下拉菜单），走 titleContent 插槽
         titleContent = {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = { monthMenuExpanded = true }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(R.string.getchu_preview_title, dateLabel),
-                            modifier = Modifier.weight(1f, fill = false),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
-                DropdownMenu(
-                    expanded = monthMenuExpanded,
-                    onDismissRequest = { monthMenuExpanded = false },
-                    modifier = Modifier.heightIn(max = 360.dp),
-                ) {
-                    monthOptions.forEach { optionDateCode ->
-                        DropdownMenuItem(
-                            text = { Text(getchuDateLabel(optionDateCode)) },
-                            onClick = {
-                                dateCode = optionDateCode
-                                monthMenuExpanded = false
-                            },
-                        )
-                    }
-                }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { monthMenuExpanded = true },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.getchu_preview_title, dateLabel),
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = MiuixTheme.textStyles.title1,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MiuixTheme.colorScheme.onBackground,
+                )
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = MiuixTheme.colorScheme.onBackground,
+                )
             }
         },
         actions = {
-            FilledIconButton(onClick = { dateCode = shiftGetchuMonthCode(dateCode, -1) }) {
-                Icon(Icons.AutoMirrored.Default.KeyboardArrowLeft, null)
+            IconButton(
+                onClick = { dateCode = shiftGetchuMonthCode(dateCode, -1) },
+                backgroundColor = MiuixTheme.colorScheme.primary,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Default.KeyboardArrowLeft,
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onPrimary,
+                )
             }
-            FilledIconButton(onClick = { dateCode = shiftGetchuMonthCode(dateCode, 1) }) {
-                Icon(Icons.AutoMirrored.Default.KeyboardArrowRight, null)
+            IconButton(
+                onClick = { dateCode = shiftGetchuMonthCode(dateCode, 1) },
+                backgroundColor = MiuixTheme.colorScheme.primary,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Default.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onPrimary,
+                )
             }
         },
     ) { innerPadding ->
@@ -138,6 +135,20 @@ fun GetchuPreviewScreen(
                 )
             }
         }
+    }
+
+    // 月份选择：M3 DropdownMenu 换成 Miuix 单选对话框（原有 dateCode 语义不变）
+    if (monthMenuExpanded) {
+        ChoiceDialog(
+            title = stringResource(R.string.getchu_preview),
+            options = monthOptions.map { getchuDateLabel(it) to it },
+            selectedValue = dateCode,
+            onDismiss = { monthMenuExpanded = false },
+            onSelect = { selected ->
+                dateCode = selected
+                monthMenuExpanded = false
+            },
+        )
     }
 }
 

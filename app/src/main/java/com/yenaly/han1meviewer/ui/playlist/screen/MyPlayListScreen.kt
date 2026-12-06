@@ -5,11 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +33,9 @@ import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
 import com.yenaly.han1meviewer.ui.playlist.model.PlaylistEvent
 import com.yenaly.han1meviewer.ui.playlist.viewmodel.MyPlayListViewModel
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 播放列表页面 Screen 层。
@@ -50,7 +48,6 @@ import com.yenaly.han1meviewer.ui.playlist.viewmodel.MyPlayListViewModel
  * @param onClickItem 点击视频项回调
  * @param onLongClickItem 长按视频项回调
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlaylistScreen(
     viewModel: MyPlayListViewModel,
@@ -62,7 +59,6 @@ fun PlaylistScreen(
     val state by viewModel.myPlaylistsFlow.collectAsState()
     val uiState by viewModel.mainUiState.collectAsState()
     val scrollBehavior = rememberPinnedAppBarScrollBehavior()
-    val refreshState = rememberPullToRefreshState()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var temporarilyHideSheetForNavigation by rememberSaveable { mutableStateOf(false) }
@@ -123,10 +119,14 @@ fun PlaylistScreen(
         onBack = navigateBack,
         scrollBehavior = scrollBehavior,
         actions = {
-            FilledIconButton(onClick = { createPlaylistDialogVisible = true }) {
+            IconButton(
+                onClick = { createPlaylistDialogVisible = true },
+                backgroundColor = MiuixTheme.colorScheme.primary,
+            ) {
                 Icon(
-                    Icons.Default.Add,
-                    contentDescription = stringResource(R.string.create_new_playlist)
+                    imageVector = Icons.Default.Add,
+                    contentDescription = stringResource(R.string.create_new_playlist),
+                    tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }
         },
@@ -135,8 +135,7 @@ fun PlaylistScreen(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
-            state = refreshState,
+                .background(MiuixTheme.colorScheme.background),
             isRefreshing = state.isPullRefreshing,
             onRefresh = { handleEvent(PlaylistEvent.OnRefresh) },
         ) {

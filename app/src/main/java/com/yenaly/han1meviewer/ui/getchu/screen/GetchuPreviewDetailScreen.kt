@@ -3,7 +3,6 @@ package com.yenaly.han1meviewer.ui.getchu.screen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,7 +24,6 @@ import com.yenaly.han1meviewer.ui.preview.screen.PreviewImageViewerDialog
 import com.yenaly.han1meviewer.ui.preview.model.PreviewImageViewerState
 import com.yenaly.han1meviewer.ui.getchu.viewmodel.GetchuPreviewViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GetchuPreviewDetailScreen(
     id: String,
