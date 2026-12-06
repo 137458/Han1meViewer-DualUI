@@ -1,8 +1,5 @@
 package com.yenaly.han1meviewer.ui.component.dialog
 
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -11,6 +8,8 @@ import com.yenaly.han1meviewer.ui.component.dialog.GlobalDialogs.show
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 全局弹窗宿主，用于非 Compose 上下文（RecyclerView 适配器、播放器 View、挂起函数等）
@@ -69,35 +68,45 @@ object GlobalDialogs {
 @Composable
 fun GlobalDialogHost() {
     val queue by GlobalDialogs.queue.collectAsState()
+    // 串行展示：只渲染队首，关闭（出队）后才轮到下一个
     val head = queue.firstOrNull() ?: return
     when (val req = head.request) {
         is GlobalDialogs.ConfirmRequest -> {
-            AlertDialog(
+            WindowDialog(
+                show = true,
+                title = req.title,
                 onDismissRequest = {
                     dismiss(head.id)
                     req.onDismissRequest()
                 },
-                title = { Text(req.title) },
-                text = req.message?.let { { Text(it) } },
-                confirmButton = {
-                    TextButton(onClick = {
-                        dismiss(head.id)
-                        req.onConfirm()
-                    }) {
-                        Text(req.confirmText)
-                    }
-                },
-                dismissButton = req.dismissText?.let { dismissText ->
-                    {
-                        TextButton(onClick = {
-                            dismiss(head.id)
-                            req.onCancel()
-                        }) {
-                            Text(dismissText)
+            ) {
+                req.message?.let { Text(it) }
+                DialogActions(
+                    buildList {
+                        req.dismissText?.let { dismissText ->
+                            add(
+                                DialogAction(
+                                    text = dismissText,
+                                    onClick = {
+                                        dismiss(head.id)
+                                        req.onCancel()
+                                    },
+                                ),
+                            )
                         }
-                    }
-                },
-            )
+                        add(
+                            DialogAction(
+                                text = req.confirmText,
+                                onClick = {
+                                    dismiss(head.id)
+                                    req.onConfirm()
+                                },
+                                primary = true,
+                            ),
+                        )
+                    },
+                )
+            }
         }
 
         is GlobalDialogs.InputRequest -> {

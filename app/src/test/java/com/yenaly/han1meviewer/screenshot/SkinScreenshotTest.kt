@@ -40,6 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -122,7 +123,8 @@ class SkinScreenshotTest {
         } else {
             Density(density = currentDensity.density, fontScale = fontScale)
         }
-        CompositionLocalProvider(LocalDensity provides density) {
+        // Robolectric 的 Skia 不支持 squircle 的 AGSL RuntimeShader，截图环境统一回落圆角渲染
+        CompositionLocalProvider(LocalDensity provides density, LocalSquircleEnabled provides false) {
             MiuixTheme(controller = spec.toThemeController()) {
                 CouiSkinTheme(colors = spec.colors(), isDark = spec.resolvedDark) {
                     CompositionLocalProvider(

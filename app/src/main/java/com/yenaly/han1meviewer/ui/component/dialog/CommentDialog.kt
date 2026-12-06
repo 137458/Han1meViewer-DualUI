@@ -4,15 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -20,7 +17,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -30,12 +26,19 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.ReportReason
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 
 /**
@@ -119,6 +122,11 @@ internal fun CommentReplyBar(
     }
 }
 
+/**
+ * 举报理由选择对话框：单选列表 + 「提交」/「取消」。未选中任何理由时提交不可点。
+ *
+ * 基于 Miuix [WindowDialog]，对话框自负窗口，不依赖 Miuix Scaffold 宿主。
+ */
 @Composable
 internal fun CommentReportDialog(
     reportReasons: List<ReportReason>,
@@ -127,75 +135,71 @@ internal fun CommentReportDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    WindowDialog(
+        show = true,
+        title = stringResource(R.string.whats_wrong_with_him),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.whats_wrong_with_him)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                reportReasons.forEachIndexed { index, reason ->
-                    ElevatedCard(
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            reportReasons.forEachIndexed { index, reason ->
+                val isSelected = selectedReasonIndex == index
+                // 选项卡片用 Miuix Card 以与 HyperOS 对话框统一，选中态只换配色与图标
+                MiuixCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { selected = isSelected },
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    colors = MiuixCardDefaults.defaultColors(
+                        color = if (isSelected) {
+                            MiuixTheme.colorScheme.secondaryContainer
+                        } else {
+                            MiuixTheme.colorScheme.surfaceContainer
+                        },
+                        contentColor = if (isSelected) {
+                            MiuixTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MiuixTheme.colorScheme.onSurfaceContainer
+                        },
+                    ),
+                    onClick = { onSelectReason(index) },
+                ) {
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.elevatedCardColors(
-                            containerColor = if (selectedReasonIndex == index) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
-                            }
-                        ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectable(
-                                    selected = selectedReasonIndex == index,
-                                    onClick = { onSelectReason(index) },
-                                )
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    if (selectedReasonIndex == index) {
-                                        R.drawable.ic_baseline_check_circle_24
-                                    } else {
-                                        R.drawable.baseline_remove_circle_24
-                                    }
-                                ),
-                                contentDescription = null,
-                                tint = if (selectedReasonIndex == index) {
-                                    MaterialTheme.colorScheme.primary
+                        Icon(
+                            painter = painterResource(
+                                if (isSelected) {
+                                    R.drawable.ic_baseline_check_circle_24
                                 } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            )
-                            Text(
-                                text = reason.value,
-                                color = if (selectedReasonIndex == index) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
-                            )
-                        }
+                                    R.drawable.baseline_remove_circle_24
+                                }
+                            ),
+                            contentDescription = null,
+                            tint = if (isSelected) {
+                                MiuixTheme.colorScheme.primary
+                            } else {
+                                MiuixTheme.colorScheme.onSurfaceSecondary
+                            },
+                        )
+                        MiuixText(text = reason.value)
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = selectedReasonIndex >= 0,
-                onClick = onConfirm,
-            ) {
-                Text(stringResource(R.string.submit))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-    )
+        }
+        DialogActions(
+            listOf(
+                DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
+                DialogAction(
+                    text = stringResource(R.string.submit),
+                    onClick = onConfirm,
+                    enabled = selectedReasonIndex >= 0,
+                    primary = true,
+                ),
+            ),
+        )
+    }
 }
 
 @Preview

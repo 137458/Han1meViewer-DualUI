@@ -1,17 +1,18 @@
 package com.yenaly.han1meviewer.ui.component.dialog
 
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 单按钮提示对话框：标题 + 正文（或自定义 [content]）+ 确认。
+ *
+ * 基于 Miuix [WindowDialog]，对话框自负窗口，不依赖 Miuix Scaffold 宿主。
  *
  * @param cancelable 为 false 时点外部 / 返回键不关闭
  * @param content 自定义正文（例如带图片的说明），非空时忽略 [message]；高度由 [DialogBody] 限制
@@ -31,17 +32,20 @@ fun InfoDialog(
     if (!visible) return
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
-    AlertDialog(
+    WindowDialog(
+        show = true,
+        title = title,
         onDismissRequest = { if (cancelable) onDismiss() },
-        title = { Text(text = title) },
+    ) {
         // 自定义 content 自行决定滚动，不能再套一层 DialogBody
-        text = content ?: message?.let { { DialogBody(windowHeightPx) { Text(text = it) } } },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(text = confirmText)
-            }
-        },
-    )
+        val body: (@Composable () -> Unit)? = content ?: message?.let { text ->
+            { DialogBody(windowHeightPx) { Text(text = text) } }
+        }
+        body?.invoke()
+        DialogActions(
+            listOf(DialogAction(text = confirmText, onClick = onConfirm, primary = true)),
+        )
+    }
 }
 
 @Preview(showBackground = true, showSystemUi = true)

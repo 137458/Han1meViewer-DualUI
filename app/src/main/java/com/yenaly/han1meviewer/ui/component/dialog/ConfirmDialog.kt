@@ -1,17 +1,16 @@
 package com.yenaly.han1meviewer.ui.component.dialog
 
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 确认对话框组件。
  *
- * 基于 Material3 AlertDialog 封装，控制显示隐藏和双按钮回调。
+ * 基于 Miuix [WindowDialog] 封装，控制显示隐藏和双按钮回调。
  *
  * @param visible 是否显示对话框
  * @param title 标题文本
@@ -42,18 +41,26 @@ fun ConfirmDialog(
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
-    AlertDialog(
+    // 对话框自带独立窗口，不依赖 Miuix Scaffold 宿主
+    WindowDialog(
+        show = true,
+        title = title,
         onDismissRequest = { if (cancelable) onDismiss() },
-        title = { Text(text = title) },
+    ) {
         // 自定义 content 自行决定滚动（多数已带 verticalScroll），不能再套一层 DialogBody，否则无限高约束崩溃
-        text = content ?: message?.let { { DialogBody(windowHeightPx) { Text(text = it) } } },
-        confirmButton = {
-            confirmText?.let { TextButton(onClick = onConfirm, enabled = confirmEnabled) { Text(it) } }
-        },
-        dismissButton = {
-            dismissText?.let { TextButton(onClick = onDismiss) { Text(it) } }
-        },
-    )
+        val body: (@Composable () -> Unit)? = content ?: message?.let { text ->
+            { DialogBody(windowHeightPx) { Text(text = text) } }
+        }
+        body?.invoke()
+        DialogActions(
+            buildList {
+                dismissText?.let { add(DialogAction(text = it, onClick = onDismiss)) }
+                confirmText?.let {
+                    add(DialogAction(text = it, onClick = onConfirm, enabled = confirmEnabled, primary = true))
+                }
+            },
+        )
+    }
 }
 
 @Preview(showBackground = true, showSystemUi = true)

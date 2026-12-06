@@ -25,7 +25,6 @@ import com.yenaly.han1meviewer.ui.component.dialog.GlobalDialogs
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.component.list.PageContent
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
-import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeTagList2
 import com.yenaly.han1meviewer.ui.component.preview.fakeVideosItem
 import com.yenaly.han1meviewer.ui.component.settings.SettingNavigationItem
@@ -71,7 +70,7 @@ class ComponentScreenshotTest {
 
     private fun renderComponent(content: @Composable () -> Unit) {
         composeRule.setContent {
-            ComponentPreview {
+            PreviewScaffold {
                 Box(modifier = Modifier.size(width = 380.dp, height = 560.dp)) {
                     content()
                 }
@@ -104,7 +103,7 @@ class ComponentScreenshotTest {
     @Test
     fun capture_hanime_top_app_bar() {
         composeRule.setContent {
-            ComponentPreview {
+            PreviewScaffold {
                 HanimeTopAppBar(
                     title = "Top App Bar",
                     subtitle = { Text("Subtitle") },
@@ -118,7 +117,7 @@ class ComponentScreenshotTest {
     @Test
     fun capture_confirm_dialog() {
         composeRule.setContent {
-            ComponentPreview {
+            PreviewScaffold {
                 ConfirmDialog(
                     visible = true,
                     title = "Delete Record",
@@ -136,7 +135,7 @@ class ComponentScreenshotTest {
     @Test
     fun capture_choice_dialog() {
         composeRule.setContent {
-            ComponentPreview {
+            PreviewScaffold {
                 ChoiceDialog(
                     title = "Select Player",
                     options = listOf("ExoPlayer" to "exo", "MPV" to "mpv"),
@@ -246,7 +245,7 @@ class ComponentScreenshotTest {
     @Test
     fun capture_video_card_item() {
         composeRule.setContent {
-            ComponentPreview {
+            PreviewScaffold {
                 Box(modifier = Modifier.size(width = 240.dp, height = 240.dp)) {
                     VideoCardItem(
                         videoItem = fakeVideosItem,
@@ -285,7 +284,7 @@ class ComponentScreenshotTest {
             ),
         )
         composeRule.setContent {
-            ComponentPreview {
+            PreviewScaffold {
                 GlobalDialogHost()
             }
         }

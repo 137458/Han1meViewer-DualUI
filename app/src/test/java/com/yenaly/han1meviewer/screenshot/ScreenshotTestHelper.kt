@@ -3,6 +3,8 @@ package com.yenaly.han1meviewer.screenshot
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -19,11 +21,13 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.yenaly.han1meviewer.logic.prefs.AppDataStore
+import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlinx.coroutines.Dispatchers
 import org.robolectric.Shadows.shadowOf
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
+import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 
 internal object ScreenshotTestHelper {
     private val roborazziOptions = RoborazziOptions()
@@ -134,5 +138,20 @@ internal object ScreenshotTestHelper {
             filePath = "src/test/snapshots/images/screen_$name.png",
             roborazziOptions = roborazziOptions,
         )
+    }
+}
+
+/**
+ * 截图与预览用的根容器。
+ *
+ * Robolectric 的 Skia 版不支持 Miuix squircle 使用的 AGSL `RuntimeShader`，绘制阶段会抛
+ * `IllegalArgumentException: 'color' is not a valid layout qualifier`（真机不受影响）。
+ * 这里关掉 squircle，让所有圆角回落为等值的 `RoundedCornerShape` 渲染；
+ * 只为截图布局回归服务，生产运行仍走 squircle。
+ */
+@Composable
+internal fun PreviewScaffold(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalSquircleEnabled provides false) {
+        ComponentPreview(content)
     }
 }

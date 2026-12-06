@@ -1,23 +1,17 @@
 package com.yenaly.han1meviewer.ui.component.dialog
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 通用三按钮对话框：正向（确认）/ 反向（取消）/ 中性（第三种操作，例如「转到官方」「重置」）。
  *
- * 任一按钮文案为 null 即不显示该按钮；[content] 为自定义正文（自行决定滚动），
- * 为空时展示 [message]。
+ * 基于 Miuix [WindowDialog]，对话框自负窗口，不依赖 Miuix Scaffold 宿主。任一按钮文案为 null
+ * 即不显示该按钮；[content] 为自定义正文（自行决定滚动），为空时展示 [message]（限高见 [DialogBody]）。
  */
 @Composable
 fun TripleButtonDialog(
@@ -36,35 +30,29 @@ fun TripleButtonDialog(
     content: (@Composable () -> Unit)? = null,
 ) {
     if (!visible) return
-    val body: (@Composable () -> Unit) = content ?: message?.let { { Text(text = it) } } ?: {}
+    // 须在父 composition 读，见 DialogBody
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+    val body: (@Composable () -> Unit) = content ?: message?.let { text ->
+        { DialogBody(windowHeightPx) { Text(text = text) } }
+    } ?: {}
 
-    AlertDialog(
+    WindowDialog(
+        show = true,
+        title = title,
         onDismissRequest = { if (cancelable) onDismiss() },
-        title = { Text(title) },
-        text = body,
-        confirmButton = {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                neutralText?.let { TextButton(onClick = onNeutral) { DialogButtonText(it) } }
-                negativeText?.let { TextButton(onClick = onNegative) { DialogButtonText(it) } }
+    ) {
+        body()
+        // 顺序与 Material 版一致：中性 → 反向 → 正向
+        DialogActions(
+            buildList {
+                neutralText?.let { add(DialogAction(text = it, onClick = onNeutral)) }
+                negativeText?.let { add(DialogAction(text = it, onClick = onNegative)) }
                 positiveText?.let {
-                    TextButton(onClick = onPositive, enabled = positiveEnabled) { DialogButtonText(it) }
+                    add(DialogAction(text = it, onClick = onPositive, enabled = positiveEnabled, primary = true))
                 }
-            }
-        },
-    )
-}
-
-@Composable
-private fun DialogButtonText(text: String) {
-    Text(
-        text = text,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-    )
+            },
+        )
+    }
 }
 
 @Preview(showBackground = true, showSystemUi = true)

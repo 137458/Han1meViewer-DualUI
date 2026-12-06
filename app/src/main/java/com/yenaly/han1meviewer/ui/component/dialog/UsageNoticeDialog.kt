@@ -4,9 +4,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,8 +23,16 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.window.WindowDialog
 import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * 使用须知对话框：正文 + 倒计时后的「接受」+「拒绝」。
+ *
+ * 基于 Miuix [WindowDialog]，对话框自负窗口，不依赖 Miuix Scaffold 宿主；
+ * 切到后台（ON_PAUSE/ON_STOP）或重新回到前台（ON_RESUME）都会把倒计时重置为 20 秒。
+ */
 @Composable
 fun UsageNoticeDialog(
     visible: Boolean,
@@ -71,39 +76,36 @@ fun UsageNoticeDialog(
         }
     }
 
-    AlertDialog(
+    WindowDialog(
+        show = true,
+        title = stringResource(R.string.usage_notice_title),
+        // 必须点按钮才能关闭，点外部 / 返回键不生效
         onDismissRequest = {},
-        title = { Text(stringResource(R.string.usage_notice_title)) },
-        text = {
-            Text(
-                text = stringResource(R.string.usage_notice_content),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState()),
-                textAlign = TextAlign.Start,
-            )
-        },
-        confirmButton = {
-            TextButton(
-                enabled = remainingSeconds == 0,
-                onClick = onAccepted,
-            ) {
-                Text(
+    ) {
+        Text(
+            text = stringResource(R.string.usage_notice_content),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 360.dp)
+                .verticalScroll(rememberScrollState()),
+            textAlign = TextAlign.Start,
+        )
+        DialogActions(
+            listOf(
+                DialogAction(text = stringResource(R.string.usage_notice_decline), onClick = onDeclined),
+                DialogAction(
                     text = if (remainingSeconds == 0) {
                         stringResource(R.string.usage_notice_accept)
                     } else {
                         stringResource(R.string.usage_notice_accept_countdown, remainingSeconds)
-                    }
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDeclined) {
-                Text(stringResource(R.string.usage_notice_decline))
-            }
-        },
-    )
+                    },
+                    onClick = onAccepted,
+                    enabled = remainingSeconds == 0,
+                    primary = true,
+                ),
+            ),
+        )
+    }
 }
 
 @Preview(showBackground = true, showSystemUi = true)

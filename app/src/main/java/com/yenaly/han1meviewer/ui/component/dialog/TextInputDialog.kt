@@ -4,21 +4,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 文本输入对话框的一个字段。
@@ -28,7 +30,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
  * @param readOnly 只读展示，例如不可修改的视频代码
  * @param isPassword 密码输入：遮罩显示并切换到密码键盘
  * @param minLines 大于 1 时多行输入
- * @param maxChars 最大字数，设置后右下角显示 `n/max` 计数
+ * @param maxChars 最大字数，设置后输入框下方显示 `n/max` 计数
  * @param inputFilter 输入过滤，例如只允许数字 `{ it.isDigit() }`
  */
 data class TextInputField(
@@ -43,8 +45,40 @@ data class TextInputField(
     val inputFilter: ((Char) -> Boolean)? = null,
 )
 
+/** 密码掩码：逐字替换为圆点，长度不变，所以不会破坏光标偏移映射。 */
+private val PasswordMask = OutputTransformation {
+    for (index in 0 until length) {
+        replace(index, index + 1, "•")
+    }
+}
+
+/**
+ * 把 [TextInputField.inputFilter] 与 [TextInputField.maxChars] 转成 Miuix/Compose 的输入变换：
+ * 先剔除非法字符，再截断到最大字数。
+ */
+private fun inputTransformationOf(field: TextInputField): InputTransformation {
+    val filter = field.inputFilter
+    val maxChars = field.maxChars
+    return InputTransformation {
+        if (filter != null) {
+            val current = asCharSequence()
+            val filtered = current.filter(filter)
+            if (filtered.length != current.length) {
+                replace(0, length, filtered)
+                placeCursorAfterCharAt(length.coerceAtLeast(0))
+            }
+        }
+        if (maxChars != null && length > maxChars) {
+            replace(maxChars, length, "")
+            placeCursorAfterCharAt(maxChars)
+        }
+    }
+}
+
 /**
  * 多字段文本输入对话框。字段过多时正文在 [DialogBody] 内滚动。
+ *
+ * 基于 Miuix [WindowDialog] 与 [TextField]，对话框自负窗口，不依赖 Miuix Scaffold 宿主。
  *
  * @param enabled 为 false 时禁用所有输入框和按钮，例如提交中
  * @param confirmEnabled 根据当前输入决定确认按钮是否可用
@@ -65,68 +99,87 @@ fun TextInputDialog(
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
     // 字段里的 lambda 影响 data class 相等性，用初始值作 key
-    val values = remember(fields.map { it.initialValue }) {
-        mutableStateListOf<String>().apply { addAll(fields.map { it.initialValue }) }
+    val states = remember(fields.map { it.initialValue }) {
+        fields.map { field -> TextFieldState(initialText = field.initialValue) }
     }
-    AlertDialog(
+    val values = states.map { it.text.toString() }
+
+    WindowDialog(
+        show = true,
+        title = title,
         onDismissRequest = onDismiss,
-        title = { Text(text = title) },
-        text = {
-            DialogBody(windowHeightPx) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    fields.forEachIndexed { index, field ->
-                        OutlinedTextField(
-                            value = values[index],
-                            onValueChange = { input ->
-                                val filtered = if (field.inputFilter != null) {
-                                    input.filter(field.inputFilter)
-                                } else {
-                                    input
-                                }
-                                if (field.maxChars == null || filtered.length <= field.maxChars) {
-                                    values[index] = filtered
-                                }
+    ) {
+        DialogBody(windowHeightPx) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                fields.forEachIndexed { index, field ->
+                    val state = states[index]
+                    // label 与 placeholder 同时存在时，label 作为字段小标题放在输入框上方，
+                    // placeholder 用 Miuix 的 useLabelAsPlaceholder 渲染在框内
+                    val labelAbove = field.label != null && field.placeholder != null
+                    if (labelAbove) {
+                        Text(
+                            text = field.label.orEmpty(),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextField(
+                            state = state,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = when {
+                                labelAbove -> field.placeholder.orEmpty()
+                                field.label != null -> field.label
+                                else -> field.placeholder.orEmpty()
                             },
-                            label = field.label?.let { text -> { Text(text) } },
-                            placeholder = field.placeholder?.let { text -> { Text(text) } },
-                            singleLine = field.keyboardType == KeyboardType.Number,
-                            minLines = field.minLines,
-                            readOnly = field.readOnly,
+                            useLabelAsPlaceholder = field.label == null,
                             enabled = enabled,
-                            visualTransformation = if (field.isPassword) {
-                                PasswordVisualTransformation()
-                            } else {
-                                VisualTransformation.None
+                            readOnly = field.readOnly,
+                            inputTransformation = remember(field.inputFilter, field.maxChars) {
+                                inputTransformationOf(field)
                             },
+                            outputTransformation = if (field.isPassword) PasswordMask else null,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = if (field.isPassword) KeyboardType.Password else field.keyboardType,
                             ),
-                            supportingText = field.maxChars?.let { max ->
-                                { Text("${values[index].length}/$max") }
+                            lineLimits = if (field.minLines > 1) {
+                                TextFieldLineLimits.MultiLine(minHeightInLines = field.minLines)
+                            } else {
+                                TextFieldLineLimits.SingleLine
                             },
-                            modifier = Modifier.fillMaxWidth(),
                         )
+                        field.maxChars?.let { max ->
+                            Text(
+                                text = "${state.text.length}/$max",
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.End,
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                            )
+                        }
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(values.toList()) },
-                enabled = enabled && confirmEnabled(values.toList()),
-            ) {
-                Text(confirmText)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = enabled) {
-                Text(dismissText)
-            }
-        },
-    )
+        }
+        DialogActions(
+            listOf(
+                DialogAction(
+                    text = dismissText,
+                    onClick = onDismiss,
+                    enabled = enabled,
+                ),
+                DialogAction(
+                    text = confirmText,
+                    onClick = { onConfirm(states.map { it.text.toString() }) },
+                    enabled = enabled && confirmEnabled(values),
+                    primary = true,
+                ),
+            ),
+        )
+    }
 }
 
 @Preview(showBackground = true, showSystemUi = true)

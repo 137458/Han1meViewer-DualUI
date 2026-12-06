@@ -18,7 +18,6 @@ import com.yenaly.han1meviewer.logic.prefs.SearchGridColumnsConfig
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.screenshot.ScreenshotTestHelper.captureScreen
-import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
 import com.yenaly.han1meviewer.ui.component.preview.fakeBanner
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
@@ -84,7 +83,7 @@ class ScreenScreenshotTest {
             userId = "preview-user-id",
         )
         composeRule.setContent {
-            ComponentPreview {
+            PreviewScaffold {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
@@ -106,7 +105,7 @@ class ScreenScreenshotTest {
     @Test
     fun capture_video_introduction_screen() {
         composeRule.setContent {
-            ComponentPreview {
+            PreviewScaffold {
                 VideoIntroductionScreen(
                     video = fakeVideoIntroduction,
                     state = PageState.Success(fakeVideoIntroduction),
@@ -149,7 +148,7 @@ class ScreenScreenshotTest {
     @Test
     fun capture_search_screen() {
         composeRule.setContent {
-            ComponentPreview {
+            PreviewScaffold {
                 Column(modifier = Modifier.fillMaxSize()) {
                     SearchAppBar(
                         query = "Hanime",
@@ -230,7 +229,7 @@ class ScreenScreenshotTest {
             useAvHomeCategoryTitles = false,
         )
         composeRule.setContent {
-            ComponentPreview {
+            PreviewScaffold {
                 HomeSettingsScreen(
                     category = SettingsCategory.Appearance,
                     state = sampleState,
@@ -279,7 +278,7 @@ class ScreenScreenshotTest {
     @Test
     fun capture_library_video_grid_screen() {
         composeRule.setContent {
-            ComponentPreview {
+            PreviewScaffold {
                 VideoGridScreen(
                     state = PageState.Success(
                         PagedList(
