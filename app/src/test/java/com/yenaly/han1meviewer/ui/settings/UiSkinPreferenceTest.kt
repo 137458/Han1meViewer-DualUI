@@ -30,10 +30,25 @@ class UiSkinPreferenceTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
+    /**
+     * DataStore 写入经 Main.immediate + IO 多次派发，单次 idle() 不足以排空。
+     * 这里逐次 idle 主线程并等待内存快照落到期望值，最多 5 秒。
+     */
+    private fun awaitUiSkin(expected: String) {
+        val deadline = System.currentTimeMillis() + 5_000
+        while (AppDataStore.settings.snapshot.appearance.uiSkin != expected) {
+            check(System.currentTimeMillis() < deadline) {
+                "等待 uiSkin 变为 $expected 超时，当前值 ${AppDataStore.settings.snapshot.appearance.uiSkin}"
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+    }
+
     @Test
     fun `打开界面风格开关后 uiSkin 落为 coloros`() {
         applyUiSkinPreference(true)
-        shadowOf(Looper.getMainLooper()).idle()
+        awaitUiSkin("coloros")
 
         assertEquals(
             "开关开启后 uiSkin 必须是 coloros",
@@ -45,8 +60,9 @@ class UiSkinPreferenceTest {
     @Test
     fun `关闭界面风格开关后 uiSkin 回到 hyperos`() {
         applyUiSkinPreference(true)
+        awaitUiSkin("coloros")
         applyUiSkinPreference(false)
-        shadowOf(Looper.getMainLooper()).idle()
+        awaitUiSkin("hyperos")
 
         assertEquals(
             "开关关闭后 uiSkin 必须回到 hyperos",
