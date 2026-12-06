@@ -1,13 +1,6 @@
 package com.yenaly.han1meviewer.ui.component.appbar
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -16,21 +9,22 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
-import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
-import com.yenaly.han1meviewer.ui.skin.UiSkin
-import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 页面壳层，按皮肤走两套实现。
+ * 页面壳层，双皮肤共用同一套 Miuix 实现。
  *
- * - [UiSkin.HYPEROS]：Miuix Scaffold（HyperOS 壳层），背景取 Miuix 的 background。
- * - [UiSkin.COLOROS]：保留 Material3 Scaffold，配色由 CouiSkinTheme 提供。
+ * 两套皮肤只是色板不同（ColorOS 由 CouiSkinTheme 从同一份 Colors 派生），壳层结构一致：
+ * 顶栏见 [HanimeTopAppBar]，背景取 Miuix 的 background。
  *
- * 两条分支的对外契约完全一致：content 收到的 [PaddingValues] 都需要调用方自行应用到内容根，
+ * 对外契约不变：content 收到的 [PaddingValues] 都需要调用方自行应用到内容根，
  * 上下栏各自负责系统栏 inset。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HanimeScaffold(
     modifier: Modifier = Modifier,
@@ -39,40 +33,30 @@ fun HanimeScaffold(
     subtitle: (@Composable () -> Unit)? = null,
     titleContent: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
-    scrollBehavior: TopAppBarScrollBehavior? = null,
+    scrollBehavior: ScrollBehavior? = null,
     // Settings 根页这类不需要顶栏的页面置为 false；content 的 innerPadding.top 退化为状态栏高度
     showTopBar: Boolean = true,
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val topBar: @Composable () -> Unit = {
-        if (showTopBar) {
-            HanimeTopAppBar(
-                title = title,
-                onBack = onBack,
-                subtitle = subtitle,
-                titleContent = titleContent,
-                actions = actions,
-                scrollBehavior = scrollBehavior,
-            )
-        }
-    }
-    when (LocalUiSkin.current) {
-        UiSkin.COLOROS -> Scaffold(
-            modifier = modifier,
-            topBar = topBar,
-            floatingActionButton = floatingActionButton,
-            content = content,
-        )
-
-        UiSkin.HYPEROS -> MiuixScaffold(
-            modifier = modifier,
-            topBar = topBar,
-            floatingActionButton = floatingActionButton,
-            containerColor = MiuixTheme.colorScheme.background,
-            content = content,
-        )
-    }
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            if (showTopBar) {
+                HanimeTopAppBar(
+                    title = title,
+                    onBack = onBack,
+                    subtitle = subtitle,
+                    titleContent = titleContent,
+                    actions = actions,
+                    scrollBehavior = scrollBehavior,
+                )
+            }
+        },
+        floatingActionButton = floatingActionButton,
+        containerColor = MiuixTheme.colorScheme.background,
+        content = content,
+    )
 }
 
 @Preview
@@ -83,20 +67,20 @@ private fun HanimeScaffoldPreview() {
             title = "组件标题",
             subtitle = {
                 Text(
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onBackgroundVariant,
                     text = "副标题"
                 )
             },
             onBack = {},
             actions = {
-                FilledIconButton(onClick = { }, enabled = true) {
+                IconButton(onClick = { }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_play_arrow_24),
                         contentDescription = stringResource(R.string.start_all),
                     )
                 }
-                FilledIconButton(onClick = { }, enabled = false) {
+                IconButton(onClick = { }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_pause_24),
                         contentDescription = stringResource(R.string.pause_all),

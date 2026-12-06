@@ -2,34 +2,32 @@ package com.yenaly.han1meviewer.ui.component.appbar
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.DecayAnimationSpec
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.TopAppBarState
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.TopAppBarState
+import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 
 /**
- * 与 M3 的 `pinnedScrollBehavior` 等价，只修正 `contentOffset` 的归零。
+ * 与 Miuix 的 `MiuixScrollBehavior` 同签名，只修正 `contentOffset` 的归零。
  *
- * M3 的 `onPostScroll` 只累加 `consumed`，归零只发生在惯性到顶（`onPostFling` 且
+ * Miuix 的 `onPostScroll` 只累加 `consumed`，归零只发生在惯性到顶（`onPostFling` 且
  * `available.y > 0`）时，慢拖回到顶部顶栏就回不到 `surface`。两个来源：
- * - 纯列表页：到顶后继续下拉，`available.y > 0` 但 M3 不处理，浮点累加留下残值；
+ * - 纯列表页：到顶后继续下拉，`available.y > 0` 但 Miuix 不处理，浮点累加留下残值；
  * - pull-to-refresh 页：它作为内层连接在 post-scroll 里先吃掉下拉余量，并折进 `consumed`
  *   传给外层，`contentOffset` 会被加成正数（下拉距离），比残值严重得多。
  * 对应处理：`available.y > 0` 直接归零；累加结果钳在 ≤ 0。
  *
- * 跨皮肤共享：HyperOS 顶栏不另建滚动状态，而是复用同一条 `nestedScrollConnection` 驱动
- * `HanimeAppBarSurface` 的 tint 动画，因此本类保持 Material 类型，不做 Miuix 分叉。
+ * 双皮肤共享同一条 `nestedScrollConnection`：它既驱动顶栏 tint 动画，也交给
+ * `HanimePullToRefreshBox` 协调下拉手势。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 class PinnedAppBarScrollBehavior(
     override val state: TopAppBarState,
-) : TopAppBarScrollBehavior {
+) : ScrollBehavior {
 
     override val isPinned: Boolean = true
     override val snapAnimationSpec: AnimationSpec<Float>? = null
@@ -55,8 +53,7 @@ class PinnedAppBarScrollBehavior(
         }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun rememberPinnedAppBarScrollBehavior(
     state: TopAppBarState = rememberTopAppBarState(),
-): TopAppBarScrollBehavior = remember(state) { PinnedAppBarScrollBehavior(state) }
+): ScrollBehavior = remember(state) { PinnedAppBarScrollBehavior(state) }
