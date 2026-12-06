@@ -53,17 +53,8 @@ import java.io.OutputStream
 object SafFileManager {
 
     private const val TAG = "SafFileManager"
-    private const val NO_MEDIA_NAME = ".nomedia"
-    private const val NO_MEDIA_MIME = "application/octet-stream"
     private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "avi", "flv", "mov", "webm")
     private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
-
-    /**
-     * 匹配 DocumentsProvider 对重名 .nomedia 自动改名产生的副本，
-     * 如 " (1).nomedia"、"(2).nomedia"、".nomedia (3)"。
-     * 这种文件名对 MediaScanner 无效（它只认 ".nomedia"），纯属垃圾文件。
-     */
-    private val noMediaDupRegex = Regex("""^\s*\(\d+\)\.nomedia$|^\.nomedia\s*\(\d+\)$""")
 
     /**
      * 串行化 SAF 目录创建与 .nomedia 检查/创建。
@@ -221,24 +212,29 @@ object SafFileManager {
      * （只是列表里看不到），删掉多余副本。
      */
     private fun DocumentFile.ensureNoMedia() {
+        // 判定交给 [NoMediaPolicy]（纯逻辑、可单测），这里只做 SAF 读写
         synchronized(safFolderLock) {
             runCatching {
                 val children = listFiles()
-                // 清理历史版本遗留的重名副本（它们起不到防扫描作用，只会越积越多）
-                children.forEach { child ->
-                    val name = child.name ?: return@forEach
-                    if (name != NO_MEDIA_NAME && child.isFile && noMediaDupRegex.matches(name)) {
-                        child.delete()
+                val plan = NoMediaPolicy.plan(children.map { it.name })
+                // 清理历史版本或并发残留的改名副本：MediaScanner 不认它们，留着只会越积越多
+                plan.duplicateNames.forEach { duplicateName ->
+                    children.forEach { child ->
+                        if (child.isFile && child.name == duplicateName) child.delete()
                     }
                 }
-                if (children.none { it.name == NO_MEDIA_NAME }) {
-                    val created = createFile(NO_MEDIA_MIME, NO_MEDIA_NAME)
-                    if (created != null && created.name != NO_MEDIA_NAME) {
-                        // 被改名说明目录里其实已经有 .nomedia（被 provider 的列表隐藏了），删掉多余副本
+                // 已存在就不重写：.nomedia 内容无意义，重写只会制造新的改名副本
+                if (plan.shouldCreate) {
+                    val created = createFile(NoMediaPolicy.MIME_TYPE, NoMediaPolicy.FILE_NAME)
+                    if (created != null && NoMediaPolicy.isProviderRenamed(created.name)) {
+                        // 被改名说明目录里其实已有 .nomedia（被 provider 列表隐藏），删掉这个多余副本
                         created.delete()
                     }
                 }
-            }.onFailure { Log.w(TAG, "⚠️ ensureNoMedia 失败: ${it.message}") }
+            }.onFailure {
+                // .nomedia 只是防媒体扫描的优化：写失败不能阻断下载
+                Log.w(TAG, "⚠️ ensureNoMedia 失败，忽略并继续下载: ${it.message}")
+            }
         }
     }
 

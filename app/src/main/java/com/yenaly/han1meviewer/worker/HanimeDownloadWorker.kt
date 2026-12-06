@@ -47,6 +47,7 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -416,7 +417,6 @@ class HanimeDownloadWorker @AssistedInject constructor(
             }
 
             var downloadedLength = entity.downloadedLength
-            val needRange = downloadedLength > 0
             var raf: RandomAccessFile? = null
             var safPfd: ParcelFileDescriptor? = null
             var safChannel: FileChannel? = null
@@ -434,69 +434,113 @@ class HanimeDownloadWorker @AssistedInject constructor(
                     safPfd = context.contentResolver.openFileDescriptor(safUri, "rw")
                     safChannel = safPfd?.fileDescriptor?.let { FileOutputStream(it).channel }
                         ?: throw IOException("Open SAF file failed")
-                    if (downloadedLength > safChannel.size()) {
-                        downloadedLength = safChannel.size()
-                    }
-                    safChannel.position(downloadedLength)
                 } else {
                     raf = RandomAccessFile(file, "rwd")
-                    if (needRange) raf.seek(downloadedLength)
+                }
+
+                // createNewRaf 会把私有存储的文件预先 setLength 到目标长度（提前占位、提前失败），
+                // 因此 File.length() 恒等于目标长度，不能当作"已写入字节"；只有 SAF 通道的
+                // size() 才是真实落盘长度（provider 不会预分配）
+                val actualFileLength = safChannel?.size()
+                when (val start = DownloadResumePolicy.resolveStart(
+                    expectedLength = entity.length,
+                    persistedLength = entity.downloadedLength,
+                    actualFileLength = actualFileLength,
+                )) {
+                    is DownloadResumePolicy.Start.FromOffset -> {
+                        downloadedLength = start.offset
+                        raf?.seek(start.offset)
+                        safChannel?.position(start.offset)
+                        Log.i(
+                            TAG,
+                            "断点续传：videoCode=${videoCode}, 已写入=${downloadedLength}/${entity.length}"
+                        )
+                    }
+
+                    DownloadResumePolicy.Start.AlreadyComplete -> {
+                        // 文件已完整但数据库记录落后（上次终态写库被撤销打断），补记为完成
+                        downloadedLength = entity.length
+                        Log.i(TAG, "文件已完整，跳过下载：videoCode=${videoCode}, ${entity.length}")
+                    }
+
+                    DownloadResumePolicy.Start.FromStart -> {
+                        downloadedLength = 0L
+                        // 已有字节不可信（超出目标长度）时清空文件，避免旧内容残留在尾部
+                        if ((actualFileLength ?: 0L) > 0L) safChannel?.truncate(0L)
+                        raf?.seek(0L)
+                        safChannel?.position(0L)
+                    }
+
+                    DownloadResumePolicy.Start.LengthUnknown -> {
+                        // entity.length 已在上面补全，正常不会走到这里；兜底按从头下载
+                        downloadedLength = 0L
+                        raf?.seek(0L)
+                        safChannel?.position(0L)
+                        Log.w(TAG, "目标长度未知，按从头下载处理：videoCode=${videoCode}")
+                    }
                 }
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 var delayTime = 0L
                 var retryCount = 0
+                var fullRestarts = 0
 
                 while (downloadedLength < entity.length) {
-                    val requestNeedRange = downloadedLength > 0
+                    val requestedOffset = downloadedLength
+                    val requestNeedRange = requestedOffset > 0
                     val requestBuilder = Request.Builder().url(downloadUrl).get()
-                    if (requestNeedRange) requestBuilder.header("Range", "bytes=$downloadedLength-")
+                    if (requestNeedRange) requestBuilder.header("Range", "bytes=${requestedOffset}-")
                     val request = requestBuilder.build()
-                    response = ServiceCreator.downloadClient.newCall(request).await()
+                    val currentResponse = ServiceCreator.downloadClient.newCall(request).await()
+                    response = currentResponse
                     Log.i(
                         TAG,
-                        "HTTP 响应：videoCode=$videoCode, code=${response.code}, " +
-                                "断点=$downloadedLength/${entity.length}" + if (requestNeedRange) "（Range）" else "（从头）"
+                        "HTTP 响应：videoCode=${videoCode}, code=${currentResponse.code}, " +
+                                "断点=${requestedOffset}/${entity.length}" +
+                                if (requestNeedRange) "（Range）" else "（从头）"
                     )
 
-                    // #683: 服务器不支持断点续传时，按 RFC 9110 会忽略 Range 请求头，
-                    // 直接返回 200 和完整文件内容。此时应放弃断点、从头写入该响应，
-                    // 而不是判定为失败（否则每次重试都会以同样方式失败）。
-                    if (requestNeedRange && response.code == 200) {
-                        Log.i(TAG, "download: server ignored Range header (200), restart from beginning")
-                        logDownloadResult("restart", "range_ignored")
-                        downloadedLength = 0
-                        raf?.seek(0L)
-                        safChannel?.position(0L)
-                    }
-                    // #683: 断点已不可满足（如服务器上文件发生了变化），同样放弃断点，
-                    // 重发不带 Range 的请求，自动从头重新下载。
-                    else if (requestNeedRange && response.code == 416) {
-                        Log.i(TAG, "download: 416 Range Not Satisfiable, restart from beginning")
-                        logDownloadResult("restart", "range_not_satisfiable")
-                        downloadedLength = 0
-                        raf?.seek(0L)
-                        safChannel?.position(0L)
-                        response.closeQuietly()
-                        response = null
-                        continue
-                    }
+                    // 服务器是否尊重 Range 由策略统一判定：#683
+                    // 忽略 Range 会返回 200 + 完整内容，断点不可满足返回 416，
+                    // 两者都必须放弃断点重下，否则每次重试都以同样方式失败
+                    when (DownloadResumePolicy.classifyRangeResponse(requestedOffset, currentResponse.code)) {
+                        DownloadResumePolicy.RangeAction.Write -> Unit
 
-                    val canWrite = if (requestNeedRange) {
-                        response.code == 206 || response.code == 200
-                    } else response.isSuccessful
-                    if (!canWrite) {
-                        val reason = response.toDownloadErrorMessage()
-                        logDownloadResult("failure", "http_${response.code}")
-                        showFailureNotification(reason)
-                        mainScope.launch {
-                            GlobalToasts.show(context.getString(R.string.download_task_failed_s_reason_s, hanimeName, reason), level = GlobalToasts.ToastLevel.ERROR)
+                        DownloadResumePolicy.RangeAction.RestartFromZero -> {
+                            Log.i(TAG, "download: server ignored Range header (200), restart from beginning")
+                            logDownloadResult("restart", "range_ignored")
+                            downloadedLength = 0L
+                            raf?.seek(0L)
+                            safChannel?.position(0L)
                         }
-                        result = Result.failure(workDataOf(DownloadState.STATE to DownloadState.Failed.mask))
-                        return@withContext result
+
+                        DownloadResumePolicy.RangeAction.ReRequestWithoutRange -> {
+                            Log.i(TAG, "download: 416 Range Not Satisfiable, restart from beginning")
+                            logDownloadResult("restart", "range_not_satisfiable")
+                            downloadedLength = 0L
+                            raf?.seek(0L)
+                            safChannel?.position(0L)
+                            currentResponse.closeQuietly()
+                            response = null
+                            continue
+                        }
+
+                        DownloadResumePolicy.RangeAction.Fail -> {
+                            val reason = currentResponse.toDownloadErrorMessage()
+                            logDownloadResult("failure", "http_${currentResponse.code}")
+                            showFailureNotification(reason)
+                            mainScope.launch {
+                                GlobalToasts.show(
+                                    context.getString(R.string.download_task_failed_s_reason_s, hanimeName, reason),
+                                    level = GlobalToasts.ToastLevel.ERROR,
+                                )
+                            }
+                            result = Result.failure(workDataOf(DownloadState.STATE to DownloadState.Failed.mask))
+                            return@withContext result
+                        }
                     }
 
-                    body = response.body
-                    val responseBody = body
+                    val responseBody = currentResponse.body
+                    body = responseBody
                     bodyStream = responseBody.byteStream()
                     var len: Int = bodyStream.read(buffer)
 
@@ -525,20 +569,40 @@ class HanimeDownloadWorker @AssistedInject constructor(
                             throw e
                         }
                         retryCount++
-                        response.closeQuietly()
-                        body.closeQuietly()
+                        currentResponse.closeQuietly()
+                        responseBody.closeQuietly()
                         bodyStream.closeQuietly()
                         response = null
                         body = null
                         bodyStream = null
+                        // 流式重试退避：指数增长并封顶，避免瞬间反复撞同一个故障
+                        delay(DownloadRetryBackoff.delayMillis(retryCount))
                         continue
                     }
 
+                    // 长度校验：流结束但字节数不符（含超出目标长度）说明本次写入不可信。
+                    // 预算内清空进度整段重下；预算用尽则上抛，交给 WorkManager 的重试
+                    val integrity = DownloadResumePolicy.checkIntegrity(entity.length, downloadedLength)
+                    if (integrity != DownloadResumePolicy.Integrity.Ok) {
+                        if (DownloadResumePolicy.shouldRestartWhole(integrity, fullRestarts)) {
+                            fullRestarts++
+                            Log.w(
+                                TAG,
+                                "长度校验失败（${integrity.name}），整段重下：" +
+                                        "videoCode=${videoCode}, ${downloadedLength}/${entity.length}"
+                            )
+                            logDownloadResult("restart", "integrity_${integrity.name.lowercase()}")
+                            downloadedLength = 0L
+                            // 只有"超出目标长度"才会在文件尾部留下多余字节，需要截断；
+                            // 偏短的文件从头覆盖写即可
+                            if (integrity == DownloadResumePolicy.Integrity.Over) safChannel?.truncate(0L)
+                            raf?.seek(0L)
+                            safChannel?.position(0L)
+                            continue
+                        }
+                        throw IOException("Download incomplete: ${downloadedLength}/${entity.length}")
+                    }
                     break
-                }
-
-                if (downloadedLength < entity.length) {
-                    throw IOException("Download incomplete: $downloadedLength/${entity.length}")
                 }
 
                 Log.i(TAG, "✅ 下载写入完成：videoCode=$videoCode, $downloadedLength/${entity.length}")

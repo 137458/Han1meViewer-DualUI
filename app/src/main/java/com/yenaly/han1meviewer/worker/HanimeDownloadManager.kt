@@ -34,8 +34,14 @@ import kotlin.coroutines.resumeWithException
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * 优化后的下载管理器，利用 Channel 和 Semaphore 限制并发下载数，
- * 通过轮询 WorkManager 的任务状态等待完成并释放许可。
+ * 下载任务调度器。
+ *
+ * 并发上限、优先级排队、暂停/恢复/取消语义全部由 [DownloadQueueScheduler]
+ * （纯状态机，可单测）决定；这里只负责把调度结果落到 WorkManager 与数据库上。
+ *
+ * 调度器自身用锁保护状态；本类的消息循环协程负责"顺序"决策（添加/暂停/恢复/
+ * 删除/上限变更），任务协程结束只用自己的 [DownloadQueueScheduler.Ticket.token]
+ * 释放槽位——旧协程不会误放被 REPLACE 掉的新任务的槽位。
  */
 object HanimeDownloadManager {
 
@@ -53,9 +59,20 @@ object HanimeDownloadManager {
     // 其 setter 会 trySend，而 init 块按声明顺序执行
     private val downloadChannel = Channel<DownloadMsg>(capacity = Channel.UNLIMITED)
 
+    /** 待生效的并发上限：setter 可能来自任意线程，只在消息循环里落进调度器 */
+    @Volatile
+    private var pendingLimit = 1
+
+    // Channel 内部状态：活跃槽位与等待队列，顺序由优先级决定
+    private val scheduler = DownloadQueueScheduler<HanimeDownloadWorker.Args>(
+        keyOf = { it.videoCode },
+        initialLimit = 1,
+    )
+
     var maxConcurrentDownloadCount = 0
         set(value) {
-            field = if (value > 0) value else Int.MAX_VALUE
+            field = DownloadQueueScheduler.normalizeLimit(value)
+            pendingLimit = field
             // 如果更新并发数，重新创建 semaphore
             semaphore = Semaphore(field)
             // 并发数变化（尤其是调大）后立即尝试推进等待队列，
@@ -65,17 +82,13 @@ object HanimeDownloadManager {
 
     private val workManager = WorkManager.getInstance(applicationContext)
 
-    // 信号量限制同时下载的任务数量
+    // 信号量限制同时下载的任务数量（与调度器上限同源，作为第二道闸）
     private var semaphore: Semaphore = Semaphore(1)
 
     init {
         // 用 Preferences 里的值初始化，保证 0 会被转换成 Int.MAX_VALUE
         maxConcurrentDownloadCount = Preferences.downloadCountLimit
     }
-
-    // Channel 内部状态：保存正在下载任务与等待队列
-    private val activeDownloads = linkedMapOf<String, HanimeDownloadWorker.Args>()
-    private val waitingQueue = ArrayDeque<HanimeDownloadWorker.Args>()
 
     // 任务异常终止后的重排次数（videoCode -> 次数），用于防止病态任务无限重排
     private val anomalyRelaunchCounts = mutableMapOf<String, Int>()
@@ -119,91 +132,19 @@ object HanimeDownloadManager {
     init {
         scope.launch {
             for (msg in downloadChannel) {
+                // 并发上限可能刚被设置页改过，先同步给调度器
+                applyPendingLimit()
                 when (msg) {
-                    is DownloadMsg.Add -> {
-                        if (msg.args.videoCode in activeDownloads) {
-                            Log.d(TAG, "任务已存在：${msg.args.videoCode}")
-                        } else if (waitingQueue.any { it.videoCode == msg.args.videoCode }) {
-                            Log.d(TAG, "任务已在等待队列：${msg.args.videoCode}")
-                        } else {
-                            // Paused/Finished/Failed 的任务不参与自动调度
-                            val schedulable = msg.state != DownloadState.Paused &&
-                                    msg.state != DownloadState.Finished &&
-                                    msg.state != DownloadState.Failed
-                            if (activeDownloads.size < maxConcurrentDownloadCount && schedulable) {
-                                Log.d(TAG, "添加任务：${msg.args.videoCode}")
-                                activeDownloads[msg.args.videoCode] = msg.args
-                                launchDownload(msg.args, msg.redownload, msg.waiting)
-                            } else {
-                                Log.d(TAG, "任务已满，加入等待队列：${msg.args.videoCode}")
-                                when (msg.state) {
-                                    DownloadState.Downloading -> {
-                                        // 之前为 Downloading 的优先级更高
-                                        waitingQueue.addFirst(msg.args)
-                                        enqueueWaitingWork(msg.args, msg.redownload)
-                                    }
-
-                                    DownloadState.Queued, DownloadState.Unknown -> {
-                                        waitingQueue.addLast(msg.args)
-                                        enqueueWaitingWork(msg.args, msg.redownload)
-                                    }
-
-                                    else -> Unit
-                                }
-                            }
-                        }
-                    }
-
-                    is DownloadMsg.Resume -> {
-                        if (msg.args.videoCode in activeDownloads) {
-                            Log.d(TAG, "任务已在下载中，无需恢复：${msg.args.videoCode}")
-                        } else {
-                            waitingQueue.removeIf { it.videoCode == msg.args.videoCode }
-                            Log.d(TAG, "恢复任务：${msg.args.videoCode}")
-                            // 如果 active 已满，则暂停一个任务，加入等待队列
-                            while (activeDownloads.size >= maxConcurrentDownloadCount && activeDownloads.isNotEmpty()) {
-                                val (videoCode, task) = activeDownloads.entries.first()
-                                activeDownloads.remove(videoCode)
-                                stopWork(task)
-                                waitingQueue.addLast(task)
-                                markQueued(task)
-                                Log.d(TAG, "任务已满，暂停任务：$videoCode")
-                            }
-                            activeDownloads[msg.args.videoCode] = msg.args
-                            launchDownload(msg.args, redownload = false, waiting = false)
-                        }
-                    }
-
-                    is DownloadMsg.Stop -> {
-                        if (activeDownloads.remove(msg.args.videoCode) != null) {
-                            Log.d(TAG, "停止任务：${msg.args.videoCode}")
-                            stopWork(msg.args)
-                            processNext()
-                        } else {
-                            Log.e(TAG, "停止任务，不应该走到这里：${msg.args.videoCode}")
-                            waitingQueue.removeIf { it.videoCode == msg.args.videoCode }
-                            markPaused(msg.args)
-                        }
-                    }
-
-                    is DownloadMsg.Delete -> {
-                        if (activeDownloads.remove(msg.args.videoCode) != null) {
-                            Log.d(TAG, "从正在下载列表中删除任务：${msg.args.videoCode}")
-                        } else {
-                            waitingQueue.removeIf { it.videoCode == msg.args.videoCode }
-                            Log.d(TAG, "从等待队列中删除任务：${msg.args.videoCode}")
-                        }
-                        deleteWork(msg.args)
-                        processNext()
-                    }
-
-                    DownloadMsg.ProcessNext -> processNext()
+                    is DownloadMsg.Add -> handleAdd(msg)
+                    is DownloadMsg.Resume -> handleResume(msg.args)
+                    is DownloadMsg.Stop -> handleStop(msg.args)
+                    is DownloadMsg.Delete -> handleDelete(msg.args)
+                    DownloadMsg.ProcessNext -> Unit
                 }
-
-                // 自愈：每处理完一条消息都尝试推进等待队列。
+                // 自愈：每处理完一条消息都补齐空槽。
                 // 否则一旦出现"槽位被误占/无人触发 ProcessNext"的情况（比如历史版本的
                 // 观察者泄漏），等待队列里的任务会在有空位时也永远无人启动。
-                if (waitingQueue.isNotEmpty()) processNext()
+                launchAll(scheduler.drain())
             }
         }
     }
@@ -256,87 +197,164 @@ object HanimeDownloadManager {
         scope.launch { downloadChannel.send(DownloadMsg.Delete(args)) }
     }
 
-    /**
-     * 处理等待队列中的下一个任务
-     */
-    private fun processNext() {
-        Log.d(TAG, "processNext")
-        while (activeDownloads.size < maxConcurrentDownloadCount && waitingQueue.isNotEmpty()) {
-            val next = waitingQueue.removeFirst()
-            activeDownloads[next.videoCode] = next
-            launchDownload(next, redownload = false, waiting = false)
+    private suspend fun handleAdd(msg: DownloadMsg.Add) {
+        val args = msg.args
+        if (msg.waiting) {
+            // 占位路径（只入库不下载）：不占调度槽位，避免占位任务挤掉真实下载
+            Log.d(TAG, "占位任务仅入库：${args.videoCode}")
+            enqueueWaitingWork(args, msg.redownload)
+            return
+        }
+        val priority = if (msg.state == DownloadState.Downloading) {
+            // 之前处于下载中的任务优先补回槽位
+            DownloadQueueScheduler.Priority.High
+        } else {
+            DownloadQueueScheduler.Priority.Normal
+        }
+        val admission = scheduler.admit(args, priority, msg.redownload, msg.state)
+        when (admission.decision) {
+            DownloadQueueScheduler.Decision.Duplicate ->
+                Log.d(TAG, "任务已存在（下载中或队列中）：${args.videoCode}")
+
+            DownloadQueueScheduler.Decision.Ignored ->
+                Log.d(TAG, "任务状态不可调度：${args.videoCode}, state=${msg.state}")
+
+            DownloadQueueScheduler.Decision.Start -> {
+                val ticket = admission.ticket ?: return
+                Log.d(TAG, "添加任务：${args.videoCode}")
+                launchDownload(ticket)
+            }
+
+            DownloadQueueScheduler.Decision.Wait -> {
+                Log.d(TAG, "任务已满，加入等待队列：${args.videoCode}")
+                enqueueWaitingWork(args, msg.redownload)
+            }
         }
     }
 
-    /**
-     * 启动下载任务，采用 semaphore 限制并发数，并等待任务完成后自动释放许可
-     */
-    private fun launchDownload(
-        args: HanimeDownloadWorker.Args,
-        redownload: Boolean,
-        waiting: Boolean
-    ) {
-        scope.launch {
-            // 如果当前处于等待状态，则直接启动任务。目的就是为了添加到列表，但不下载
-            if (waiting) {
-                Log.d(TAG, "launchDownload (waiting): ${args.videoCode}")
-                markQueued(args)
+    private suspend fun handleResume(args: HanimeDownloadWorker.Args) {
+        val outcome = scheduler.resume(args)
+        val started = outcome.started
+        if (started == null) {
+            Log.d(TAG, "任务已在下载中，无需恢复：${args.videoCode}")
+            return
+        }
+        // 并发已满：先把最老的活跃任务挤回等待队列（标记 Queued），再让目标立刻开跑
+        outcome.evicted.forEach { evicted ->
+            Log.d(TAG, "任务已满，暂停任务：${evicted.task.videoCode}")
+            stopWork(evicted.task)
+            markQueued(evicted.task)
+        }
+        Log.d(TAG, "恢复任务：${args.videoCode}")
+        launchDownload(started)
+    }
+
+    private suspend fun handleStop(args: HanimeDownloadWorker.Args) {
+        val outcome = scheduler.pause(args.videoCode)
+        val stopped = outcome.stopped
+        if (stopped != null) {
+            Log.d(TAG, "停止任务：${args.videoCode}")
+            stopWork(stopped.task)
+        } else {
+            if (outcome.wasWaiting) {
+                Log.d(TAG, "停止排队中的任务：${args.videoCode}")
             } else {
-                try {
-                    // 使用 semaphore.withPermit 来确保同时只有规定数量的任务在执行
-                    semaphore.withPermit {
-                        Log.d(TAG, "launchDownload (start): ${args.videoCode}")
-                        // 启动 WorkManager 任务
-                        val workId = startWork(args, redownload)
-                        Log.d(TAG, "WorkManager 已入队：videoCode=${args.videoCode}, workId=$workId, redownload=$redownload")
-                        // 轮询等待 WorkManager 任务完成
-                        awaitWorkCompletion(args.videoCode, workId.toString())
-                    }
-                } catch (e: CancellationException) {
-                    // 本协程被取消才真正向上抛（finally 仍会清理槽位）
-                    currentCoroutineContext().ensureActive()
-                    Log.e(TAG, "launchDownload 异常：${args.videoCode}", e)
-                } catch (t: Throwable) {
-                    // startWork / 等待过程中的意外异常不能让槽位永久泄漏
-                    Log.e(TAG, "launchDownload 异常：${args.videoCode}", t)
-                } finally {
-                    // 下载完成或取消后，从 active 中移除，并尝试启动下一个任务
-                    activeDownloads.remove(args.videoCode)
-                    Log.d(TAG, "launchDownload (end): ${args.videoCode}")
-                    // 对账：work 结束后 DB 仍是 Queued/Downloading，说明 worker 未能
-                    // 正常终态化（典型：finally 写库被协程取消打断）。重新入队重试，
-                    // 而不是把任务留在"卡在队列中"的孤儿状态。
-                    withContext(NonCancellable) {
-                        val entity = DatabaseRepo.HanimeDownload.find(
-                            args.videoCode, args.quality.orEmpty()
-                        )
-                        if (entity != null && (
-                                    entity.state == DownloadState.Queued ||
-                                    entity.state == DownloadState.Downloading ||
-                                    // Unknown: UI 占位入库的新任务，若 Worker 异常终止也可安全重排
-                                    entity.state == DownloadState.Unknown
-                                    )
-                        ) {
-                            val count = anomalyRelaunchCounts.merge(args.videoCode, 1, Int::plus) ?: 1
-                            if (count <= MAX_ANOMALY_RELAUNCH) {
-                                Log.w(
-                                    TAG,
-                                    "任务异常终止（state=${entity.state}），重新入队：${args.videoCode} ($count/$MAX_ANOMALY_RELAUNCH)"
-                                )
-                                downloadChannel.trySend(DownloadMsg.Add(args, state = entity.state))
-                            } else {
-                                Log.e(TAG, "任务反复异常终止，标记为失败：${args.videoCode}")
-                                anomalyRelaunchCounts.remove(args.videoCode)
-                                DatabaseRepo.HanimeDownload.update(
-                                    entity.copy(state = DownloadState.Failed)
-                                )
-                            }
-                        } else {
-                            anomalyRelaunchCounts.remove(args.videoCode)
-                        }
-                    }
-                    downloadChannel.trySend(DownloadMsg.ProcessNext)
+                Log.e(TAG, "停止任务，不应该走到这里：${args.videoCode}")
+            }
+            markPaused(args)
+        }
+        launchAll(outcome.promoted)
+    }
+
+    private suspend fun handleDelete(args: HanimeDownloadWorker.Args) {
+        val outcome = scheduler.cancel(args.videoCode)
+        if (outcome.removed != null) {
+            Log.d(TAG, "从正在下载列表中删除任务：${args.videoCode}")
+        } else {
+            Log.d(TAG, "从等待队列中删除任务：${args.videoCode}")
+        }
+        deleteWork(args)
+        launchAll(outcome.promoted)
+    }
+
+    /** 把 setter 写入的并发上限同步给调度器，并立即拉起可运行的任务 */
+    private fun applyPendingLimit() {
+        val limit = pendingLimit
+        if (limit != scheduler.maxConcurrent) {
+            launchAll(scheduler.setLimit(limit))
+        }
+    }
+
+    private fun launchAll(tickets: List<DownloadQueueScheduler.Ticket<HanimeDownloadWorker.Args>>) {
+        tickets.forEach { launchDownload(it) }
+    }
+
+    /**
+     * 启动下载任务：占用信号量许可、启动 WorkManager 任务并等待其结束。
+     */
+    private fun launchDownload(ticket: DownloadQueueScheduler.Ticket<HanimeDownloadWorker.Args>) {
+        val args = ticket.task
+        scope.launch {
+            try {
+                // 使用 semaphore.withPermit 来确保同时只有规定数量的任务在执行
+                semaphore.withPermit {
+                    Log.d(TAG, "launchDownload (start): ${args.videoCode}, token=${ticket.token}")
+                    // 启动 WorkManager 任务
+                    val workId = startWork(args, ticket.redownload)
+                    Log.d(
+                        TAG,
+                        "WorkManager 已入队：videoCode=${args.videoCode}, workId=$workId, " +
+                                "redownload=${ticket.redownload}"
+                    )
+                    // 轮询等待 WorkManager 任务完成
+                    awaitWorkCompletion(args.videoCode, workId.toString())
                 }
+            } catch (e: CancellationException) {
+                // 本协程被取消才真正向上抛（finally 仍会清理槽位）
+                currentCoroutineContext().ensureActive()
+                Log.e(TAG, "launchDownload 异常：${args.videoCode}", e)
+            } catch (t: Throwable) {
+                // startWork / 等待过程中的意外异常不能让槽位永久泄漏
+                Log.e(TAG, "launchDownload 异常：${args.videoCode}", t)
+            } finally {
+                // 只释放自己那份槽位：token 不匹配说明任务已被 REPLACE 重排
+                val promoted = scheduler.finish(args.videoCode, ticket.token)
+                Log.d(TAG, "launchDownload (end): ${args.videoCode}")
+                // 对账：work 结束后 DB 仍是 Queued/Downloading，说明 worker 未能
+                // 正常终态化（典型：finally 写库被协程取消打断）。重新入队重试，
+                // 而不是把任务留在"卡在队列中"的孤儿状态。
+                withContext(NonCancellable) {
+                    val entity = DatabaseRepo.HanimeDownload.find(
+                        args.videoCode, args.quality.orEmpty()
+                    )
+                    if (entity != null && (
+                                entity.state == DownloadState.Queued ||
+                                entity.state == DownloadState.Downloading ||
+                                // Unknown: UI 占位入库的新任务，若 Worker 异常终止也可安全重排
+                                entity.state == DownloadState.Unknown
+                                )
+                    ) {
+                        val count = anomalyRelaunchCounts.merge(args.videoCode, 1, Int::plus) ?: 1
+                        if (count <= MAX_ANOMALY_RELAUNCH) {
+                            Log.w(
+                                TAG,
+                                "任务异常终止（state=${entity.state}），重新入队：${args.videoCode} " +
+                                        "($count/$MAX_ANOMALY_RELAUNCH)"
+                            )
+                            downloadChannel.trySend(DownloadMsg.Add(args, state = entity.state))
+                        } else {
+                            Log.e(TAG, "任务反复异常终止，标记为失败：${args.videoCode}")
+                            anomalyRelaunchCounts.remove(args.videoCode)
+                            DatabaseRepo.HanimeDownload.update(
+                                entity.copy(state = DownloadState.Failed)
+                            )
+                        }
+                    } else {
+                        anomalyRelaunchCounts.remove(args.videoCode)
+                    }
+                }
+                launchAll(promoted)
+                downloadChannel.trySend(DownloadMsg.ProcessNext)
             }
         }
     }
@@ -425,7 +443,7 @@ object HanimeDownloadManager {
      * 旧实现用 LiveData observeForever 按 workId 过滤 unique work 列表，存在两个问题：
      * 1. work 被 REPLACE（同名重新入队）或被清理后，旧的 workId 从 unique name
      *    列表里永远消失，观察者永远匹配不到，协程永久挂起，信号量许可和
-     *    activeDownloads 槽位被永久占用（僵尸槽位），等待队列再也无法推进；
+     *    调度器槽位被永久占用（僵尸槽位），等待队列再也无法推进；
      * 2. 观察依赖 Room InvalidationTracker 的推送，一旦漏推同样挂死。
      *
      * 改为轮询 WorkManager 真值：任务结束（含 CANCELLED）或 workId 消失
