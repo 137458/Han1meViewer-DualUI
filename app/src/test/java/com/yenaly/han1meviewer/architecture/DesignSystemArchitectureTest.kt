@@ -11,7 +11,8 @@ import java.io.File
  * 架构与许可证红线守护测试（Konsist + 源码扫描）。
  *
  * 规则来源：组件库重构总计划书 §3.4。
- * R1/R2/R5/R7 自 P1-02 起生效；R3 全仓保留；R4（全仓禁 Material 3）在 P6 生效。
+ * R1/R2/R5/R7 自 P1-02 起生效；R3 全仓保留；R4（全仓禁 Material 3）与 R8（组件层 M3 归零）
+ * 自 P6-E1 起生效：Material 3 依赖已从构建中移除，这两条规则不再有允许清单。
  */
 class DesignSystemArchitectureTest {
 
@@ -161,14 +162,33 @@ class DesignSystemArchitectureTest {
         )
     }
     /**
-     * R8：ui/component 内 Material 3 符号收敛（P2H-1）。
+     * R4：全树禁 `androidx.compose.material3`（含 ui/component/、ui/<feature>/screen/、ui/theme/）。
      *
-     * 允许清单里的每一对「文件 + 符号」都必须写明保留理由：双皮肤架构下 ColorOS 分支
-     * 仍以 M3 实现（P3/P4 换 COUI），以及跨卡公开契约类型。清单不得增长，只允许被消掉；
-     * 已消掉的条目必须同步删除，否则本用例失败。
+     * P6-E1 起依赖层已无 material3，规则随之收窄为全树：main 源码里任何一处引用都视为违规，
+     * 不再保留允许清单。
      */
     @Test
-    fun `material3 in ui component must shrink to declared allowlist`() {
+    fun `material3 must not be referenced anywhere in main sources`() {
+        val forbiddenMaterial3 = "androidx.compose." + "material3"
+
+        val violations = mainSourceFiles()
+            .filter { (file, _) -> file.readText().contains(forbiddenMaterial3) }
+            .map { (_, relativePath) -> relativePath }
+
+        junitAssertTrue(
+            "R4 violation: material3 referenced in main sources: $violations",
+            violations.isEmpty(),
+        )
+    }
+
+    /**
+     * R8：ui/component 内 Material 3 符号归零。
+     *
+     * P6-E1 前这里是一份带理由的允许清单（35 条），随 appbar / pull-to-refresh / 设置行 / 预览壳
+     * 全部迁到 Miuix 后清零。规则保留为「零命中」断言，而不是删掉用例：新增 M3 import 会立刻失败。
+     */
+    @Test
+    fun `material3 must be fully absent from ui component`() {
         val componentPrefix = "src/main/java/com/yenaly/han1meviewer/ui/component/"
         val material3Prefix = "import androidx.compose." + "material3."
 
@@ -182,22 +202,9 @@ class DesignSystemArchitectureTest {
                     .map { shortPath to it.removePrefix("import ") }
             }
 
-        val allowed = ComponentM3Allowlist.entries.map { it.path to it.symbol }.toSet()
-
-        val unlisted = present.filter { it !in allowed }
-            .distinct()
-            .map { (path, symbol) -> "$path :: $symbol" }
-
-        val stale = allowed.filter { entry -> present.none { it == entry } }
-            .map { (path, symbol) -> "$path :: $symbol" }
-
         junitAssertTrue(
-            "R8 violation: 未登记理由的 M3 引用 $unlisted",
-            unlisted.isEmpty(),
-        )
-        junitAssertTrue(
-            "R8 violation: 允许清单中已不存在的条目（请删除） $stale",
-            stale.isEmpty(),
+            "R8 violation: ui/component 仍有 M3 引用 $present",
+            present.isEmpty(),
         )
     }
 }
