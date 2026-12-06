@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -15,16 +16,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
+import com.yenaly.han1meviewer.ui.skin.UiSkin
+import top.yukonga.miuix.kmp.basic.Surface as MiuixSurface
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 顶栏背景直接读取 [MaterialTheme.colorScheme]，跟随 HanimeTheme 的 320ms 颜色补间。
+ * 顶栏背景容器，按皮肤走两套取色。
  *
- * [androidx.compose.material3.TopAppBar] 内部会对自己的 containerColor 再做一次
- * `animateColorAsState`，主题补间期间每帧 retarget、必然滞后；这里把 TopAppBar 容器设为
- * 透明，由外层 Surface 画背景。
+ * HYPEROS 读 [MiuixTheme.colorScheme]（Miuix 壳层），COLOROS 读 [MaterialTheme.colorScheme]
+ * （配色由 CouiSkinTheme 决定，保持既有 ColorOS 视觉）。
  *
- * 滚动反馈只动画「重叠比例」这个与主题无关的 Float，颜色直接从当前 ColorScheme 取，
- * 主题切换时不会起第二段补间。
+ * [TopAppBar] 内部会对自己的 containerColor 再做一次 animateColorAsState，主题补间期间每帧
+ * retarget、必然滞后；这里把顶栏容器设为透明，由外层 Surface 画背景。
+ *
+ * 滚动反馈只动画「重叠比例」这个与主题无关的 Float，颜色直接从当前配色方案取，主题切换时
+ * 不会起第二段补间。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,23 +46,36 @@ fun HanimeAppBarSurface(
     }
     val tint by animateFloatAsState(if (overlapped) 1f else 0f, label = "appBarTint")
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = lerp(
-            MaterialTheme.colorScheme.surface,
-            MaterialTheme.colorScheme.surfaceContainer,
-            tint,
-        ),
-        // lerp 的中间色不在 scheme 里，contentColorFor 会返回 Unspecified，显式指定
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        content()
+    when (LocalUiSkin.current) {
+        UiSkin.COLOROS -> Surface(
+            modifier = modifier.fillMaxWidth(),
+            color = lerp(
+                MaterialTheme.colorScheme.surface,
+                MaterialTheme.colorScheme.surfaceContainer,
+                tint,
+            ),
+            // lerp 的中间色不在 scheme 里，contentColorFor 会返回 Unspecified，显式指定
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            content()
+        }
+
+        UiSkin.HYPEROS -> MiuixSurface(
+            modifier = modifier.fillMaxWidth(),
+            color = lerp(
+                MiuixTheme.colorScheme.surface,
+                MiuixTheme.colorScheme.surfaceContainer,
+                tint,
+            ),
+        ) {
+            content()
+        }
     }
 }
 
 /**
  * 透明容器 + 显式内容色。显式传色可以保证顶栏文字/图标始终跟着当前动画中的
- * ColorScheme，而不是依赖 TopAppBarDefaults 的默认颜色解析。
+ * ColorScheme，而不是依赖 TopAppBarDefaults 的默认颜色解析。仅供 COLOROS 分支使用。
  */
 @Composable
 fun hanimeTopAppBarColors(): TopAppBarColors =

@@ -16,7 +16,20 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
+import com.yenaly.han1meviewer.ui.skin.UiSkin
+import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * 页面壳层，按皮肤走两套实现。
+ *
+ * - [UiSkin.HYPEROS]：Miuix Scaffold（HyperOS 壳层），背景取 Miuix 的 background。
+ * - [UiSkin.COLOROS]：保留 Material3 Scaffold，配色由 CouiSkinTheme 提供。
+ *
+ * 两条分支的对外契约完全一致：content 收到的 [PaddingValues] 都需要调用方自行应用到内容根，
+ * 上下栏各自负责系统栏 inset。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HanimeScaffold(
@@ -32,23 +45,34 @@ fun HanimeScaffold(
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            if (showTopBar) {
-                HanimeTopAppBar(
-                    title = title,
-                    onBack = onBack,
-                    subtitle = subtitle,
-                    titleContent = titleContent,
-                    actions = actions,
-                    scrollBehavior = scrollBehavior,
-                )
-            }
-        },
-        floatingActionButton = floatingActionButton,
-        content = content,
-    )
+    val topBar: @Composable () -> Unit = {
+        if (showTopBar) {
+            HanimeTopAppBar(
+                title = title,
+                onBack = onBack,
+                subtitle = subtitle,
+                titleContent = titleContent,
+                actions = actions,
+                scrollBehavior = scrollBehavior,
+            )
+        }
+    }
+    when (LocalUiSkin.current) {
+        UiSkin.COLOROS -> Scaffold(
+            modifier = modifier,
+            topBar = topBar,
+            floatingActionButton = floatingActionButton,
+            content = content,
+        )
+
+        UiSkin.HYPEROS -> MiuixScaffold(
+            modifier = modifier,
+            topBar = topBar,
+            floatingActionButton = floatingActionButton,
+            containerColor = MiuixTheme.colorScheme.background,
+            content = content,
+        )
+    }
 }
 
 @Preview

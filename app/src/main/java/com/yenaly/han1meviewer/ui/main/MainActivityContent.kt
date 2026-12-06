@@ -46,6 +46,8 @@ import com.yenaly.han1meviewer.ui.navigation.handleMainIntent
 import com.yenaly.han1meviewer.ui.navigation.navigateTopLevelDestination
 import com.yenaly.han1meviewer.ui.navigation.rememberNavigationState
 import com.yenaly.han1meviewer.ui.navigation.settings.buildDomainOptions
+import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
+import com.yenaly.han1meviewer.ui.skin.UiSkin
 import com.yenaly.han1meviewer.ui.theme.HanimeTheme
 import com.yenaly.han1meviewer.ui.home.viewmodel.HomePageViewModel
 import com.yenaly.han1meviewer.util.analytics.HAnalytics
@@ -57,6 +59,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalTime::class)
 @Composable
@@ -71,7 +74,12 @@ fun MainActivityContent(
     onNavigateControllerReady: (Navigator) -> Unit,
 ) {
     HanimeTheme {
-        val windowBackground = MaterialTheme.colorScheme.background
+        // 窗口底色跟随当前皮肤：HYPEROS 取 Miuix 的 background，COLOROS 仍是 Material 配色。
+        // 否则状态栏/启动过渡会在 Miuix 页面下透出一层 Material 的淡紫底色。
+        val windowBackground = when (LocalUiSkin.current) {
+            UiSkin.COLOROS -> MaterialTheme.colorScheme.background
+            UiSkin.HYPEROS -> MiuixTheme.colorScheme.background
+        }
         LaunchedEffect(windowBackground) {
             activity.window.setBackgroundDrawable(windowBackground.toArgb().toDrawable())
         }

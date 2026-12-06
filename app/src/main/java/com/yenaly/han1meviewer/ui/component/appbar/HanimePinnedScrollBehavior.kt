@@ -22,6 +22,9 @@ import androidx.compose.ui.unit.Velocity
  * - pull-to-refresh 页：它作为内层连接在 post-scroll 里先吃掉下拉余量，并折进 `consumed`
  *   传给外层，`contentOffset` 会被加成正数（下拉距离），比残值严重得多。
  * 对应处理：`available.y > 0` 直接归零；累加结果钳在 ≤ 0。
+ *
+ * 跨皮肤共享：HyperOS 顶栏不另建滚动状态，而是复用同一条 `nestedScrollConnection` 驱动
+ * `HanimeAppBarSurface` 的 tint 动画，因此本类保持 Material 类型，不做 Miuix 分叉。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 class PinnedAppBarScrollBehavior(
