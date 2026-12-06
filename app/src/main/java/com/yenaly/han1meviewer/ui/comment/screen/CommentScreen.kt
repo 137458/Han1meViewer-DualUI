@@ -53,6 +53,7 @@ import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.logic.state.canLoadMore
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.logic.state.isPullRefreshing
+import com.yenaly.han1meviewer.ui.comment.viewmodel.ChildCommentExpansion
 import com.yenaly.han1meviewer.ui.component.dialog.CommentReplyBar
 import com.yenaly.han1meviewer.ui.component.dialog.CommentReportDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
@@ -346,7 +347,9 @@ fun CommentScreen(
                                             reportComment = comment
                                         }
                                     },
-                                    onViewMoreReplies = if (comment.hasMoreReplies) {
+                                    // 入口是否可展开由 ChildCommentExpansion 单点判定；
+                                    // 卡片本身仍按 hasMoreReplies 决定是否显示按钮（ui/component 不在本卡范围）
+                                    onViewMoreReplies = if (ChildCommentExpansion.canExpand(comment)) {
                                         { onViewMoreReplies(comment) }
                                     } else {
                                         null

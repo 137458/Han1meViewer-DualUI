@@ -1,6 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
+
 package com.yenaly.han1meviewer.logic.dao
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -19,6 +22,15 @@ abstract class CheckInRecordDatabase : RoomDatabase() {
     abstract fun sideDishDao(): SideDishDao
 
     companion object {
+        private const val TAG = "CheckInRecordDatabase"
+        private const val DB_NAME = "check_in_records"
+
+        /** 必须与 @Database(version) 一致；升版本时要同时补一跳 Migration，否则启动即显式失败。 */
+        private const val SCHEMA_VERSION = 4
+
+        /** 本库从版本 1 开始发版，1→SCHEMA_VERSION 的每一跳都必须有迁移。 */
+        private const val OLDEST_SUPPORTED_VERSION = 1
+
         @Volatile
         private var INSTANCE: CheckInRecordDatabase? = null
 
@@ -74,18 +86,42 @@ abstract class CheckInRecordDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+
+        private val MIGRATION_HOPS = MIGRATIONS.map {
+            MigrationHop(it.startVersion, it.endVersion)
+        }
+
+        /**
+         * 取数据库实例。
+         *
+         * 迁移链不完整或打开失败时抛 [IncompleteMigrationPathException] / [DatabaseMigrationException]，
+         * 由上层提示与重试；函数本身不删除、不重建库文件，因此旧数据不会因升级失败被清空。
+         */
         fun getDatabase(context: Context): CheckInRecordDatabase {
-            return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    CheckInRecordDatabase::class.java,
-                    "check_in_records"
+            INSTANCE?.let { return it }
+            synchronized(this) {
+                INSTANCE?.let { return it }
+                // 缺任何一跳迁移就直接失败，不回退到破坏性迁移（那会清空签到记录）
+                DatabaseMigrationGuard.requireCompletePath(
+                    DB_NAME, OLDEST_SUPPORTED_VERSION, SCHEMA_VERSION, MIGRATION_HOPS,
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
-                    .fallbackToDestructiveMigration(true)
-                    .build()
-                INSTANCE = instance
-                instance
+                return DatabaseMigrationGuard.openOrThrow(
+                    databaseName = DB_NAME,
+                    fromVersion = OLDEST_SUPPORTED_VERSION,
+                    toVersion = SCHEMA_VERSION,
+                    onFailure = { failure ->
+                        Log.e(TAG, "打开失败，保留旧库待处理：" + failure.toDiagnosticLine())
+                    },
+                ) {
+                    Room.databaseBuilder(
+                        context.applicationContext,
+                        CheckInRecordDatabase::class.java,
+                        DB_NAME,
+                    )
+                        .addMigrations(*MIGRATIONS)
+                        .build()
+                }.also { INSTANCE = it }
             }
         }
     }

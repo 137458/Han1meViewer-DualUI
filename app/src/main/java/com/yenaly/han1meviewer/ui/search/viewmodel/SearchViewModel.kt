@@ -19,6 +19,7 @@ import com.yenaly.han1meviewer.logic.model.SearchOption
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
+import com.yenaly.han1meviewer.ui.search.model.SearchPagingModel
 import com.yenaly.han1meviewer.ui.viewmodel.PagedListLoader
 import com.yenaly.han1meviewer.ui.viewmodel.UiEffect
 import com.yenaly.han1meviewer.util.analytics.HAnalytics
@@ -153,14 +154,20 @@ class SearchViewModel @Inject constructor(
                         state
                     } else {
                         val watchedCodes = DatabaseRepo.WatchHistory.getWatched(state.info.list.map { it.videoCode }).toSet()
-                        state.copy(info = state.info.copy(list = state.info.list.map { it.copy(watched = it.videoCode in watchedCodes) }))
+                        state.copy(
+                            info = state.info.copy(
+                                list = SearchPagingModel.withWatchedFlags(state.info.list, watchedCodes),
+                            ),
+                        )
                     }
                 }.flowOn(Dispatchers.IO)
             }
         },
         items = { it.list },
-        wrap = { accumulated, incoming -> HanimeSearchResult(accumulated, incoming.totalPages) },
+        wrap = SearchPagingModel::wrapPayload,
         totalPages = { it.totalPages },
+        // 服务端报总页数为 1 时不再报「载入更多」，避免滚到底多打一次必然为空的请求
+        hasMore = { incoming, added -> SearchPagingModel.hasNextPage(incoming.totalPages, added) },
         onPageLoaded = { page, info ->
             HAnalytics.logEvent(
                 FirebaseAnalytics.Event.VIEW_SEARCH_RESULTS,

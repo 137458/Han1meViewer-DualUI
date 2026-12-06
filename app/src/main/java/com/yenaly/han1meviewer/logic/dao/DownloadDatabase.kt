@@ -30,12 +30,35 @@ abstract class DownloadDatabase : RoomDatabase() {
     abstract val downloadGroupDao: DownloadGroupDao
 
     companion object {
+        private const val DB_NAME = "download.db"
+
+        /** 与 @Database(version) 一致；升版本时要同时补一跳 Migration，否则启动即显式失败。 */
+        private const val SCHEMA_VERSION = 5
+
+        /** 本库从版本 1 开始发版，1→SCHEMA_VERSION 的每一跳都必须有迁移。 */
+        private const val OLDEST_SUPPORTED_VERSION = 1
+
+        private val MIGRATIONS = arrayOf(
+            Migration1To2,
+            Migration2To3,
+            Migration3To4,
+            Migration4To5,
+        )
+
+        private val MIGRATION_HOPS = MIGRATIONS.map {
+            MigrationHop(it.startVersion, it.endVersion)
+        }
+
         val instance by lazy {
+            // 缺任何一跳迁移就直接失败，不回退到破坏性迁移（那会清空下载记录）
+            DatabaseMigrationGuard.requireCompletePath(
+                DB_NAME, OLDEST_SUPPORTED_VERSION, SCHEMA_VERSION, MIGRATION_HOPS,
+            )
             Room.databaseBuilder(
                 applicationContext,
                 DownloadDatabase::class.java,
-                "download.db"
-            ).addMigrations(Migration1To2, Migration2To3, Migration3To4, Migration4To5).build()
+                DB_NAME
+            ).addMigrations(*MIGRATIONS).build()
         }
     }
 

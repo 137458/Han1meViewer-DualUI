@@ -77,7 +77,8 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
     private val commentLoader = PagedListLoader.ofItems(
         onUserRefreshFinished = { _effects.emitRefreshResult(it) },
         scope = viewModelScope,
-        key = { it.id },
+        // 与列表 key 同源，累积后不会出现两个 stableKey 相同的条目（会导致 LazyColumn key 冲撞）
+        key = CommentPagingModel::commentKey,
         fetch = { page ->
             NetworkRepo.getComments(
                 currentCommentType.orEmpty(),
@@ -86,17 +87,9 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
             )
         },
         items = { it.videoComment },
-        wrap = { accumulated, incoming ->
-            VideoComments(
-                videoComment = accumulated.toMutableList(),
-                currentUserId = incoming.currentUserId,
-                csrfToken = incoming.csrfToken,
-                hasMoreComments = incoming.hasMoreComments,
-                nextCommentOffset = incoming.nextCommentOffset,
-            )
-        },
+        wrap = CommentPagingModel::wrapPayload,
         totalPages = { 1 },
-        hasMore = { incoming, added -> incoming.hasMoreComments && added },
+        hasMore = { incoming, added -> CommentPagingModel.hasNextPage(incoming, added) },
     )
 
     val videoCommentStateFlow: StateFlow<PageState<PagedList<VideoComments>>> = commentLoader.state
@@ -162,9 +155,10 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
         commentLoader.refresh(keepCache = sameTarget)
     }
 
-    /** 加载下一批评论（网站每批 100 条），与网站一致按 data-comment-id 去重。 */
+    /** 加载下一批评论（网站每批 100 条），与网站一致按 stableKey 去重；没有可用游标时直接返回。 */
     fun loadMoreComments() {
-        val offset = commentLoader.state.value.dataOrNull?.items?.nextCommentOffset ?: return
+        val page = commentLoader.state.value.dataOrNull?.items
+        val offset = CommentPagingModel.cursorOf(page) ?: return
         nextCommentOffset = offset
         commentLoader.loadMore()
     }
@@ -227,10 +221,7 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
                     // 盲目刷新反而看不到自己的評論，還會丟掉已加載的分頁。
                     val newComment = (state as? PageState.Success)?.info?.comment
                     if (newComment != null) {
-                        mutateComments { prev ->
-                            val key = newComment.id
-                            if (key != null && prev.any { it.id == key }) prev else listOf(newComment) + prev
-                        }
+                        mutateComments { prev -> CommentPagingModel.insertNewFirst(prev, newComment) }
                     }
                 }
         }
@@ -255,16 +246,7 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
                     // 父評論的「查看 N 則回覆」+1
                     result.parentCommentId?.let { parentId ->
                         mutateComments { prev ->
-                            prev.map { comment ->
-                                if (comment.replyTargetIdOrNull == parentId) {
-                                    comment.copy(
-                                        hasMoreReplies = true,
-                                        replyCount = (comment.replyCount ?: 0) + 1,
-                                    )
-                                } else {
-                                    comment
-                                }
-                            }
+                            ChildCommentExpansion.markParentAfterReply(prev, parentId)
                         }
                     }
                 }
