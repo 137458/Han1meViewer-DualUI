@@ -59,12 +59,23 @@ android {
 
         buildConfigField("int", "SEARCH_YEAR_RANGE_END", "${Config.thisYear}")
     }
+    // 签名条件化：只有 keystore 真实存在时才签名，否则产出未签名 Release 包，
+    // 让本地无密钥与 CI 无 secret 两种场景都能跑完 assembleRelease（签名由发布流程补）。
+    // HOME 在 Windows 的 Gradle Daemon 里可能为空，回落到 user.home，
+    // 否则会拼出 "app/null/.android/keystore.jks" 这种路径。
+    val keystoreHome = System.getenv("HOME")?.takeIf { it.isNotBlank() }
+        ?: System.getProperty("user.home")
+    val releaseKeystore = File(keystoreHome, ".android/keystore.jks")
+    val hasReleaseKeystore = releaseKeystore.exists()
+
     signingConfigs {
         create("release") {
-            storeFile = file(System.getenv("HOME") + "/.android/keystore.jks")
-            storePassword = System.getenv("KEYSTORE_PASSWORD")
-            keyAlias = System.getenv("KEY_ALIAS")
-            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            if (hasReleaseKeystore) {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
+            }
         }
     }
 
@@ -85,7 +96,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseKeystore) signingConfig = signingConfigs.getByName("release")
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_new"
 
         }
