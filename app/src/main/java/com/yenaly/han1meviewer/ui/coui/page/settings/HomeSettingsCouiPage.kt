@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package com.yenaly.han1meviewer.ui.coui.page.settings
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
+import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.coui.component.CouiCard
+import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
+import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
+import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.navigation.navigateSettingsCategoryDestination
+import com.yenaly.han1meviewer.ui.navigation.settings.HomeSettingsRoute
+import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategory
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Back
+
+/**
+ * 设置首页（ColorOS 版）：一级分类卡片列表。
+ *
+ * 走 A 路线：分类项只是「图标 + 标题 + 描述 + 箭头」，COUI 卡片即可完整表达，
+ * 不必沿用 HyperOS 的 Material3 列表（那会把 M3 排版带进 ColorOS 页面）。
+ */
+@Composable
+fun CouiHomeSettingsScreen(key: HomeSettingsRoute) {
+    val navigator = rememberCouiNavigator()
+    CouiScaffold(
+        title = stringResource(R.string.settings),
+        onBack = { navigator.couiGoBack() },
+    ) { padding ->
+        CouiHomeSettingsContent(
+            modifier = Modifier.padding(padding),
+            onOpenCategory = { category ->
+                // 与 MainNavHost:289 一致：分类切换走 navigateSettingsCategoryDestination，
+                // 复制 HyperOS 分支的导航语义（保留设置首页、替换其上分类页）。
+                navigator?.navigateSettingsCategoryDestination(category)
+            },
+        )
+    }
+}
+
+/** 无状态分类列表：只吃分类枚举与回调，供 P4H-1 截图与回归。 */
+@Composable
+fun CouiHomeSettingsContent(
+    onOpenCategory: (SettingsCategory) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        items(SettingsCategory.entries, key = { it.key }) { category ->
+            CouiCard(onClick = { onOpenCategory(category) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CouiShape(14.dp, 3f))
+                            .background(CouiTheme.colorScheme.container),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painter = painterResource(category.iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                            colorFilter = ColorFilter.tint(CouiTheme.colorScheme.accent),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = stringResource(category.titleRes), kind = CouiTextKind.ItemTitle)
+                        Text(
+                            text = stringResource(category.descriptionRes),
+                            kind = CouiTextKind.ItemSummary,
+                            color = CouiTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    // 分类项末端箭头：COUI 未提供箭头图标，复用主题图标的 Back 旋转 180°。
+                    Image(
+                        painter = rememberVectorPainter(MiuixIcons.Regular.Back),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .graphicsLayer { rotationZ = 180f },
+                        colorFilter = ColorFilter.tint(CouiTheme.colorScheme.onSurfaceVariant),
+                    )
+                }
+            }
+        }
+    }
+}
