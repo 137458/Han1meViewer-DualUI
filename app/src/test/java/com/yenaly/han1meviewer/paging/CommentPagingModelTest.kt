@@ -37,6 +37,16 @@ class CommentPagingModelTest {
         post = VideoComments.VideoComment.POST(foreignId = foreignId),
     )
 
+    private fun reply(content: String) = VideoComments.VideoComment(
+        avatar = "avatar",
+        username = "replier",
+        date = "2026-01-02",
+        content = content,
+        isChildComment = true,
+        id = null,
+        post = VideoComments.VideoComment.POST(foreignId = "parent-1"),
+    )
+
     @Test
     fun `mergePages dedupes by list key while keeping order and counts added`() {
         val first = comment("first", id = "c1")
@@ -195,6 +205,24 @@ class CommentPagingModelTest {
 
         val withCount = ChildCommentExpansion.withNewReply(comment("b", replyCount = 4))
         assertEquals(Integer.valueOf(5), withCount.replyCount)
+    }
+
+    @Test
+    fun `appendReply is idempotent for the same reply and keeps siblings apart`() {
+        val first = reply("first reply")
+        val sibling = reply("sibling reply")
+        val existing = listOf(first, sibling)
+
+        // 同一则回覆重复到达（重试 / 重复点击）不重复插入
+        assertEquals(existing, ChildCommentExpansion.appendReply(existing, reply("first reply")))
+
+        // 兄弟回覆的 replyTargetIdOrNull 相同，仍然必须各自保留
+        assertEquals(listOf("first reply", "sibling reply"), existing.map { it.content })
+
+        val appended = ChildCommentExpansion.appendReply(existing, reply("third reply"))
+        assertEquals(listOf("first reply", "sibling reply", "third reply"), appended.map { it.content })
+
+        assertEquals(1, ChildCommentExpansion.appendReply(emptyList(), first).size)
     }
 
     @Test

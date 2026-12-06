@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.collections.plus
 
 /**
  * @project Han1meViewer
@@ -240,7 +239,11 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
                     // 新回覆直接插入子評論列表末尾
                     result.comment?.let { newReply ->
                         _videoReplyStateFlow.update { state ->
-                            if (state is PageState.Success) state.copy(info = state.info + newReply) else state
+                            if (state is PageState.Success) {
+                                state.copy(info = ChildCommentExpansion.appendReply(state.info, newReply))
+                            } else {
+                                state
+                            }
                         }
                     }
                     // 父評論的「查看 N 則回覆」+1

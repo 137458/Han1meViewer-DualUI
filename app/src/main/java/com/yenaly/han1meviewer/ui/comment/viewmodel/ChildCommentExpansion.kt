@@ -28,6 +28,23 @@ object ChildCommentExpansion {
             replyCount = (comment.replyCount ?: 0) + 1,
         )
 
+    /**
+     * 回覆的身份：回覆没有 comment-id，且同一父评论下所有回覆的 replyTargetIdOrNull 相同，
+     * 所以只能用「作者 + 日期 + 内容」区分，避免把兄弟回覆当成同一条。
+     */
+    fun replyIdentity(reply: VideoComments.VideoComment): String =
+        "${reply.username}|${reply.date}|${reply.content}"
+
+    /** 追加一则回覆；同一则回覆重复到达（重试、重复点击）时不重复插入，保证反复展开幂等。 */
+    fun appendReply(
+        existing: List<VideoComments.VideoComment>,
+        reply: VideoComments.VideoComment,
+    ): List<VideoComments.VideoComment> {
+        val identity = replyIdentity(reply)
+        if (existing.any { replyIdentity(it) == identity }) return existing
+        return existing + reply
+    }
+
     /** 定位被回覆的父评论并累加计数；父评论不在当前列表时原样返回。 */
     fun markParentAfterReply(
         comments: List<VideoComments.VideoComment>,
