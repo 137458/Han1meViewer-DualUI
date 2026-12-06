@@ -1,9 +1,9 @@
 package com.yenaly.han1meviewer.ui.video.screen
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -45,26 +45,6 @@ import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,7 +78,6 @@ import com.yenaly.han1meviewer.logic.model.HanimeResolution
 import com.yenaly.han1meviewer.logic.model.HanimeVideo
 import com.yenaly.han1meviewer.logic.prefs.AppDataStore
 import com.yenaly.han1meviewer.logic.state.PageState
-import com.yenaly.han1meviewer.ui.component.layout.BottomSheetHandler
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.text.ExpandableRichText
 import com.yenaly.han1meviewer.ui.component.settings.PawSwitch
@@ -128,6 +107,20 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.format
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import androidx.compose.ui.state.ToggleableState
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 private val previewSafeDateFormat = LocalDate.Formats.ISO
 
@@ -527,8 +520,8 @@ private fun DownloadQualityDialog(
                         if (quality == HanimeResolution.RES_UNKNOWN) {
                             Text(
                                 text = stringResource(R.string.go_to_official),
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.labelMedium,
+                                color = MiuixTheme.colorScheme.primary,
+                                style = MiuixTheme.textStyles.footnote1,
                             )
                         }
                     }
@@ -574,7 +567,6 @@ private fun DownloadGroupEntity.matchesGroupQuery(query: String): Boolean {
     return name.toSimplified().contains(trimmed.toSimplified(), ignoreCase = true)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DownloadConfirmDialog(
     video: HanimeVideo,
@@ -688,8 +680,8 @@ private fun DownloadConfirmDialog(
                             when {
                                 !autoGroup -> Text(
                                     text = stringResource(R.string.download_auto_group_summary),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 )
     
                                 existingGroup != null -> DownloadGroupTargetHint(
@@ -698,7 +690,7 @@ private fun DownloadConfirmDialog(
                                         R.string.download_auto_group_reuse,
                                         existingGroup.name,
                                     ),
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = MiuixTheme.colorScheme.primary,
                                 )
     
                                 else -> DownloadGroupTargetHint(
@@ -707,7 +699,7 @@ private fun DownloadConfirmDialog(
                                         R.string.download_auto_group_create,
                                         trimmedGroupName,
                                     ),
-                                    color = MaterialTheme.colorScheme.tertiary,
+                                    color = MiuixTheme.colorScheme.secondaryVariant,
                                 )
                             }
                         }
@@ -720,18 +712,15 @@ private fun DownloadConfirmDialog(
                         )
                     }
                     if (autoGroup) {
-                        ExposedDropdownMenuBox(
-                            expanded = suggestionsExpanded,
-                            onExpandedChange = { groupNameExpanded = it },
-                        ) {
-                            OutlinedTextField(
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextField(
                                 value = groupName,
                                 onValueChange = { value ->
                                     groupName = value.replace("\n", "")
                                     groupNameEdited = true
                                     groupNameExpanded = true
                                 },
-                                label = { Text(stringResource(R.string.group_name)) },
+                                label = stringResource(R.string.group_name),
                                 maxLines = GROUP_NAME_MAX_LINES,
                                 trailingIcon = {
                                     if (groupName.isNotEmpty()) {
@@ -749,30 +738,36 @@ private fun DownloadConfirmDialog(
                                         }
                                     }
                                 },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+                                modifier = Modifier.fillMaxWidth(),
                             )
-                            ExposedDropdownMenu(
-                                expanded = suggestionsExpanded,
-                                onDismissRequest = { groupNameExpanded = false },
-                                modifier = Modifier.heightIn(max = GroupSuggestionMenuMaxHeight),
-                            ) {
-                                groupSuggestions.forEach { group ->
-                                    DropdownMenuItem(
-                                        text = {
+                            // Miuix 没有锚定输入框的展开菜单，推荐分组改为输入框下方的候选行
+                            if (suggestionsExpanded) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = GroupSuggestionMenuMaxHeight)
+                                        .verticalScroll(rememberScrollState()),
+                                ) {
+                                    groupSuggestions.forEach { group ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable {
+                                                    groupName = group.name
+                                                    groupNameEdited = true
+                                                    groupNameExpanded = false
+                                                }
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
                                             Text(
                                                 text = group.name,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
-                                        },
-                                        onClick = {
-                                            groupName = group.name
-                                            groupNameEdited = true
-                                            groupNameExpanded = false
-                                        },
-                                    )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -797,8 +792,8 @@ private fun DownloadConfirmDialog(
                     }
                     Text(
                         text = stringResource(R.string.after_download_tips),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
             }
@@ -827,7 +822,7 @@ private fun DownloadGroupTargetHint(
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.bodySmall,
+            style = MiuixTheme.textStyles.footnote1,
             color = color,
         )
     }
@@ -846,22 +841,28 @@ private fun <T> DownloadGroupOptionRow(
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { (text, value) ->
-                FilterChip(
-                    selected = selected == value,
+                val isSelected = selected == value
+                Button(
                     onClick = { onSelect(value) },
-                    label = { Text(text) },
-                )
+                    colors = if (isSelected) {
+                        ButtonDefaults.buttonColorsPrimary()
+                    } else {
+                        ButtonDefaults.buttonColors()
+                    },
+                ) {
+                    Text(text)
+                }
             }
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun QuickCheckInDialog(
     video: HanimeVideo,
@@ -940,8 +941,8 @@ private fun MyListDialog(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Checkbox(
-                            checked = selectedStates[index],
-                            onCheckedChange = null,
+                            state = if (selectedStates[index]) ToggleableState.On else ToggleableState.Off,
+                            onClick = null,
                         )
                         Text(info.title)
                     }
@@ -951,7 +952,6 @@ private fun MyListDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlaylistBottomSheet(
     playlist: HanimeVideo.Playlist,
@@ -969,9 +969,9 @@ private fun PlaylistBottomSheet(
     }
     var autoPlayNext by remember { mutableStateOf(Preferences.autoPlayNext) }
 
-    ModalBottomSheet(
+    WindowBottomSheet(
+        show = true,
         onDismissRequest = onDismiss,
-        dragHandle = { BottomSheetHandler() },
     ) {
         Column(
             modifier = Modifier
@@ -991,23 +991,23 @@ private fun PlaylistBottomSheet(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = stringResource(R.string.series_video),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MiuixTheme.textStyles.title4,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = stringResource(R.string.blank_brackets, playlist.video.size),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.title4,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                     }
 
                     playlist.playlistName?.takeIf { it.isNotBlank() }?.let {
                         Text(
                             text = it,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 2.dp)
@@ -1023,8 +1023,8 @@ private fun PlaylistBottomSheet(
                 ) {
                     Text(
                         text = stringResource(R.string.auto_play_next),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     PawSwitch(
                         checked = autoPlayNext,
@@ -1058,9 +1058,9 @@ private fun PlaylistBottomSheet(
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                             .background(
                                 if (item.isPlaying) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                    MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
                                 } else {
-                                    MaterialTheme.colorScheme.surface
+                                    MiuixTheme.colorScheme.surface
                                 }
                             )
                             .combinedClickable(
@@ -1084,22 +1084,22 @@ private fun PlaylistBottomSheet(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = item.title,
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MiuixTheme.textStyles.title4,
                                 color = if (item.isPlaying) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                    MiuixTheme.colorScheme.onPrimaryContainer
                                 } else {
-                                    MaterialTheme.colorScheme.onSurface
+                                    MiuixTheme.colorScheme.onSurface
                                 },
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = item.currentArtist.orEmpty(),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MiuixTheme.textStyles.footnote1,
                                 color = if (item.isPlaying) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                                    MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                                 } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                    MiuixTheme.colorScheme.onSurfaceVariantSummary
                                 },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -1110,33 +1110,33 @@ private fun PlaylistBottomSheet(
                             ) {
                                 Text(
                                     text = item.duration.orEmpty(),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MiuixTheme.textStyles.footnote1,
                                     color = if (item.isPlaying) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                                        MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                                     } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        MiuixTheme.colorScheme.onSurfaceVariantSummary
                                     },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
                                     text = item.views.orEmpty(),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MiuixTheme.textStyles.footnote1,
                                     color = if (item.isPlaying) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                                        MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                                     } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        MiuixTheme.colorScheme.onSurfaceVariantSummary
                                     },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
                                     text = item.uploadTime.orEmpty(),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MiuixTheme.textStyles.footnote1,
                                     color = if (item.isPlaying) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                                        MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                                     } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        MiuixTheme.colorScheme.onSurfaceVariantSummary
                                     },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -1146,9 +1146,9 @@ private fun PlaylistBottomSheet(
                         if (item.isPlaying) {
                             Text(
                                 text = stringResource(R.string.now_playing),
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MiuixTheme.textStyles.footnote1,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MiuixTheme.colorScheme.primary,
                             )
                         }
                     }
@@ -1166,8 +1166,9 @@ private fun ArtistSection(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surfaceContainer,
         ),
     ) {
         Row(
@@ -1189,34 +1190,33 @@ private fun ArtistSection(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = artist.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MiuixTheme.textStyles.title4,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = artist.genre,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
             artist.post?.let {
                 if (artist.isSubscribed) {
-                    OutlinedButton(
+                    Button(
                         onClick = onToggleSubscribe,
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        colors = ButtonDefaults.buttonColors(
+                            color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         ),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
                     ) {
                         Text(text = stringResource(R.string.subscribed))
                     }
                 } else {
-                    Button(onClick = onToggleSubscribe) {
+                    Button(
+                        onClick = onToggleSubscribe,
+                        colors = ButtonDefaults.buttonColorsPrimary(),
+                    ) {
                         Text(text = stringResource(R.string.subscribe))
                     }
                 }
@@ -1235,9 +1235,9 @@ private fun TitleSection(video: HanimeVideo, onCopyText: (String) -> Unit) {
         SelectionContainer {
             Text(
                 text = primaryTitle,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MiuixTheme.textStyles.title1,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.combinedClickable(
                     onClick = {},
                     onLongClick = { },
@@ -1249,8 +1249,8 @@ private fun TitleSection(video: HanimeVideo, onCopyText: (String) -> Unit) {
             SelectionContainer {
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.title4,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.combinedClickable(
                         onClick = {},
                         onLongClick = { },
@@ -1293,7 +1293,7 @@ private fun MetaSection(
                     imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.8f)
                 )
             },
             text = viewsText,
@@ -1305,7 +1305,7 @@ private fun MetaSection(
                     imageVector = Icons.Rounded.Schedule,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.8f)
                 )
             },
             text = uploadTime,
@@ -1326,8 +1326,8 @@ private fun MetaInfoItem(
         icon()
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
     }
 }
@@ -1338,27 +1338,27 @@ private fun VideoRatingButtons(
     onRateVideo: (Boolean) -> Unit,
 ) {
     val likeContentColor by animateColorAsState(
-        targetValue = if (video.isFav) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (video.isFav) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
         label = "LikeColor"
     )
     val likeContainerColor by animateColorAsState(
         targetValue = if (video.isFav) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+            MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
         } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
+            MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
         },
         label = "LikeContainer"
     )
 
     val dislikeContentColor by animateColorAsState(
-        targetValue = if (video.isUnlike) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (video.isUnlike) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceVariantSummary,
         label = "DislikeColor"
     )
     val dislikeContainerColor by animateColorAsState(
         targetValue = if (video.isUnlike) {
-            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+            MiuixTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
         } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
+            MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
         },
         label = "DislikeContainer"
     )
@@ -1389,7 +1389,7 @@ private fun VideoRatingButtons(
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = "${video.likeRatio ?: 0}% (${video.ratingCount ?: 0})",
-                style = MaterialTheme.typography.labelMedium,
+                style = MiuixTheme.textStyles.footnote1,
                 color = likeContentColor,
             )
         }
@@ -1398,7 +1398,7 @@ private fun VideoRatingButtons(
             modifier = Modifier
                 .width(1.dp)
                 .height(32.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                .background(MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.5f))
         )
 
         Box(
@@ -1519,12 +1519,12 @@ private fun VideoActionButton(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MiuixTheme.colorScheme.primary,
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
     }
@@ -1657,22 +1657,23 @@ private fun SectionHeader(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.title2,
+                    color = MiuixTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                 )
                 subtitle?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
             }
             if (!actionText.isNullOrBlank() && onActionClick != null) {
-                TextButton(onClick = onActionClick) {
-                    Text(actionText)
-                }
+                TextButton(
+                    text = actionText,
+                    onClick = onActionClick,
+                )
             }
         }
         HorizontalDivider()

@@ -35,9 +35,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -76,7 +73,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.window.core.layout.WindowSizeClass
 import com.google.firebase.Firebase
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
@@ -126,6 +122,8 @@ import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import com.yenaly.han1meviewer.util.ext.dp as dpToPx
+import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 播放页宿主的对话框状态；同一时刻只会出现一个。 */
 private sealed interface HostDialog {
@@ -178,9 +176,10 @@ fun VideoRouteHostScreen(
     val stringLongPressShare = remember(activity) {
         activity.getString(R.string.long_press_share_to_copy)
     }
-    val useLargeVideoLayout = currentWindowAdaptiveInfoV2()
-        .windowSizeClass
-        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+    val adaptiveDensity = LocalDensity.current
+    val useLargeVideoLayout = with(adaptiveDensity) {
+        LocalConfiguration.current.screenWidthDp.dp
+    } >= 600.dp
 
     val fromDownload = route.videoCode == "-1" || route.localUri != null
 
@@ -1212,22 +1211,22 @@ private fun RelatedCollapseIndicator(
     Row(
         modifier = modifier
             .clickable(onClick = onClick)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
+            .background(MiuixTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
+        MiuixIcon(
             imageVector = if (collapsed) {
                 Icons.AutoMirrored.Filled.KeyboardArrowLeft
             } else {
                 Icons.AutoMirrored.Filled.KeyboardArrowRight
             },
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier
                 .size(22.dp)
                 .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)),
+                .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.72f)),
         )
     }
 }

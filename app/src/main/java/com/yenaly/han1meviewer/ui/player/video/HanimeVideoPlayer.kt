@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -17,24 +18,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.Card
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -72,6 +61,15 @@ import com.yenaly.han1meviewer.ui.player.kernel.KernelType
 import kotlinx.coroutines.delay
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration.Companion.milliseconds
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * keepScreenOn 的最后写入者：多个播放页共享 Activity 根 View，转场期间同时
@@ -107,7 +105,6 @@ private val KeepScreenOnOwner = AtomicReference<Any?>(null)
  * @param onEditKeyframe 编辑关键帧
  * @param onDeleteKeyframe 删除关键帧
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HanimeVideoPlayer(
     controller: HanimePlayerController,
@@ -482,7 +479,7 @@ fun HanimeVideoPlayer(
                     (if (uiState.isGestureLocked) lockVisible else controlsShown),
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
-            FilledIconButton(
+            IconButton(
                 onClick = {
                     val locked = !uiState.isGestureLocked
                     controller.setGestureLocked(locked)
@@ -491,9 +488,8 @@ fun HanimeVideoPlayer(
                 modifier = Modifier
                     .padding(end = 16.dp)
                     .size(48.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color.Black.copy(alpha = 0.45f)
-                ),
+                backgroundColor = Color.Black.copy(alpha = 0.45f),
+                cornerRadius = 24.dp,
             ) {
                 Icon(
                     imageVector = if (uiState.isGestureLocked) {
@@ -564,7 +560,11 @@ fun HanimeVideoPlayer(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .height(2.dp),
-                trackColor = Color.White.copy(alpha = 0.15f),
+                colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                    foregroundColor = Color.White,
+                    backgroundColor = Color.White.copy(alpha = 0.15f),
+                ),
+                height = 2.dp,
             )
         }
 
@@ -575,12 +575,12 @@ fun HanimeVideoPlayer(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 92.dp),
         ) {
-            ElevatedButton(
+            Button(
                 onClick = {
                     resumeVisible = false
                     controller.restartFromBeginning()
                 },
-                shape = RoundedCornerShape(50),
+                cornerRadius = 50.dp,
             ) {
                 Text(stringResource(R.string.start_from_beginning))
             }
@@ -674,7 +674,6 @@ fun HanimeVideoPlayer(
 /**
  * 播放器中部区域：加载指示 / 播放暂停按钮 / 重试卡片。
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PlayerCenterArea(
     state: PlayerState,
@@ -700,16 +699,16 @@ private fun PlayerCenterArea(
             PlayerState.PAUSED,
             PlayerState.COMPLETED,
             PlayerState.IDLE -> {
-                FilledIconButton(
+                IconButton(
                     onClick = onPlayClick,
                     modifier = Modifier.size(84.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)
-                    ),
+                    backgroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.92f),
+                    cornerRadius = 42.dp,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.PlayArrow,
                         contentDescription = null,
+                        tint = MiuixTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(48.dp),
                     )
                 }
@@ -717,7 +716,7 @@ private fun PlayerCenterArea(
                     Text(
                         text = stringResource(R.string.player_replay),
                         color = Color.White.copy(alpha = 0.8f),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MiuixTheme.textStyles.footnote1,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -748,17 +747,26 @@ private fun PlayerCenterArea(
  */
 @Composable
 private fun RetryCard(onRetry: () -> Unit) {
-    Card(shape = RoundedCornerShape(28.dp)) {
+    Card(
+        cornerRadius = 28.dp,
+        insideMargin = PaddingValues(0.dp),
+    ) {
         Column(
             modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = stringResource(R.string.player_video_load_failed),
-                style = MaterialTheme.typography.titleMedium,
+                style = MiuixTheme.textStyles.title4,
             )
             Spacer(modifier = Modifier.height(16.dp))
-            FilledTonalButton(onClick = onRetry) {
+            Button(
+                onClick = onRetry,
+                colors = ButtonDefaults.buttonColors(
+                    color = MiuixTheme.colorScheme.secondaryContainer,
+                    contentColor = MiuixTheme.colorScheme.onSecondaryContainer,
+                ),
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Refresh,
                     contentDescription = null,

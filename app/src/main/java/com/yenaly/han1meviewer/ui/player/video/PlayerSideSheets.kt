@@ -30,11 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +47,11 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.HKeyframeEntity
 import com.yenaly.han1meviewer.ui.player.PlayerDefaults
 import com.yenaly.han1meviewer.ui.player.PlayerUtils
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
 /**
@@ -92,7 +92,7 @@ private fun BubbleOptionItem(
         Text(
             text = text,
             color = if (selected) {
-                MaterialTheme.colorScheme.primary
+                MiuixTheme.colorScheme.primary
             } else {
                 Color.White.copy(alpha = 0.88f)
             },
@@ -104,7 +104,7 @@ private fun BubbleOptionItem(
             Icon(
                 imageVector = Icons.Outlined.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MiuixTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp),
             )
         }
@@ -172,7 +172,6 @@ fun PlayerBubblePopup(
                     .width(bubbleWidth),
                 shape = RoundedCornerShape(14.dp),
                 color = Color(0xF0101014),
-                tonalElevation = 0.dp,
                 shadowElevation = 8.dp,
                 border = androidx.compose.foundation.BorderStroke(
                     1.dp, Color.White.copy(alpha = 0.08f),
@@ -377,13 +376,13 @@ internal fun KeyframesSheet(
             Text(
                 text = stringResource(R.string.here_is_empty),
                 color = Color.White.copy(alpha = 0.8f),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MiuixTheme.textStyles.body2,
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.long_press_to_add_h_keyframe),
                 color = Color.White.copy(alpha = 0.55f),
-                style = MaterialTheme.typography.bodySmall,
+                style = MiuixTheme.textStyles.footnote1,
             )
         }
         return
@@ -403,20 +402,20 @@ internal fun KeyframesSheet(
                         Text(
                             text = PlayerUtils.stringForTime(item.position),
                             color = Color.White,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MiuixTheme.textStyles.body1,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "#${index + 1}",
                             color = Color.White.copy(alpha = 0.55f),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MiuixTheme.textStyles.footnote1,
                         )
                     }
                     item.prompt?.takeIf { it.isNotBlank() }?.let { prompt ->
                         Text(
                             text = "➥ $prompt",
                             color = Color.White.copy(alpha = 0.7f),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MiuixTheme.textStyles.footnote1,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

@@ -21,9 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Brightness7
 import androidx.compose.material.icons.outlined.FastForward
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 手势指示浮层（进度 / 音量 / 亮度）。
@@ -89,7 +89,7 @@ fun GestureIndicatorOverlay(
                             GestureIndicatorType.Progress -> stringResource(R.string.gesture_progress)
                         },
                         color = Color.White.copy(alpha = 0.72f),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MiuixTheme.textStyles.footnote1,
                     )
                 }
 
@@ -109,7 +109,7 @@ fun GestureIndicatorOverlay(
                         Text(
                             text = "/ $subtitle",
                             color = Color.White.copy(alpha = 0.55f),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MiuixTheme.textStyles.footnote2,
                             modifier = Modifier.padding(bottom = 2.dp),
                         )
                     }
@@ -131,8 +131,8 @@ fun GestureIndicatorOverlay(
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(
-                                        MaterialTheme.colorScheme.primary,
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                        MiuixTheme.colorScheme.primary,
+                                        MiuixTheme.colorScheme.primary.copy(alpha = 0.8f),
                                     )
                                 )
                             ),

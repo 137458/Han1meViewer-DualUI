@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,16 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -77,8 +70,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import top.yukonga.miuix.kmp.basic.Button as MiuixButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CommentScreen(
     modifier: Modifier = Modifier,
@@ -120,7 +118,6 @@ fun CommentScreen(
     var composeText by remember { mutableStateOf(TextFieldValue("")) }
     var selectedReasonIndex by remember { mutableIntStateOf(-1) }
     var latestReportMessage by remember { mutableStateOf<String?>(null) }
-    val refreshingState = rememberPullToRefreshState()
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = initialFirstVisibleItemIndex,
         initialFirstVisibleItemScrollOffset = initialFirstVisibleItemScrollOffset,
@@ -180,31 +177,28 @@ fun CommentScreen(
         composeText = TextFieldValue("")
     }
 
-    if (sortSheetVisible) {
-        ModalBottomSheet(onDismissRequest = { sortSheetVisible = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.sort_comment),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                )
-                CommentSortType.entries.forEach { type ->
-                    FilledTonalButton(
-                        onClick = {
-                            onSortChange(type)
-                            sortSheetVisible = false
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                    ) {
-                        Text(sortText(type))
-                    }
+    WindowBottomSheet(
+        show = sortSheetVisible,
+        title = stringResource(R.string.sort_comment),
+        onDismissRequest = { sortSheetVisible = false },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CommentSortType.entries.forEach { type ->
+                MiuixButton(
+                    onClick = {
+                        onSortChange(type)
+                        sortSheetVisible = false
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                ) {
+                    MiuixText(sortText(type))
                 }
             }
         }
@@ -231,8 +225,9 @@ fun CommentScreen(
         )
     }
 
-    Scaffold(
+    MiuixScaffold(
         modifier = modifier.widthIn(max = maxScreenWidth),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             if (isAlreadyLogin) {
                 AnimatedVisibility(
@@ -240,16 +235,17 @@ fun CommentScreen(
                     enter = fadeIn() + slideInVertically { it / 2 },
                     exit = fadeOut() + slideOutVertically { it / 2 },
                 ) {
-                    ExtendedFloatingActionButton(
-                        text = { Text(stringResource(R.string.comment)) },
-                        icon = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_baseline_reply_24),
-                                contentDescription = null,
-                            )
-                        },
+                    MiuixButton(
                         onClick = { commentBarVisible = true },
-                    )
+                        colors = MiuixButtonDefaults.buttonColorsPrimary(),
+                    ) {
+                        MiuixIcon(
+                            painter = painterResource(R.drawable.ic_baseline_reply_24),
+                            contentDescription = null,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        MiuixText(stringResource(R.string.comment))
+                    }
                 }
             }
         },
@@ -312,8 +308,8 @@ fun CommentScreen(
                                             .padding(horizontal = 4.dp, vertical = 2.dp),
                                         horizontalArrangement = Arrangement.End,
                                     ) {
-                                        FilledTonalButton(onClick = { sortSheetVisible = true }) {
-                                            Text(sortText(sortType))
+                                        MiuixButton(onClick = { sortSheetVisible = true }) {
+                                            MiuixText(sortText(sortType))
                                         }
                                     }
                                 }
@@ -364,7 +360,6 @@ fun CommentScreen(
                 HanimePullToRefreshBox(
                     isRefreshing = state.isPullRefreshing,
                     onRefresh = onRefresh,
-                    state = refreshingState,
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     ListBody()

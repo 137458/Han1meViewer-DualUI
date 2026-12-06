@@ -13,10 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,8 +51,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
+import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChildCommentScreen(
     commentStateFlow: StateFlow<PageState<List<VideoComments.VideoComment>>>,
@@ -140,7 +138,7 @@ fun ChildCommentScreen(
         }
     }
 
-    Scaffold(
+    MiuixScaffold(
         modifier = Modifier.widthIn(max = maxScreenWidth),
         bottomBar = {
             AnimatedVisibility(
@@ -177,16 +175,16 @@ fun ChildCommentScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
+            MiuixText(
                 text = stringResource(R.string.child_comment),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MiuixTheme.textStyles.title3,
             )
 
             if (sortedComments.isNotEmpty()) {
-                Text(
+                MiuixText(
                     text = stringResource(R.string.video_count, sortedComments.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
 

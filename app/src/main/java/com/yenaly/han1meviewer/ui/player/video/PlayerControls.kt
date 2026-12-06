@@ -33,10 +33,6 @@ import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.FullscreenExit
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +57,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 玻璃拟态背景容器（顶栏/底栏共享视觉）。
@@ -104,7 +104,7 @@ internal fun CompactChip(
             .clip(RoundedCornerShape(10.dp))
             .background(
                 if (selected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                    MiuixTheme.colorScheme.primary.copy(alpha = 0.35f)
                 } else {
                     Color.White.copy(alpha = 0.08f)
                 }
@@ -118,7 +118,7 @@ internal fun CompactChip(
         Text(
             text = text,
             color = Color.White.copy(alpha = 0.88f),
-            style = MaterialTheme.typography.labelMedium,
+            style = MiuixTheme.textStyles.footnote1,
         )
     }
 }
@@ -177,7 +177,7 @@ internal fun BatteryTimeChip(modifier: Modifier = Modifier) {
         Text(
             text = timeText,
             color = Color.White.copy(alpha = 0.72f),
-            style = MaterialTheme.typography.labelSmall,
+            style = MiuixTheme.textStyles.footnote2,
         )
     }
 }
@@ -245,7 +245,7 @@ internal fun PlayerTopBar(
                     color = Color.White.copy(alpha = 0.95f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MiuixTheme.textStyles.title4,
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.width(10.dp))
@@ -342,7 +342,7 @@ internal fun PlayerBottomBar(
                 Text(
                     text = "$currentTime / $totalTime",
                     color = Color.White.copy(alpha = 0.88f),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MiuixTheme.textStyles.footnote1,
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(
@@ -353,7 +353,7 @@ internal fun PlayerBottomBar(
                         imageVector = Icons.Outlined.Repeat,
                         contentDescription = stringResource(R.string.loop_play),
                         tint = if (isLooping) {
-                            MaterialTheme.colorScheme.primary
+                            MiuixTheme.colorScheme.primary
                         } else {
                             Color.White
                         },
@@ -367,7 +367,7 @@ internal fun PlayerBottomBar(
                 Text(
                     text = qualityLabel,
                     color = Color.White.copy(alpha = 0.72f),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MiuixTheme.textStyles.footnote1,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .onGloballyPositioned { qualityCoords.value = it }

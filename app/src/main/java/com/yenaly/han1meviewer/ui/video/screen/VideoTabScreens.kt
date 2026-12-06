@@ -6,10 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +42,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 @Composable
 fun RenderVideoIntroductionContent(
@@ -201,7 +198,6 @@ fun RenderVideoRelatedContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RenderVideoCommentContent(
     videoCode: String,
@@ -217,14 +213,6 @@ fun RenderVideoCommentContent(
         viewModel.reportMessage.map { message -> CommentMessage(getMessageText(message)) }
     }
     var childCommentId by remember { mutableStateOf(commentUiState.childCommentId) }
-    val childSheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(
-            SheetValue.Hidden,
-            SheetValue.PartiallyExpanded,
-            SheetValue.Expanded,
-        ),
-    )
     val scope = rememberCoroutineScope()
     // 發評論/回覆成功的反饋與兜底刷新：
     // 正常路徑下新評論由 ViewModel 本地插入（網站響應自帶渲染 HTML），
@@ -283,18 +271,18 @@ fun RenderVideoCommentContent(
         // 评论数据请求与角标收集已上提到 VideoRouteContent：
         // 评论页不随播放页进场预组合，请求在 tabs 层进场即发出。
 
-        childCommentId?.let { currentCommentId ->
-            ModalBottomSheet(
-                onDismissRequest = {
-                    childCommentId = null
-                    viewModel.setChildCommentId(videoCode, null)
-                    viewModel.clearVideoReplyList()
-                },
-                sheetState = childSheetState,
-                dragHandle = null,
-            ) {
-                LaunchedEffect(currentCommentId) {
-                    viewModel.getCommentReply(currentCommentId)
+        val currentChildCommentId = childCommentId
+        WindowBottomSheet(
+            show = currentChildCommentId != null,
+            onDismissRequest = {
+                childCommentId = null
+                viewModel.setChildCommentId(videoCode, null)
+                viewModel.clearVideoReplyList()
+            },
+        ) {
+            if (currentChildCommentId != null) {
+                LaunchedEffect(currentChildCommentId) {
+                    viewModel.getCommentReply(currentChildCommentId)
                 }
                 BottomSheetHandler()
                 ChildCommentScreen(
@@ -304,15 +292,15 @@ fun RenderVideoCommentContent(
                     commentLikeStateFlow = viewModel.commentLikeFlow,
                     reportReasons = viewModel.reportReason,
                     isAlreadyLogin = isAlreadyLogin,
-                    onRefresh = { viewModel.getCommentReply(currentCommentId) },
+                    onRefresh = { viewModel.getCommentReply(currentChildCommentId) },
                     onReply = { _, text ->
-                        viewModel.postReply(currentCommentId, text)
+                        viewModel.postReply(currentChildCommentId, text)
                     },
                     onReport = { comment, reason ->
                         viewModel.reportComment(
                             reason.reasonKey ?: reason.value,
                             viewModel.currentUserId,
-                            "${Preferences.baseUrl}watch?v=${videoCode}",
+                            "${Preferences.baseUrl}watch?v=$videoCode",
                             comment.reportableType,
                             comment.reportableId,
                         )
@@ -334,11 +322,6 @@ fun RenderVideoCommentContent(
                         )
                     },
                     onCommentLikeSuccess = viewModel::handleCommentLike,
-                    onReplyStateChange = { isReplying ->
-                        if (isReplying) {
-                            scope.launch { childSheetState.expand() }
-                        }
-                    },
                 )
             }
         }

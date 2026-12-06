@@ -5,12 +5,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,9 +43,12 @@ import com.yenaly.han1meviewer.util.ext.application
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
 import com.yenaly.han1meviewer.ui.preview.screen.currentDateCode as currentMonthCode
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PreviewCommentRouteScreen(
     activity: MainActivity,
@@ -81,14 +78,6 @@ fun PreviewCommentRouteScreen(
         viewModel.clearCommentData()
         currentDateCode = targetDateCode
     }
-    val childSheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(
-            SheetValue.Hidden,
-            SheetValue.PartiallyExpanded,
-            SheetValue.Expanded,
-        ),
-    )
     val scope = rememberCoroutineScope()
     val prefetchedComments = commentState.collectAsStateWithLifecycle().value.dataOrNull?.items?.videoComment.orEmpty()
     val hasPrefetchedComments = prefetchedComments.isNotEmpty() &&
@@ -184,18 +173,18 @@ fun PreviewCommentRouteScreen(
         }
     }
 
-    childCommentId?.let { currentCommentId ->
-        ModalBottomSheet(
-            onDismissRequest = {
-                childCommentId = null
-                viewModel.setChildCommentId(currentDateCode, null)
-                viewModel.clearVideoReplyList()
-            },
-            sheetState = childSheetState,
-            dragHandle = null
-        ) {
-            LaunchedEffect(currentCommentId) {
-                viewModel.getCommentReply(currentCommentId)
+    val currentChildCommentId = childCommentId
+    WindowBottomSheet(
+        show = currentChildCommentId != null,
+        onDismissRequest = {
+            childCommentId = null
+            viewModel.setChildCommentId(currentDateCode, null)
+            viewModel.clearVideoReplyList()
+        },
+    ) {
+        if (currentChildCommentId != null) {
+            LaunchedEffect(currentChildCommentId) {
+                viewModel.getCommentReply(currentChildCommentId)
             }
             BottomSheetHandler()
             val mappedReportFlow = remember(viewModel.reportMessage) {
@@ -215,9 +204,9 @@ fun PreviewCommentRouteScreen(
                 commentLikeStateFlow = viewModel.commentLikeFlow,
                 reportReasons = viewModel.reportReason,
                 isAlreadyLogin = Preferences.isAlreadyLogin,
-                onRefresh = { viewModel.getCommentReply(currentCommentId) },
+                onRefresh = { viewModel.getCommentReply(currentChildCommentId) },
                 onReply = { _, text ->
-                    viewModel.postReply(currentCommentId, text)
+                    viewModel.postReply(currentChildCommentId, text)
                 },
                 onReport = { comment, reason ->
                     viewModel.reportComment(
@@ -242,11 +231,6 @@ fun PreviewCommentRouteScreen(
                     )
                 },
                 onCommentLikeSuccess = viewModel::handleCommentLike,
-                onReplyStateChange = { isReplying ->
-                    if (isReplying) {
-                        scope.launch { childSheetState.expand() }
-                    }
-                },
             )
         }
     }
@@ -265,17 +249,21 @@ fun PreviewCommentRouteScreen(
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         scrollBehavior = scrollBehavior,
         actions = {
-            FilledIconButton(onClick = { shiftCommentMonth(-1) }) {
-                Icon(
+            MiuixIconButton(
+                onClick = { shiftCommentMonth(-1) },
+                backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
+            ) {
+                MiuixIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     contentDescription = stringResource(R.string.previous_month),
                 )
             }
-            FilledIconButton(
+            MiuixIconButton(
                 onClick = { shiftCommentMonth(1) },
                 enabled = currentDateCode < currentMonth,
+                backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
             ) {
-                Icon(
+                MiuixIcon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = stringResource(R.string.next_month),
                 )
