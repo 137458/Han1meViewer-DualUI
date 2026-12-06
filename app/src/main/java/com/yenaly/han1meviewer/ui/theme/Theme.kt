@@ -3,16 +3,7 @@ package com.yenaly.han1meviewer.ui.theme
 import android.app.Activity
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.os.Build
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -86,22 +77,15 @@ fun HanimeTheme(
         else -> systemDarkMode
     }
     val preset = ThemeColorPreset.fromKey(appearance.themeColor)
-    val lightPresetColorScheme = resolvePresetColorScheme(preset, darkTheme = false)
-    val darkPresetColorScheme = resolvePresetColorScheme(preset, darkTheme = true)
-    val targetColorScheme = if (isDark) {
-        if (appearance.pureBlack) darkPresetColorScheme.toPureBlackColorScheme()
-        else darkPresetColorScheme
-    } else {
-        lightPresetColorScheme
-    }
-    val colorScheme = animateColorScheme(targetColorScheme)
+    val lightPalette = resolvePresetPalette(preset, darkTheme = false)
+    val darkPalette = resolvePresetPalette(preset, darkTheme = true)
 
-    // 双主题：M3 色板换算成 Miuix Colors，再交给 AppThemeSpec 统一装配。
-    // 深色下 pureBlack 同时作用于两套皮肤，避免 M3 纯黑而 Miuix 仍是灰黑。
-    val skinColorsLight = lightPresetColorScheme.toMiuixColors(dark = false)
+    // 双皮肤：预设色板换算成 Miuix Colors，再交给 AppThemeSpec 统一装配。
+    // 深色下 pureBlack 同时作用于两套皮肤，避免一套纯黑而另一套仍是灰黑。
+    val skinColorsLight = lightPalette.toMiuixColors(dark = false)
     val skinColorsDark =
-        (if (appearance.pureBlack) darkPresetColorScheme.toPureBlackColorScheme()
-        else darkPresetColorScheme).toMiuixColors(dark = true)
+        (if (appearance.pureBlack) darkPalette.toPureBlackPalette() else darkPalette)
+            .toMiuixColors(dark = true)
     val themeSpec = resolveAppThemeSpec(
         settings = AppThemeSettings(
             darkMode = appearance.darkMode,
@@ -128,7 +112,9 @@ fun HanimeTheme(
     }
     val compatEnabled = appearance.ignoreSystemDisplaySize && !LocalInspectionMode.current
 
-    SyncSystemBars(backgroundColor = colorScheme.background)
+    SyncSystemBars(
+        backgroundColor = if (isDark) skinColorsDark.background else skinColorsLight.background,
+    )
 
     // 运行时覆盖分两路：LocalContext/LocalConfiguration 让主内容立刻读到新配置；
     // applyRuntimeConfiguration 写回 Activity Resources，覆盖不走 LocalContext 的 Dialog/Popup/BottomSheet。
@@ -189,7 +175,6 @@ fun HanimeTheme(
                 Density(resolvedDensity, fontScale)
             }
             AppThemeHost(
-                colorScheme = colorScheme,
                 density = appDensity,
                 themeSpec = resolvedThemeSpec,
                 skin = skin,
@@ -202,31 +187,23 @@ fun HanimeTheme(
 }
 
 /**
- * 按预设解析出 M3 色板；SYSTEM 预设走动态取色，低版本回落 DEFAULT。
+ * 按预设解析出色板；SYSTEM 预设走动态取色（低版本由 Miuix 内部回落），其余取手写色板。
  */
 @Composable
-private fun resolvePresetColorScheme(preset: ThemeColorPreset, darkTheme: Boolean): ColorScheme =
+private fun resolvePresetPalette(preset: ThemeColorPreset, darkTheme: Boolean): ThemePalette =
     when (preset) {
-        ThemeColorPreset.SYSTEM -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                dynamicColorScheme(darkTheme)
-            } else {
-                ThemeColorPreset.DEFAULT.colorScheme(darkTheme)
-            }
-        }
-
+        ThemeColorPreset.SYSTEM -> dynamicColorScheme(darkTheme)
         else -> preset.colorScheme(darkTheme)
     }
 
 /**
- * 主题装配壳：Miuix（HyperOS）→ COUI（ColorOS 色板派生）→ Material 3（过渡期）。
+ * 主题装配壳：Miuix（HyperOS）→ COUI（ColorOS 色板派生）→ 皮肤 CompositionLocal。
  *
  * 用覆盖后的 [density] 提供 `LocalDensity`；对已覆盖的输入再算一次结果不变，嵌套调用安全。
- * 三层壳只提供各自的 CompositionLocal，不改变任何 Material 3 渲染路径。
+ * 三层壳只提供各自的 CompositionLocal，颜色全部来自 Miuix 色板，不再有第四层主题。
  */
 @Composable
 private fun AppThemeHost(
-    colorScheme: ColorScheme,
     density: Density,
     themeSpec: AppThemeSpec,
     skin: UiSkin,
@@ -244,114 +221,28 @@ private fun AppThemeHost(
                 CompositionLocalProvider(
                     LocalUiSkin provides skin,
                     LocalSkinTokens provides skinTokens,
-                ) {
-                    MaterialTheme(
-                        colorScheme = colorScheme,
-                        typography = Typography(),
-                        shapes = Shapes(),
-                        content = content,
-                    )
-                }
+                    content = content,
+                )
             }
         }
     }
 }
 
-private val ThemeColorAnimationSpec: AnimationSpec<Color> =
-    tween(durationMillis = 320, easing = FastOutSlowInEasing)
-
 /**
- * 把整套 Material ColorScheme 从当前值补间到目标值，避免主题色/夜间模式突变。
- * 初始组合时 [animateColorAsState] 直接以目标值为起点，不会启动动画。
+ * 纯黑（OLED）模式：保留主题色的同时，将背景与表面色替换为纯黑，
+ * 以在 OLED 屏幕上实现熄屏省电效果。
  */
-@Composable
-private fun animateColorScheme(target: ColorScheme): ColorScheme = target.copy(
-    primary = animateSchemeColor(target.primary, "primary"),
-    onPrimary = animateSchemeColor(target.onPrimary, "onPrimary"),
-    primaryContainer = animateSchemeColor(target.primaryContainer, "primaryContainer"),
-    onPrimaryContainer = animateSchemeColor(target.onPrimaryContainer, "onPrimaryContainer"),
-    inversePrimary = animateSchemeColor(target.inversePrimary, "inversePrimary"),
-    secondary = animateSchemeColor(target.secondary, "secondary"),
-    onSecondary = animateSchemeColor(target.onSecondary, "onSecondary"),
-    secondaryContainer = animateSchemeColor(target.secondaryContainer, "secondaryContainer"),
-    onSecondaryContainer = animateSchemeColor(
-        target.onSecondaryContainer,
-        "onSecondaryContainer"
-    ),
-    tertiary = animateSchemeColor(target.tertiary, "tertiary"),
-    onTertiary = animateSchemeColor(target.onTertiary, "onTertiary"),
-    tertiaryContainer = animateSchemeColor(target.tertiaryContainer, "tertiaryContainer"),
-    onTertiaryContainer = animateSchemeColor(
-        target.onTertiaryContainer,
-        "onTertiaryContainer"
-    ),
-    background = animateSchemeColor(target.background, "background"),
-    onBackground = animateSchemeColor(target.onBackground, "onBackground"),
-    surface = animateSchemeColor(target.surface, "surface"),
-    onSurface = animateSchemeColor(target.onSurface, "onSurface"),
-    surfaceVariant = animateSchemeColor(target.surfaceVariant, "surfaceVariant"),
-    onSurfaceVariant = animateSchemeColor(target.onSurfaceVariant, "onSurfaceVariant"),
-    surfaceTint = animateSchemeColor(target.surfaceTint, "surfaceTint"),
-    inverseSurface = animateSchemeColor(target.inverseSurface, "inverseSurface"),
-    inverseOnSurface = animateSchemeColor(target.inverseOnSurface, "inverseOnSurface"),
-    error = animateSchemeColor(target.error, "error"),
-    onError = animateSchemeColor(target.onError, "onError"),
-    errorContainer = animateSchemeColor(target.errorContainer, "errorContainer"),
-    onErrorContainer = animateSchemeColor(target.onErrorContainer, "onErrorContainer"),
-    outline = animateSchemeColor(target.outline, "outline"),
-    outlineVariant = animateSchemeColor(target.outlineVariant, "outlineVariant"),
-    scrim = animateSchemeColor(target.scrim, "scrim"),
-    surfaceBright = animateSchemeColor(target.surfaceBright, "surfaceBright"),
-    surfaceDim = animateSchemeColor(target.surfaceDim, "surfaceDim"),
-    surfaceContainer = animateSchemeColor(target.surfaceContainer, "surfaceContainer"),
-    surfaceContainerHigh = animateSchemeColor(
-        target.surfaceContainerHigh,
-        "surfaceContainerHigh"
-    ),
-    surfaceContainerHighest = animateSchemeColor(
-        target.surfaceContainerHighest,
-        "surfaceContainerHighest"
-    ),
-    surfaceContainerLow = animateSchemeColor(target.surfaceContainerLow, "surfaceContainerLow"),
-    surfaceContainerLowest = animateSchemeColor(
-        target.surfaceContainerLowest,
-        "surfaceContainerLowest"
-    ),
-    primaryFixed = animateSchemeColor(target.primaryFixed, "primaryFixed"),
-    primaryFixedDim = animateSchemeColor(target.primaryFixedDim, "primaryFixedDim"),
-    onPrimaryFixed = animateSchemeColor(target.onPrimaryFixed, "onPrimaryFixed"),
-    onPrimaryFixedVariant = animateSchemeColor(
-        target.onPrimaryFixedVariant,
-        "onPrimaryFixedVariant"
-    ),
-    secondaryFixed = animateSchemeColor(target.secondaryFixed, "secondaryFixed"),
-    secondaryFixedDim = animateSchemeColor(target.secondaryFixedDim, "secondaryFixedDim"),
-    onSecondaryFixed = animateSchemeColor(target.onSecondaryFixed, "onSecondaryFixed"),
-    onSecondaryFixedVariant = animateSchemeColor(
-        target.onSecondaryFixedVariant,
-        "onSecondaryFixedVariant"
-    ),
-    tertiaryFixed = animateSchemeColor(target.tertiaryFixed, "tertiaryFixed"),
-    tertiaryFixedDim = animateSchemeColor(target.tertiaryFixedDim, "tertiaryFixedDim"),
-    onTertiaryFixed = animateSchemeColor(target.onTertiaryFixed, "onTertiaryFixed"),
-    onTertiaryFixedVariant = animateSchemeColor(
-        target.onTertiaryFixedVariant,
-        "onTertiaryFixedVariant"
-    ),
+private fun ThemePalette.toPureBlackPalette(): ThemePalette = copy(
+    background = Color.Black,
+    surface = Color.Black,
+    surfaceContainer = Color(0xFF111111),
+    surfaceContainerHigh = Color(0xFF1B1B1B),
+    surfaceContainerHighest = Color(0xFF242424),
 )
-
-@Composable
-private fun animateSchemeColor(target: Color, label: String): Color =
-    animateColorAsState(
-        targetValue = target,
-        animationSpec = ThemeColorAnimationSpec,
-        label = label,
-    ).value
 
 /**
  * 主题切换不再重建 Activity，`enableEdgeToEdge` 初始化时算好的系统栏图标颜色
- * 不会自动更新。这里跟随动画中的背景亮度，在跨过中间灰时切换一次，避免
- * 颜色还在过渡时图标就突然反色。
+ * 不会自动更新。这里按当前背景亮度决定图标明暗，切换主题时随组合一起刷新。
  */
 @Composable
 private fun SyncSystemBars(backgroundColor: Color) {
@@ -366,19 +257,3 @@ private fun SyncSystemBars(backgroundColor: Color) {
         }
     }
 }
-
-/**
- * 纯黑（OLED）模式：保留主题色的同时，将背景与表面色替换为纯黑，
- * 以在 OLED 屏幕上实现熄屏省电效果。
- */
-private fun ColorScheme.toPureBlackColorScheme(): ColorScheme = copy(
-    background = Color.Black,
-    surface = Color.Black,
-    surfaceDim = Color.Black,
-    surfaceBright = Color(0xFF232323),
-    surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color(0xFF0A0A0A),
-    surfaceContainer = Color(0xFF111111),
-    surfaceContainerHigh = Color(0xFF1B1B1B),
-    surfaceContainerHighest = Color(0xFF242424),
-)

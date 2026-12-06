@@ -1,10 +1,10 @@
 package com.yenaly.han1meviewer.logic.model
 
 import androidx.annotation.Keep
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -39,7 +39,7 @@ data class Announcement(
     }
 
     @Composable
-    fun getFormatedContent(linkColor: Color = MaterialTheme.colorScheme.primary): AnnotatedString {
+    fun getFormatedContent(linkColor: Color = MiuixTheme.colorScheme.primary): AnnotatedString {
         val regex = "(https?://[\\w-]+(\\.[\\w-]+)+[\\w\\-./?%&=#]*)?".toRegex()
 
         return buildAnnotatedString {
