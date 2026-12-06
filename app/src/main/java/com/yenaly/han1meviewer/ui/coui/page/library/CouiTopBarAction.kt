@@ -35,6 +35,7 @@ import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiContentColor
 import com.itos.coui.topappbar.TopAppBarButton
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 
 /**
  * COUI 顶栏动作按钮（供 [com.yenaly.han1meviewer.ui.coui.component.CouiScaffold] 的 actions 槽使用）。
@@ -161,7 +162,7 @@ private fun CouiTopBarActionIcon(
         Image(
             painter = painter,
             contentDescription = contentDescription,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(CouiDimens.Space24),
             colorFilter = ColorFilter.tint(tint),
         )
         if (badgeCount > 0) {
@@ -170,7 +171,7 @@ private fun CouiTopBarActionIcon(
                     .align(Alignment.TopEnd)
                     .clip(CircleShape)
                     .background(scheme.accent)
-                    .padding(horizontal = 4.dp, vertical = 1.dp),
+                    .padding(horizontal = CouiDimens.Space4, vertical = 1.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(

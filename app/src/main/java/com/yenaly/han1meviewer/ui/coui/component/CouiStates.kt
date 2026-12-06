@@ -86,13 +86,13 @@ internal fun <T> couiPageBranchOf(state: PageState<T>): CouiPageBranch = when (s
 @Composable
 fun CouiLoadingState(modifier: Modifier = Modifier, message: String? = null) {
     Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
+        modifier = modifier.fillMaxSize().padding(CouiDimens.Space24),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         CouiLoadingIndicator()
         if (!message.isNullOrBlank()) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(CouiDimens.Space12))
             Text(
                 text = message,
                 kind = CouiTextKind.ItemSummary,
@@ -142,13 +142,13 @@ private fun CouiLoadingIndicator(modifier: Modifier = Modifier) {
 @Composable
 fun CouiEmptyState(modifier: Modifier = Modifier, hint: String, subHint: String = "") {
     Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
+        modifier = modifier.fillMaxSize().padding(CouiDimens.Space24),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(text = hint, kind = CouiTextKind.ItemTitle)
         if (subHint.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(CouiDimens.Space8))
             Text(
                 text = subHint,
                 kind = CouiTextKind.ItemSummary,
@@ -166,7 +166,7 @@ fun CouiErrorState(
     onRetry: (() -> Unit)? = null,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
+        modifier = modifier.fillMaxSize().padding(CouiDimens.Space24),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -177,7 +177,7 @@ fun CouiErrorState(
             overflow = TextOverflow.Ellipsis,
         )
         if (onRetry != null) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(CouiDimens.Space16))
             CouiRetryButton(onRetry)
         }
     }
@@ -191,8 +191,8 @@ private fun CouiRetryButton(onRetry: () -> Unit) {
     val scheme = CouiTheme.colorScheme
     Box(
         Modifier
-            .defaultMinSize(minWidth = 88.dp, minHeight = 40.dp)
-            .clip(CouiShape(20.dp, 3f))
+            .defaultMinSize(minWidth = 88.dp, minHeight = CouiDimens.MinTouchTarget)
+            .clip(CouiShape(CouiDimens.Space20, 3f))
             .background(scheme.accent)
             .couiButtonFeedback(dark, interaction)
             .clickable(
@@ -201,7 +201,7 @@ private fun CouiRetryButton(onRetry: () -> Unit) {
                 role = Role.Button,
                 onClick = onRetry,
             )
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = CouiDimens.Space20, vertical = CouiDimens.Space8),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = "重试", kind = CouiTextKind.ItemTitle, color = scheme.onAccent)
@@ -263,7 +263,7 @@ private fun CouiErrorBar(throwable: Throwable?, onRetry: (() -> Unit)?) {
     val dark = CouiTheme.isDark
     val scheme = CouiTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().background(scheme.card).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(scheme.card).padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space10),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -275,22 +275,30 @@ private fun CouiErrorBar(throwable: Throwable?, onRetry: (() -> Unit)?) {
             overflow = TextOverflow.Ellipsis,
         )
         if (onRetry != null) {
-            Spacer(Modifier.width(12.dp))
-            Text(
+            Spacer(Modifier.width(CouiDimens.Space12))
+            // 错误条只有一行高，文字按钮本身撑不到 48dp，用最小触达区包裹后仍保持文字居中。
+            Box(
                 modifier = Modifier
-                    .clip(CouiShape(12.dp, 3f))
+                    .defaultMinSize(
+                        minWidth = CouiDimens.MinTouchTarget,
+                        minHeight = CouiDimens.MinTouchTarget,
+                    )
+                    .clip(CouiShape(CouiDimens.Space12, 3f))
                     .couiButtonFeedback(dark, interaction)
                     .clickable(
                         interactionSource = interaction,
                         indication = null,
                         role = Role.Button,
                         onClick = onRetry,
-                    )
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                text = "重试",
-                kind = CouiTextKind.ItemSummary,
-                color = scheme.accent,
-            )
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "重试",
+                    kind = CouiTextKind.ItemSummary,
+                    color = scheme.accent,
+                )
+            }
         }
     }
 }

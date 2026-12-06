@@ -47,6 +47,7 @@ import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiAlertDialog
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiEmptyState
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingDivider
@@ -313,12 +314,12 @@ fun CouiHKeyframesContent(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(CouiDimens.Space16),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {
         items(items, key = { it.videoCode }) { entity ->
             CouiCard {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
                     Text(text = entity.title, kind = CouiTextKind.ItemTitle)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -352,7 +353,7 @@ fun CouiHKeyframesContent(
                                     )
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12)) {
                                 CouiCardTextAction(
                                     text = stringResource(R.string.edit),
                                     onClick = {
@@ -371,7 +372,7 @@ fun CouiHKeyframesContent(
                         }
                     }
                     CouiSettingDivider()
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12)) {
                         CouiCardTextAction(
                             text = stringResource(R.string.edit),
                             onClick = {
@@ -406,7 +407,7 @@ private fun CouiCardTextAction(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 6.dp),
+            .padding(horizontal = CouiDimens.Space4, vertical = CouiDimens.Space6),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = text, kind = CouiTextKind.ItemSummary, color = CouiTheme.colorScheme.accent)
@@ -488,7 +489,7 @@ private fun CouiDialogTextField(
     onValueChange: (String) -> Unit,
     keyboardType: KeyboardType = KeyboardType.Text,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space6)) {
         Text(
             text = label,
             kind = CouiTextKind.ItemSummary,
@@ -505,7 +506,7 @@ private fun CouiDialogTextField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 6.dp)
+                .padding(top = CouiDimens.Space6)
                 .height(1.dp)
                 .background(CouiTheme.colorScheme.outlineVariant),
         )

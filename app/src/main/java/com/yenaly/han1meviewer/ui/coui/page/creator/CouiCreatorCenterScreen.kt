@@ -59,6 +59,7 @@ import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.coui.component.CouiAlertDialog
 import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
@@ -212,7 +213,7 @@ fun CouiCreatorCenterContent(
             items = tabs,
             selectedIndex = couiCreatorTabIndex(uiState.selectedTab),
             onSelect = { index -> onEvent(CreatorCenterEvent.OnTabChange(couiCreatorTabOf(index))) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
         )
         when (uiState.selectedTab) {
             CreatorTab.Uploaded -> CouiCreatorTabPage(
@@ -277,7 +278,7 @@ private fun <I> CouiCreatorTabPage(
             onSelect = { index ->
                 onEvent(CreatorCenterEvent.OnSortChange(tab, couiCreatorSortOf(index)))
             },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space4),
         )
         CouiPageStateHost(
             state = state,
@@ -323,9 +324,9 @@ private fun <I> CouiCreatorGrid(
         columns = GridCells.Fixed(rememberVideoGridColumns()),
         state = gridState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(CouiDimens.Space16),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
     ) {
         items(paged.items.hanimeInfo, key = key) { item -> itemContent(item) }
         if (paged.items.hanimeInfo.isNotEmpty()) {
@@ -335,7 +336,7 @@ private fun <I> CouiCreatorGrid(
                         currentPage = paged.page.coerceAtLeast(1),
                         totalPages = paged.totalPages,
                         onPageSelected = onGoToPage,
-                        modifier = Modifier.padding(vertical = 4.dp),
+                        modifier = Modifier.padding(vertical = CouiDimens.Space4),
                     )
                 } else {
                     LoadMoreFooter(
@@ -372,7 +373,7 @@ private fun CouiTopBarIcon(
         Image(
             painter = painterResource(drawableRes),
             contentDescription = contentDescription,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(CouiDimens.Space24),
             colorFilter = ColorFilter.tint(LocalCouiContentColor.current),
         )
     }

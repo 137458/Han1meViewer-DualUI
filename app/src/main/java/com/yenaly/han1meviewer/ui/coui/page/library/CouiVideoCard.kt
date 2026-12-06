@@ -34,10 +34,11 @@ import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.VideoItemType
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.util.text.DisplayTextLocalizer
 
 /** 视频卡片圆角：与 COUI 页面卡片同一组几何（24dp 三阶圆角收缩到卡内缩略图用 14dp）。 */
-private val CouiVideoCardShape = CouiShape(20.dp, 3f)
+private val CouiVideoCardShape = CouiShape(CouiDimens.Space20, 3f)
 private val CouiVideoCoverShape = RoundedCornerShape(14.dp)
 
 /**
@@ -68,8 +69,8 @@ fun CouiVideoCard(
                 onLongClick = onLongClick,
                 onClick = onClick,
             )
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(CouiDimens.Space8),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space6),
     ) {
         Box(
             modifier = Modifier
@@ -95,7 +96,7 @@ fun CouiVideoCard(
                             listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f)),
                         ),
                     )
-                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                    .padding(horizontal = CouiDimens.Space6, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 video.views?.let {
@@ -118,7 +119,7 @@ fun CouiVideoCard(
             }
         }
         Text(
-            modifier = Modifier.padding(horizontal = 2.dp),
+            modifier = Modifier.padding(horizontal = CouiDimens.Space2),
             text = video.title,
             kind = CouiTextKind.ItemTitle,
             maxLines = 2,
@@ -127,7 +128,7 @@ fun CouiVideoCard(
         val artist = video.currentArtist
         if (!artist.isNullOrBlank()) {
             Text(
-                modifier = Modifier.padding(horizontal = 2.dp),
+                modifier = Modifier.padding(horizontal = CouiDimens.Space2),
                 text = artist,
                 kind = CouiTextKind.ItemSummary,
                 color = scheme.onSurfaceVariant,

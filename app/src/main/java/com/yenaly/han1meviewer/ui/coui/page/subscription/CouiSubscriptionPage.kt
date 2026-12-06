@@ -60,6 +60,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
@@ -161,9 +162,9 @@ fun CouiSubscriptionContent(
                     columns = GridCells.Fixed(videoColumns),
                     state = gridState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(CouiDimens.Space12),
+                    horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+                    verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                 ) {
                     if (artists.isNotEmpty()) {
                         item(span = { GridItemSpan(footerSpan) }) {
@@ -174,7 +175,7 @@ fun CouiSubscriptionContent(
                             )
                         }
                         item(span = { GridItemSpan(footerSpan) }) {
-                            Divider(modifier = Modifier.padding(vertical = 4.dp))
+                            Divider(modifier = Modifier.padding(vertical = CouiDimens.Space4))
                         }
                     }
                     items(info.items.subscriptionsVideos, key = { it.videoCode }) { video ->
@@ -196,7 +197,7 @@ fun CouiSubscriptionContent(
                                         onEvent(SubscriptionEvent.OnGoToPage(page))
                                         scope.launch { gridState.scrollToItem(0) }
                                     },
-                                    modifier = Modifier.padding(vertical = 4.dp),
+                                    modifier = Modifier.padding(vertical = CouiDimens.Space4),
                                 )
                             } else {
                                 LoadMoreFooter(
@@ -223,7 +224,7 @@ private fun CouiArtistRow(
     onClickArtist: (String) -> Unit,
     onLongClickArtist: (String) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -242,7 +243,7 @@ private fun CouiArtistRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         ) {
             artists.forEach { artist ->
                 CouiArtistCell(
@@ -273,7 +274,7 @@ private fun CouiArtistCell(
                 onLongClick = onLongClick,
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space4),
     ) {
         RetryableImage(
             model = artist.avatar,

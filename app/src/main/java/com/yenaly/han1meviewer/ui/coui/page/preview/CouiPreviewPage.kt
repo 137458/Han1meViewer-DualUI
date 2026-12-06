@@ -56,6 +56,7 @@ import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.comment.viewmodel.CommentViewModel
 import com.yenaly.han1meviewer.ui.comment.viewmodel.PreviewCommentPrefetcher
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiEmptyState
 import com.yenaly.han1meviewer.ui.coui.component.CouiErrorState
 import com.yenaly.han1meviewer.ui.coui.component.CouiLoadingState
@@ -338,8 +339,8 @@ fun CouiPreviewContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(bottom = CouiDimens.Space24),
+            verticalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
         ) {
             item {
                 CouiPreviewHeader(headerImageUrl = uiState.monthHeaderState.headerImageUrl)
@@ -371,9 +372,9 @@ fun CouiPreviewContent(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 24.dp),
+                                .padding(horizontal = CouiDimens.Space24),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                         ) {
                             Text(
                                 text = stringResource(R.string.preview_page_updating_getchu_hint),

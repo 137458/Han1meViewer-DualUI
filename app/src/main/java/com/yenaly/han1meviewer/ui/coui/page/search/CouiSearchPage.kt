@@ -78,6 +78,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiEmptyState
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageCardShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
@@ -430,7 +431,7 @@ private fun CouiTextAction(text: String, onClick: () -> Unit) {
                 indication = null,
                 onClick = onClick,
             )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
         contentAlignment = Alignment.Center,
     ) {
         CouiText(text = text, kind = CouiTextKind.ItemTitle, color = CouiTheme.colorScheme.accent)
@@ -448,9 +449,9 @@ private fun CouiSearchField(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {
         Box(
             modifier = Modifier
@@ -458,7 +459,7 @@ private fun CouiSearchField(
                 .height(40.dp)
                 .clip(CouiCapsuleShape)
                 .background(scheme.container)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = CouiDimens.Space16),
             contentAlignment = Alignment.CenterStart,
         ) {
             if (query.isEmpty()) {
@@ -497,16 +498,16 @@ private fun CouiCriteriaRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space4),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
     ) {
         // 条件数量可能很长，横向滚动容纳，不换行挤压结果区。
         Row(
             modifier = Modifier
                 .weight(1f)
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
         ) {
             criteria.forEach { criterion ->
                 CouiTag(
@@ -543,7 +544,7 @@ private fun CouiHistoryList(
             text = stringResource(R.string.recent_searches),
             kind = CouiTextKind.GroupTitle,
             color = CouiTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 6.dp),
+            modifier = Modifier.padding(start = CouiDimens.Space20, top = CouiDimens.Space12, bottom = CouiDimens.Space6),
         )
         LazyColumn(Modifier.fillMaxSize()) {
             items(histories) { history ->
@@ -551,7 +552,7 @@ private fun CouiHistoryList(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onHistoryClick(history) }
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                        .padding(horizontal = CouiDimens.Space20, vertical = CouiDimens.Space12),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CouiText(
@@ -611,9 +612,9 @@ private fun CouiSearchResults(
                 columns = GridCells.Fixed(columns),
                 state = gridState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(CouiDimens.Space12),
+                horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+                verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
             ) {
                 items(visible, key = { it.videoCode }) { video ->
                     CouiVideoTile(
@@ -631,7 +632,7 @@ private fun CouiSearchResults(
                                 currentPage = paged.page.coerceAtLeast(1),
                                 totalPages = paged.totalPages,
                                 onPageSelected = onGoToPage,
-                                modifier = Modifier.padding(vertical = 4.dp),
+                                modifier = Modifier.padding(vertical = CouiDimens.Space4),
                             )
                         } else {
                             LoadMoreFooter(state = state, onRetry = onLoadMore)
@@ -687,10 +688,10 @@ fun CouiVideoTile(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(6.dp)
+                        .padding(CouiDimens.Space6)
                         .clip(CouiCapsuleShape)
                         .background(scheme.surface.copy(alpha = 0.8f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .padding(horizontal = CouiDimens.Space6, vertical = CouiDimens.Space2),
                 ) {
                     CouiText(text = stringResource(R.string.played), kind = CouiTextKind.ItemSummary)
                 }
@@ -699,18 +700,18 @@ fun CouiVideoTile(
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(6.dp)
+                        .padding(CouiDimens.Space6)
                         .clip(CouiCapsuleShape)
                         .background(scheme.surface.copy(alpha = 0.8f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .padding(horizontal = CouiDimens.Space6, vertical = CouiDimens.Space2),
                 ) {
                     CouiText(text = duration, kind = CouiTextKind.ItemSummary)
                 }
             }
         }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.fillMaxWidth().padding(CouiDimens.Space10),
+            verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
         ) {
             CouiText(
                 text = video.title,
@@ -736,7 +737,7 @@ fun CouiVideoTile(
                         color = scheme.onSurfaceVariant,
                         maxLines = 1,
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(CouiDimens.Space8))
                 }
                 Spacer(Modifier.weight(1f))
                 video.uploadTime?.let { uploadTime ->

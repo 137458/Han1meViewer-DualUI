@@ -21,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.itos.coui.text.CouiTextKind
@@ -40,6 +39,7 @@ import com.yenaly.han1meviewer.ui.component.list.PaginationPager
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.coui.component.CouiAlertDialog
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
@@ -302,13 +302,13 @@ private fun CouiMyListVideoGrid(
         columns = GridCells.Fixed(rememberVideoGridColumns()),
         state = gridState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(CouiDimens.Space16),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
-                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = CouiDimens.Space4, bottom = CouiDimens.Space4),
                 text = stringResource(R.string.video_count, items.size),
                 kind = CouiTextKind.ItemSummary,
                 color = CouiTheme.colorScheme.onSurfaceVariant,
@@ -333,7 +333,7 @@ private fun CouiMyListVideoGrid(
                             onGoToPage(page)
                             scope.launch { gridState.scrollToItem(0) }
                         },
-                        modifier = Modifier.padding(vertical = 4.dp),
+                        modifier = Modifier.padding(vertical = CouiDimens.Space4),
                     )
                 } else {
                     CouiLoadMoreFooter(state = pagingState, onRetry = onLoadMore)

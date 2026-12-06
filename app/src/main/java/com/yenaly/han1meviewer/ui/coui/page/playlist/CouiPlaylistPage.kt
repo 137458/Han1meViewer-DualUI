@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -63,6 +62,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.component.video.getColumnCount
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageCardShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
@@ -236,9 +236,9 @@ fun CouiPlaylistContent(
                     columns = GridCells.Fixed(maxOf(2, getColumnCount(180))),
                     state = gridState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(CouiDimens.Space12),
+                    horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+                    verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                 ) {
                     items(paged.items.playlists, key = { it.listCode }) { playlist ->
                         CouiPlaylistTile(
@@ -260,7 +260,7 @@ fun CouiPlaylistContent(
                                         onEvent(PlaylistEvent.OnGoToPage(page))
                                         scope.launch { gridState.scrollToItem(0) }
                                     },
-                                    modifier = Modifier.padding(vertical = 4.dp),
+                                    modifier = Modifier.padding(vertical = CouiDimens.Space4),
                                 )
                             } else {
                                 LoadMoreFooter(
@@ -301,10 +301,10 @@ private fun CouiPlaylistTile(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(6.dp)
+                    .padding(CouiDimens.Space6)
                     .clip(CouiCapsuleShape)
                     .background(scheme.surface.copy(alpha = 0.8f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .padding(horizontal = CouiDimens.Space6, vertical = CouiDimens.Space2),
             ) {
                 CouiText(
                     text = stringResource(R.string.video_count, playlist.total),
@@ -312,7 +312,7 @@ private fun CouiPlaylistTile(
                 )
             }
         }
-        Column(Modifier.fillMaxWidth().padding(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(CouiDimens.Space10)) {
             CouiText(
                 text = playlist.title,
                 kind = CouiTextKind.ItemTitle,
@@ -332,7 +332,7 @@ private fun CouiTextAction(text: String, onClick: () -> Unit) {
             .clip(CouiCapsuleShape)
             .couiButtonFeedback(CouiTheme.isDark, interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
         contentAlignment = Alignment.Center,
     ) {
         CouiText(text = text, kind = CouiTextKind.ItemTitle, color = CouiTheme.colorScheme.accent)

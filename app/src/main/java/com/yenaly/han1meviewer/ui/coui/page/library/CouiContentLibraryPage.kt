@@ -36,6 +36,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.prefs.AppDataStore
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
@@ -110,10 +111,10 @@ fun CouiContentLibraryContent(
             isLoggedIn = isLoggedIn,
             onEntryClick = onEntryClick,
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = paddingValues.calculateTopPadding() + 12.dp,
-                bottom = paddingValues.calculateBottomPadding() + 24.dp,
+                start = CouiDimens.Space16,
+                end = CouiDimens.Space16,
+                top = paddingValues.calculateTopPadding() + CouiDimens.Space12,
+                bottom = paddingValues.calculateBottomPadding() + CouiDimens.Space24,
             ),
         )
     }
@@ -166,7 +167,7 @@ private fun CouiContentLibraryEntryCard(
     CouiCard(onClick = onClick) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         ) {
             Box(
                 modifier = Modifier
@@ -178,7 +179,7 @@ private fun CouiContentLibraryEntryCard(
                 Image(
                     painter = rememberVectorPainter(entry.icon),
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(CouiDimens.Space24),
                     colorFilter = ColorFilter.tint(if (locked) scheme.onSurfaceVariant else scheme.accent),
                 )
             }
@@ -201,7 +202,7 @@ private fun CouiContentLibraryEntryTexts(
     val scheme = CouiTheme.colorScheme
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
     ) {
         Text(
             text = stringResource(entry.titleRes),

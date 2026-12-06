@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import cn.mucute.compose.avatar.cropper.AvatarCropper
 import cn.mucute.compose.avatar.cropper.CropShape
@@ -36,6 +35,7 @@ import cn.mucute.compose.avatar.cropper.CropState
 import cn.mucute.compose.avatar.cropper.rememberCropState
 import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiLoadingState
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
@@ -152,7 +152,7 @@ fun CouiAvatarCropContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(CouiDimens.Space16),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
                     CouiTag(

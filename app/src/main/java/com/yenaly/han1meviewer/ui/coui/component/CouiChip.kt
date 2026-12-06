@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.itos.coui.backdrop.couiBackdrop
@@ -32,6 +34,9 @@ import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
+
+/** 胶囊最小宽度：保证单字标签也有足够的点击宽度。 */
+private val CouiChipMinWidth = 52.dp
 
 /**
  * 分类栏选中下标归一化：[ChipTabRow] 要求选中项必须属于当前列表，
@@ -100,8 +105,8 @@ private fun CouiChipRowFlat(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(vertical = CouiDimens.Space8),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
     ) {
         items.forEachIndexed { index, label ->
             CouiChipPill(
@@ -129,7 +134,7 @@ fun CouiTag(
     CouiChipPill(label = text, selected = selected, modifier = modifier, onClick = onClick)
 }
 
-/** 实心胶囊：分类项与标签共用同一几何（32dp 高、胶囊圆角、强调色选中）。 */
+/** 实心胶囊：分类项与标签共用同一几何（48dp 触达高度、胶囊圆角、强调色选中）。 */
 @Composable
 private fun CouiChipPill(
     label: String,
@@ -139,6 +144,8 @@ private fun CouiChipPill(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val scheme = CouiTheme.colorScheme
+    // selectable 已带选中语义，但不可点标签（纯展示）同样要能报读选中态，这里统一补一次。
+    val selectedState = selected
     val click = if (onClick != null) {
         Modifier
             .couiButtonFeedback(CouiTheme.isDark, interaction)
@@ -154,11 +161,13 @@ private fun CouiChipPill(
     }
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 52.dp, minHeight = 32.dp)
+            // 触达区不低于 48dp：可点胶囊与纯展示标签共用同一几何，避免出现两种高度。
+            .defaultMinSize(minWidth = CouiChipMinWidth, minHeight = CouiDimens.MinTouchTarget)
             .clip(CouiCapsuleShape)
             .background(if (selected) scheme.accent else scheme.container)
             .then(click)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .semantics { selected = selectedState }
+            .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space6),
         contentAlignment = Alignment.Center,
     ) {
         Text(

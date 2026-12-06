@@ -32,6 +32,7 @@ import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
@@ -73,8 +74,8 @@ fun CouiHomeSettingsContent(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = CouiDimens.Space16, end = CouiDimens.Space16, top = CouiDimens.Space8, bottom = CouiDimens.Space24),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space10),
     ) {
         items(SettingsCategory.entries, key = { it.key }) { category ->
             CouiCard(onClick = { onOpenCategory(category) }) {
@@ -89,11 +90,11 @@ fun CouiHomeSettingsContent(
                         Image(
                             painter = painterResource(category.iconRes),
                             contentDescription = null,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(CouiDimens.Space24),
                             colorFilter = ColorFilter.tint(CouiTheme.colorScheme.accent),
                         )
                     }
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(CouiDimens.Space12))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = stringResource(category.titleRes), kind = CouiTextKind.ItemTitle)
                         Text(
@@ -107,7 +108,7 @@ fun CouiHomeSettingsContent(
                         painter = rememberVectorPainter(MiuixIcons.Regular.Back),
                         contentDescription = null,
                         modifier = Modifier
-                            .size(20.dp)
+                            .size(CouiDimens.Space20)
                             .graphicsLayer { rotationZ = 180f },
                         colorFilter = ColorFilter.tint(CouiTheme.colorScheme.onSurfaceVariant),
                     )

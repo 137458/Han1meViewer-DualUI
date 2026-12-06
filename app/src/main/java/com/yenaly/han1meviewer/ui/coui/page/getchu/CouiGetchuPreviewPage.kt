@@ -44,6 +44,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.getchu.GetchuPreview
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageCardShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
@@ -92,7 +93,7 @@ fun CouiGetchuPreviewScreen(key: GetchuPreviewRoute) {
                 onSelect = { index ->
                     monthOptions.getOrNull(index)?.let { option -> dateCode = option.code }
                 },
-                modifier = Modifier.padding(horizontal = 12.dp),
+                modifier = Modifier.padding(horizontal = CouiDimens.Space12),
             )
             CouiPageStateHost(
                 state = state,
@@ -120,8 +121,8 @@ fun CouiGetchuPreviewContent(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {
         preview.groups.forEach { group ->
             item(key = "date-${group.releaseDate}") {
@@ -129,7 +130,7 @@ fun CouiGetchuPreviewContent(
                     text = group.releaseDate,
                     kind = CouiTextKind.GroupTitle,
                     color = CouiTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                    modifier = Modifier.padding(start = CouiDimens.Space4, top = CouiDimens.Space4),
                 )
             }
             items(group.items, key = { it.id }) { item ->
@@ -158,8 +159,8 @@ internal fun CouiGetchuItemCard(
             .clip(CouiPageCardShape)
             .background(scheme.card)
             .clickable(onClick = onClick)
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(CouiDimens.Space12),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {
         CouiGetchuCover(
             url = item.coverUrl,
@@ -172,7 +173,7 @@ internal fun CouiGetchuItemCard(
         )
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(CouiDimens.Space6),
         ) {
             CouiText(
                 text = item.title,
@@ -227,7 +228,7 @@ internal fun CouiGetchuSectionTitle(text: String) {
         text = text,
         kind = CouiTextKind.GroupTitle,
         color = CouiTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp),
+        modifier = Modifier.padding(start = CouiDimens.Space4),
     )
 }
 
@@ -239,14 +240,14 @@ internal fun CouiGetchuRelatedRow(
     onNavigateToDetail: (String) -> Unit,
     imageLoader: ImageLoader,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
         CouiText(
             text = title,
             kind = CouiTextKind.GroupTitle,
             color = CouiTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp),
+            modifier = Modifier.padding(start = CouiDimens.Space4),
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12)) {
             items(items, key = { it.id }) { item ->
                 Box(Modifier.width(280.dp)) {
                     CouiGetchuItemCard(

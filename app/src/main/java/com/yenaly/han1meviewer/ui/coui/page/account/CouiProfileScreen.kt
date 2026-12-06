@@ -39,6 +39,7 @@ import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingGroup
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow
@@ -145,13 +146,13 @@ fun CouiProfileContent(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = CouiDimens.Space16),
+            verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         ) {
             CouiCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp)
+                    .padding(top = CouiDimens.Space8)
                     .combinedClickable(onClick = onAccountClick, onLongClick = onAvatarLongClick),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -166,10 +167,10 @@ fun CouiProfileContent(
                         fallback = painterResource(R.drawable.bg_default_header),
                         error = painterResource(R.drawable.bg_default_header),
                     )
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.width(CouiDimens.Space16))
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space4),
                     ) {
                         Text(
                             text = stringResource(R.string.account_profile),
@@ -218,7 +219,7 @@ fun CouiProfileContent(
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(CouiDimens.Space8))
         }
     }
 }

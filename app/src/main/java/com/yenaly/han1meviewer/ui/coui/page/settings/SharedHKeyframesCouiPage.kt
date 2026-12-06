@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.itos.coui.text.CouiTextKind
@@ -25,6 +24,7 @@ import com.yenaly.han1meviewer.logic.entity.HKeyframeEntity
 import com.yenaly.han1meviewer.logic.entity.HKeyframeHeader
 import com.yenaly.han1meviewer.logic.entity.HKeyframeType
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiEmptyState
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingDivider
@@ -73,19 +73,19 @@ fun CouiSharedHKeyframesContent(
     }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(CouiDimens.Space16),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {
         items(items) { item ->
             when (item) {
                 is HKeyframeHeader -> Text(
-                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                    modifier = Modifier.padding(start = CouiDimens.Space4, top = CouiDimens.Space4),
                     text = item.title,
                     kind = CouiTextKind.ItemTitle,
                 )
 
                 is HKeyframeEntity -> CouiCard(onClick = { onOpenVideo(item.videoCode) }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
                         Text(text = item.title, kind = CouiTextKind.ItemTitle)
                         Text(
                             text = stringResource(R.string.h_keyframe_title_prefix) + item.videoCode,

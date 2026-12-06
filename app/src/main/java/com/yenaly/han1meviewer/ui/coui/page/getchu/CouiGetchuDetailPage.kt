@@ -48,6 +48,7 @@ import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.getchu.GetchuPreviewDetail
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageCardShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
@@ -138,8 +139,8 @@ fun CouiGetchuDetailContent(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(CouiDimens.Space16),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {
         item(key = "header") {
             Column(
@@ -181,7 +182,7 @@ fun CouiGetchuDetailContent(
                 }
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(CouiDimens.Space6),
                 ) {
                     detail.brand?.let { brand ->
                         CouiText(
@@ -209,7 +210,7 @@ fun CouiGetchuDetailContent(
         }
 
         item(key = "actions") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
                 detail.videoUrls.firstOrNull()?.let { firstUrl ->
                     CouiActionCapsule(
                         text = stringResource(R.string.play_trailer),
@@ -234,12 +235,12 @@ fun CouiGetchuDetailContent(
         }
 
         items(sections, key = { it.title }) { section ->
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space6)) {
                 CouiText(
                     text = getchuTextSectionTitle(section.title),
                     kind = CouiTextKind.GroupTitle,
                     color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp),
+                    modifier = Modifier.padding(start = CouiDimens.Space4),
                 )
                 Column(
                     modifier = Modifier
@@ -261,9 +262,9 @@ fun CouiGetchuDetailContent(
 
         if (detail.sampleImages.isNotEmpty()) {
             item(key = "samples") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
                     CouiGetchuSectionTitle(stringResource(R.string.getchu_preview_detail))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
                         itemsIndexed(detail.sampleImages, key = { index, url -> "$index-$url" }) { index, url ->
                             CouiGetchuCover(
                                 url = url,
@@ -317,7 +318,7 @@ private fun CouiActionCapsule(
             .background(if (filled) scheme.accent else scheme.container)
             .couiButtonFeedback(CouiTheme.isDark, interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = CouiDimens.Space20, vertical = CouiDimens.Space12),
         contentAlignment = Alignment.Center,
     ) {
         CouiText(

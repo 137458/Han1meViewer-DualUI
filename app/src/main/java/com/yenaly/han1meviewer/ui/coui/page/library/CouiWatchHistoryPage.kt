@@ -64,6 +64,7 @@ import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.coui.component.CouiAlertDialog
 import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiEmptyState
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
@@ -82,7 +83,7 @@ import java.util.Locale
 private const val CouiHistoryTabLocal = 0
 private const val CouiHistoryTabOnline = 1
 
-private val CouiHistoryCoverShape = CouiShape(12.dp, 3f)
+private val CouiHistoryCoverShape = CouiShape(CouiDimens.Space12, 3f)
 
 /**
  * WatchHistoryRoute 的 ColorOS 页面。
@@ -238,7 +239,7 @@ fun CouiWatchHistoryContent(
                 ),
                 selectedIndex = selectedTab,
                 onSelect = onTabSelected,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
             )
             if (onlineTab) {
                 CouiOnlineHistoryPane(
@@ -276,12 +277,12 @@ private fun CouiLocalHistoryPane(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = CouiDimens.Space16, end = CouiDimens.Space16, top = CouiDimens.Space4, bottom = CouiDimens.Space24),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space10),
     ) {
         item {
             Text(
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                modifier = Modifier.padding(start = CouiDimens.Space4, top = CouiDimens.Space4),
                 text = stringResource(R.string.watch_history_total_count, histories.size),
                 kind = CouiTextKind.ItemSummary,
                 color = CouiTheme.colorScheme.onSurfaceVariant,
@@ -298,10 +299,11 @@ private fun CouiLocalHistoryPane(
     }
 }
 
-/** 单条本地历史：封面 + 标题 + 观看/发布时刻 + 进度角标 + 删除入口。 */
+/** 单条本地历史：封面 + 标题 + 观看/发布时刻 + 进度角标 + 删除入口。
+ * 可见性为 internal 供无障碍抽样测试直接测量行卡点击区。 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CouiHistoryRow(
+internal fun CouiHistoryRow(
     history: WatchHistoryEntity,
     onClick: () -> Unit,
     onDelete: () -> Unit,
@@ -329,8 +331,8 @@ private fun CouiHistoryRow(
                 onClick = onClick,
                 onLongClick = onDelete,
             )
-            .padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(CouiDimens.Space10),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {
         Box(
             modifier = Modifier
@@ -351,7 +353,7 @@ private fun CouiHistoryRow(
                         .align(Alignment.BottomStart)
                         .clip(CouiHistoryCoverShape)
                         .background(Color.Black.copy(alpha = 0.62f))
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                        .padding(horizontal = CouiDimens.Space4, vertical = 1.dp),
                 ) {
                     Text(
                         text = stringResource(
@@ -367,7 +369,7 @@ private fun CouiHistoryRow(
         }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
         ) {
             Text(
                 text = history.title,
@@ -394,13 +396,13 @@ private fun CouiHistoryRow(
     }
 }
 
-/** 行尾删除按钮：40dp 触达区，图标跟随 COUI 次要内容色。 */
+/** 行尾删除按钮：按 48dp 最小触达区排布（图标仍为 18dp），图标跟随 COUI 次要内容色。 */
 @Composable
 private fun CouiHistoryDeleteAction(onDelete: () -> Unit) {
     val scheme = CouiTheme.colorScheme
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .size(CouiDimens.MinTouchTarget)
             .clip(CouiHistoryCardShape)
             .clickable(role = Role.Button, onClick = onDelete),
         contentAlignment = Alignment.Center,
@@ -434,13 +436,13 @@ private fun CouiOnlineHistoryPane(
             items = sortLabels,
             selectedIndex = couiOnlineSortIndex(sort),
             onSelect = { index -> onRefresh(couiOnlineSortAt(index)) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space4),
         )
         CouiPageStateHost(
             state = state,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 4.dp),
+                .padding(top = CouiDimens.Space4),
             emptyHint = stringResource(R.string.watch_history_empty_title),
             onRetry = { onRefresh(sort) },
         ) { paged ->
@@ -478,13 +480,13 @@ private fun CouiOnlineHistoryGrid(
         columns = GridCells.Fixed(rememberVideoGridColumns()),
         state = gridState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = CouiDimens.Space16, end = CouiDimens.Space16, top = CouiDimens.Space8, bottom = CouiDimens.Space24),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
-                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = CouiDimens.Space4, bottom = CouiDimens.Space4),
                 text = stringResource(R.string.watch_history_total_count, items.size),
                 kind = CouiTextKind.ItemSummary,
                 color = CouiTheme.colorScheme.onSurfaceVariant,
@@ -509,7 +511,7 @@ private fun CouiOnlineHistoryGrid(
                             onGoToPage(page)
                             scope.launch { gridState.scrollToItem(0) }
                         },
-                        modifier = Modifier.padding(vertical = 4.dp),
+                        modifier = Modifier.padding(vertical = CouiDimens.Space4),
                     )
                 } else {
                     CouiLoadMoreFooter(state = pagingState, onRetry = onLoadMore)

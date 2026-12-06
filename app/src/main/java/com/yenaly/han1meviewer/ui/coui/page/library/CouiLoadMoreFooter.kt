@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
@@ -21,6 +20,7 @@ import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.logic.state.isLoadingNextPage
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 
 /** 页脚文案与可点性；null 表示当前没有要展示的状态。 */
 private data class CouiLoadMoreLabel(val text: String, val clickable: Boolean, val color: Color)
@@ -47,7 +47,7 @@ fun CouiLoadMoreFooter(
         modifier = modifier
             .fillMaxWidth()
             .then(click)
-            .padding(vertical = 16.dp),
+            .padding(vertical = CouiDimens.Space16),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = label.text, kind = CouiTextKind.ItemSummary, color = label.color)

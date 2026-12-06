@@ -52,6 +52,7 @@ import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingGroup
@@ -198,10 +199,10 @@ fun CouiAccountContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = CouiDimens.Space16),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {
-        CouiCard(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        CouiCard(modifier = Modifier.fillMaxWidth().padding(top = CouiDimens.Space8)) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -228,20 +229,20 @@ fun CouiAccountContent(
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(CouiDimens.Space12))
                 Text(
                     text = account.username,
                     kind = CouiTextKind.ItemTitle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(CouiDimens.Space4))
                 Text(
                     text = "@" + account.userId,
                     kind = CouiTextKind.ItemSummary,
                     color = scheme.accent,
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(CouiDimens.Space6))
                 Text(
                     text = stringResource(
                         R.string.account_stats_summary,
@@ -252,7 +253,7 @@ fun CouiAccountContent(
                     color = scheme.onSurfaceVariant,
                 )
                 if (!account.joinedLabel.isNullOrBlank()) {
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(CouiDimens.Space2))
                     Text(
                         text = account.joinedLabel,
                         kind = CouiTextKind.ItemSummary,
@@ -272,8 +273,8 @@ fun CouiAccountContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
+                    verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
                 ) {
                     TextField(
                         value = name,
@@ -283,7 +284,7 @@ fun CouiAccountContent(
                         useLabelAsPlaceholder = true,
                         singleLine = true,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
                         CouiTag(
                             text = if (isUpdatingProfile) {
                                 stringResource(R.string.updating)
@@ -335,8 +336,8 @@ fun CouiAccountContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
+                    verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
                 ) {
                     val transformation: VisualTransformation = PasswordVisualTransformation()
                     TextField(
@@ -408,6 +409,6 @@ fun CouiAccountContent(
             )
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(CouiDimens.Space16))
     }
 }

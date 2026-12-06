@@ -96,6 +96,7 @@ import com.yenaly.han1meviewer.ui.component.layout.BottomSheetHandler
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
@@ -555,7 +556,7 @@ fun CouiPreviewCommentContent(
                     items = CommentSortType.entries.map { couiSortLabel(it) },
                     selectedIndex = CommentSortType.entries.indexOf(sortType),
                     onSelect = { index -> onSortChange(CommentSortType.entries[index]) },
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                    modifier = Modifier.padding(horizontal = CouiDimens.Space12),
                 )
             }
 
@@ -633,7 +634,7 @@ fun CouiPreviewCommentContent(
         // 写评论入口：沿用 HyperOS 的"浮动入口 → 底部输入栏"结构，外形换成 COUI 胶囊
         AnimatedVisibility(
             visible = isAlreadyLogin && replyingComment == null && !composeVisible,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(CouiDimens.Space16),
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
         ) {
@@ -656,8 +657,8 @@ private fun CouiCommentList(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
     ) {
         items(comments, key = { it.stableKey }) { comment ->
             CouiCommentCard(
@@ -691,7 +692,7 @@ private fun CouiCommentCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space10),
         ) {
             AsyncImage(
                 model = comment.avatar,
@@ -719,7 +720,7 @@ private fun CouiCommentCard(
                 tint = scheme.accent,
             )
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(CouiDimens.Space8))
         SelectionContainer {
             CouiText(
                 text = comment.content,
@@ -727,10 +728,10 @@ private fun CouiCommentCard(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(CouiDimens.Space6))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CouiCommentAction(
@@ -788,9 +789,9 @@ private fun CouiCommentAction(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = CouiDimens.Space10, vertical = CouiDimens.Space6),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space4),
     ) {
         Image(
             painter = painterResource(iconRes),
@@ -818,7 +819,7 @@ private fun CouiCommentTextAction(text: String, onClick: () -> Unit) {
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = CouiDimens.Space10, vertical = CouiDimens.Space6),
     ) {
         CouiText(text = text, kind = CouiTextKind.ItemValue, color = CouiTheme.colorScheme.accent)
     }
@@ -831,7 +832,7 @@ private fun CouiWriteCommentButton(onClick: () -> Unit) {
     val scheme = CouiTheme.colorScheme
     Row(
         modifier = Modifier
-            .clip(CouiShape(20.dp, 3f))
+            .clip(CouiShape(CouiDimens.Space20, 3f))
             .background(scheme.accent)
             .couiButtonFeedback(CouiTheme.isDark, interaction)
             .clickable(
@@ -840,9 +841,9 @@ private fun CouiWriteCommentButton(onClick: () -> Unit) {
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space10),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
     ) {
         Image(
             painter = painterResource(R.drawable.ic_baseline_reply_24),
@@ -887,7 +888,7 @@ private fun CouiTopBarActionButton(
         Image(
             painter = rememberVectorPainter(imageVector),
             contentDescription = contentDescription,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(CouiDimens.Space24),
             colorFilter = ColorFilter.tint(
                 if (enabled) {
                     LocalCouiContentColor.current

@@ -53,6 +53,7 @@ import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiAlertDialog
 import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
@@ -392,7 +393,7 @@ fun CouiDownloadScreen(key: DownloadRoute) {
             title = stringResource(R.string.read_download_dir_title),
             onDismissRequest = {},
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
                 MiuixText(text = stringResource(R.string.reading_download_dir))
                 progress.currentName?.let { name ->
                     MiuixText(text = name, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -426,7 +427,7 @@ fun CouiDownloadScreen(key: DownloadRoute) {
             cancelable = true,
             content = {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                 ) {
                     MiuixText(stringResource(R.string.import_success_count, result.successCount))
@@ -558,7 +559,7 @@ fun CouiDownloadContent(
             items = tabs,
             selectedIndex = uiState.currentPage,
             onSelect = { page -> onEvent(DownloadEvent.OnPageChange(page)) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
         )
         if (uiState.currentPage == 1) {
             if (searchVisible) {
@@ -567,7 +568,7 @@ fun CouiDownloadContent(
                     onValueChange = onQueryChange,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                        .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space4),
                     label = stringResource(R.string.search_downloaded_hint),
                     useLabelAsPlaceholder = true,
                     singleLine = true,
@@ -577,7 +578,7 @@ fun CouiDownloadContent(
                 items = sortLabels,
                 selectedIndex = DownloadSort.entries.indexOf(sort),
                 onSelect = { index -> onSortChange(DownloadSort.entries[index]) },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space4),
             )
         }
         CouiPageStateHost(
@@ -646,7 +647,7 @@ private fun CouiTopBarIcon(
         Image(
             painter = painterResource(drawableRes),
             contentDescription = contentDescription,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(CouiDimens.Space24),
             colorFilter = ColorFilter.tint(tint),
         )
     }

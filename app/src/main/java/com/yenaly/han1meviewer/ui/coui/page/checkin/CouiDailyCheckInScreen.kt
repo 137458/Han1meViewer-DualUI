@@ -66,6 +66,7 @@ import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiAlertDialog
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.component.CouiTextCaption
@@ -368,17 +369,17 @@ fun CouiDailyCheckInContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = CouiDimens.Space16),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {
-        CouiCard(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        CouiCard(modifier = Modifier.fillMaxWidth().padding(top = CouiDimens.Space8)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = uiState.today.format(DateTimeFormatter.ofPattern("MM月dd日 EEEE")),
                         kind = CouiTextKind.ItemTitle,
                     )
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(CouiDimens.Space2))
                     Text(
                         text = if (uiState.todayCount > 0) {
                             stringResource(R.string.today_checked) + " " +
@@ -402,7 +403,7 @@ fun CouiDailyCheckInContent(
                 )
             }
             if (uiState.todayCount > 0) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(CouiDimens.Space8))
                 CouiTag(
                     text = stringResource(R.string.clear_checkin),
                     selected = false,
@@ -447,7 +448,7 @@ fun CouiDailyCheckInContent(
                     onClick = { onEvent(DailyCheckInEvent.OnPreviousMonth) },
                 )
                 Text(
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    modifier = Modifier.padding(horizontal = CouiDimens.Space8),
                     text = uiState.currentMonth.format(DateTimeFormatter.ofPattern("yyyy-MM")),
                     kind = CouiTextKind.ItemValue,
                 )
@@ -504,7 +505,7 @@ fun CouiDailyCheckInContent(
             text = stringResource(R.string.checkin_tip),
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(CouiDimens.Space16))
     }
 }
 
@@ -518,7 +519,7 @@ private fun CouiCheckInStatItem(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
     ) {
         Text(text = value, kind = CouiTextKind.ItemTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
@@ -565,7 +566,7 @@ private fun CouiTopBarVector(
     Image(
         painter = rememberVectorPainter(image),
         contentDescription = contentDescription,
-        modifier = modifier.size(24.dp),
+        modifier = modifier.size(CouiDimens.Space24),
         colorFilter = ColorFilter.tint(LocalCouiContentColor.current),
     )
 }

@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.effect.couiNavigationFeedback
@@ -107,12 +106,12 @@ private fun CouiFloatingBarFlat(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 16.dp)
-            .shadow(12.dp, CouiCapsuleShape, clip = false)
+            .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space16)
+            .shadow(CouiDimens.Space12, CouiCapsuleShape, clip = false)
             .background(scheme.container, CouiCapsuleShape)
             .clip(CouiCapsuleShape)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space6),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEachIndexed { index, item ->
@@ -122,8 +121,9 @@ private fun CouiFloatingBarFlat(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
-                    .clip(CouiShape(16.dp, 3f))
+                    // 单项按 48dp 最小触达区排布；图标对 TalkBack 无意义，标签由合并语义报读。
+                    .height(CouiDimens.MinTouchTarget)
+                    .clip(CouiShape(CouiDimens.Space16, 3f))
                     .couiNavigationFeedback(dark, interaction)
                     .selectable(
                         selected = selected,
@@ -132,14 +132,14 @@ private fun CouiFloatingBarFlat(
                         role = Role.Tab,
                         onClick = { onSelect(item.key) },
                     )
-                    .padding(top = 4.dp),
+                    .padding(top = CouiDimens.Space4),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Top,
             ) {
                 Image(
                     painter = rememberVectorPainter(item.icon),
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(CouiDimens.Space24),
                     colorFilter = ColorFilter.tint(contentColor),
                 )
                 Text(

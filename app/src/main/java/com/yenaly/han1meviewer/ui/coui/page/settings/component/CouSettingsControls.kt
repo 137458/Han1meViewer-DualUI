@@ -23,6 +23,7 @@ import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiContentColor
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import kotlin.math.roundToInt
 
 /**
@@ -56,7 +57,7 @@ fun CouiTopBarTextAction(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = text, kind = CouiTextKind.ItemTitle, color = LocalCouiContentColor.current)
@@ -91,7 +92,7 @@ fun CouiSettingSliderRow(
     step: Int = 1,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space10),
     ) {
         Text(text = title, kind = CouiTextKind.ItemTitle)
         Text(
@@ -100,7 +101,7 @@ fun CouiSettingSliderRow(
             color = CouiTheme.colorScheme.onSurfaceVariant,
         )
         Slider(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = CouiDimens.Space4),
             value = value.coerceIn(valueRange.first, valueRange.last).toFloat(),
             valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
             onValueChange = { onValueChange(snapToStep(it, valueRange, step)) },
