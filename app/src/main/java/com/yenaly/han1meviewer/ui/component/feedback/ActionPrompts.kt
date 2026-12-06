@@ -7,18 +7,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -30,6 +25,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.time.Duration.Companion.milliseconds
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 带且只带一个操作的底部提示（如"检测到剪贴板中的影片链接 → 进入"）。
@@ -105,20 +106,23 @@ fun ActionPromptHost(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = current.message,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MiuixTheme.textStyles.body2,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 280.dp),
             )
             Spacer(modifier = Modifier.width(12.dp))
+            // 透明底 + 继承卡片内容色：保持「文字型操作」观感，按压反馈走 Miuix 默认
             TextButton(
+                text = current.actionLabel,
                 onClick = {
                     if (ActionPrompts.consume() != null) current.onAction()
                 },
-                colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
-            ) {
-                Text(text = current.actionLabel)
-            }
+                colors = ButtonDefaults.textButtonColors(
+                    color = Color.Transparent,
+                    textColor = LocalContentColor.current,
+                ),
+            )
         }
     }
 }

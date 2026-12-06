@@ -30,11 +30,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -67,6 +62,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 全局 Toast 单例，用于替换传统 Toast。
@@ -322,7 +322,7 @@ private fun ToastItem(toast: GlobalToasts.Toast) {
         Text(
             text = toast.message,
             color = LocalContentColor.current,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MiuixTheme.textStyles.body2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = 280.dp),
@@ -369,7 +369,7 @@ internal fun toastColors(level: GlobalToasts.ToastLevel): Pair<Color, Color> = w
     GlobalToasts.ToastLevel.INFO -> Color(0xFF1565C0) to Color.White
     GlobalToasts.ToastLevel.SUCCESS -> Color(0xFF2E7D32) to Color.White
     GlobalToasts.ToastLevel.WARNING -> Color(0xFFEF6C00) to Color.White
-    GlobalToasts.ToastLevel.ERROR -> MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.onError
+    GlobalToasts.ToastLevel.ERROR -> MiuixTheme.colorScheme.error to MiuixTheme.colorScheme.onError
 }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 640)

@@ -1,23 +1,31 @@
 package com.yenaly.han1meviewer.ui.component.list
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.milliseconds
+import top.yukonga.miuix.kmp.basic.ScrollBarColors
+import top.yukonga.miuix.kmp.basic.verticalScrollBar as miuixVerticalScrollBar
+import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 
+/**
+ * 给列表挂一条竖向滚动条，视觉与交互由 Miuix ScrollBar 提供：
+ * 静止细条、拖拽加粗、停手后自动淡出。
+ *
+ * 本函数只做参数适配，滚动位置、尺寸估算等全部交给 Miuix 的滚动条实现。
+ *
+ * @param state 列表状态，同时作为滚动条的滚动源
+ * @param width 滚动条静止时的宽度
+ * @param color 滑块颜色；[Color.Unspecified] 时取 Miuix 内容色并降到 40% 不透明度
+ * @param fadeDelayMillis 仅为兼容既有调用方而保留；Miuix 滚动条自带淡出时序
+ *   （停手约 1s 后 500ms 淡出），此值不再生效
+ * @param fadeOutDurationMillis 同上
+ */
+@OptIn(ExperimentalScrollBarApi::class)
+@Suppress("UNUSED_PARAMETER")
 fun Modifier.verticalScrollbar(
     state: LazyListState,
     width: Dp = 4.dp,
@@ -28,49 +36,15 @@ fun Modifier.verticalScrollbar(
     val resolvedColor = if (color == Color.Unspecified)
         LocalContentColor.current.copy(alpha = 0.4f)
     else color
-    val alpha = remember { Animatable(0f) }
 
-    LaunchedEffect(state.isScrollInProgress) {
-        if (state.isScrollInProgress) {
-            alpha.snapTo(1f)
-        } else {
-            delay(fadeDelayMillis.milliseconds)
-            alpha.animateTo(
-                targetValue = 0f,
-                animationSpec = tween(durationMillis = fadeOutDurationMillis)
-            )
-        }
-    }
-
-    drawWithContent {
-        drawContent()
-
-        val viewportHeight = size.height
-        val visibleItems = state.layoutInfo.visibleItemsInfo
-        if (visibleItems.isNotEmpty()) {
-            val avgItemHeight =
-                (visibleItems.last().offset + visibleItems.last().size - visibleItems.first().offset) / visibleItems.size
-            val totalEstimatedHeight = state.layoutInfo.totalItemsCount * avgItemHeight
-
-            if (totalEstimatedHeight > viewportHeight) {
-                val firstItem = visibleItems.first()
-                val scrolledPastPx = (firstItem.index * avgItemHeight) - firstItem.offset
-                val scrollbarHeight = (viewportHeight * viewportHeight / totalEstimatedHeight)
-                    .coerceAtLeast(32.dp.toPx())
-                val scrollFraction = scrolledPastPx / (totalEstimatedHeight - viewportHeight)
-                val scrollbarOffsetY =
-                    (scrollFraction * (viewportHeight - scrollbarHeight)).coerceIn(
-                        0f,
-                        viewportHeight - scrollbarHeight
-                    )
-
-                drawRoundRect(
-                    color = resolvedColor.copy(alpha = resolvedColor.alpha * alpha.value),
-                    topLeft = Offset(size.width - width.toPx(), scrollbarOffsetY),
-                    size = Size(width.toPx(), scrollbarHeight),
-                    cornerRadius = CornerRadius(width.toPx() / 2)
-                )
-            }
-        }
-    }
+    miuixVerticalScrollBar(
+        state = state,
+        colors = ScrollBarColors(
+            thumbColor = resolvedColor,
+            trackColor = Color.Unspecified,
+        ),
+        thumbWidth = width,
+        isFadeEnabled = true,
+        interactive = true,
+    )
 }

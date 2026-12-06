@@ -7,10 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +27,9 @@ import com.yenaly.han1meviewer.logic.state.isLoadingNextPage
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 分页列表的加载更多页脚，直接消费分页页状态：加载中转圈，没有下一页显示"已全部加载"，
@@ -38,12 +37,11 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * @param onRetry 加载下一页失败时的重试回调
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoadMoreFooter(
     state: PageState<PagedList<*>>,
     modifier: Modifier = Modifier,
-    textColor: Color = MaterialTheme.colorScheme.onSurface,
+    textColor: Color = MiuixTheme.colorScheme.onSurface,
     onRetry: (() -> Unit)? = null,
 ) {
     Box(
@@ -59,13 +57,15 @@ fun LoadMoreFooter(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LoadingIndicator(
+                    InfiniteProgressIndicator(
                         modifier = Modifier.size(20.dp),
+                        color = textColor,
+                        size = 20.dp,
                     )
                     Text(
                         text = stringResource(R.string.loading),
                         color = textColor,
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MiuixTheme.textStyles.body2,
                     )
                 }
             }
@@ -73,8 +73,8 @@ fun LoadMoreFooter(
             state is PageState.Error -> {
                 Text(
                     text = stringResource(R.string.load_failed_retry),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
+                    color = MiuixTheme.colorScheme.error,
+                    style = MiuixTheme.textStyles.body2,
                     modifier = if (onRetry != null) Modifier.clickable(onClick = onRetry) else Modifier,
                 )
             }
@@ -83,7 +83,7 @@ fun LoadMoreFooter(
                 Text(
                     text = stringResource(R.string.load_complete_with_pages, paged.page),
                     color = textColor.copy(alpha = 0.6f),
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MiuixTheme.textStyles.body2,
                 )
             }
         }

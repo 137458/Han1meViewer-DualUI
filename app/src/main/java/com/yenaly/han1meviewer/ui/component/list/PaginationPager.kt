@@ -15,12 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +33,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 可复用的分页导航组件。
@@ -142,8 +141,8 @@ private fun JumpEllipsisItem(
     if (isEditing) {
         Surface(
             shape = CircleShape,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MiuixTheme.colorScheme.primary),
+            color = MiuixTheme.colorScheme.surface,
             modifier = Modifier
                 .width(56.dp)
                 .height(40.dp)
@@ -168,12 +167,12 @@ private fun JumpEllipsisItem(
                                 jumpText = ""
                             }
                         },
-                    textStyle = LocalTextStyle.current.copy(
+                    textStyle = MiuixTheme.textStyles.main.copy(
                         textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MiuixTheme.colorScheme.onSurface
                     ),
                     singleLine = true,
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Go
@@ -201,14 +200,14 @@ private fun JumpEllipsisItem(
         Surface(
             onClick = { isEditing = true },
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
+            color = MiuixTheme.colorScheme.surface,
             modifier = Modifier.size(40.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
                     text = "...",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelLarge
+                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                    style = MiuixTheme.textStyles.body2
                 )
             }
         }
@@ -231,8 +230,8 @@ private fun PageItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-    val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    val containerColor = if (isSelected) MiuixTheme.colorScheme.primaryContainer else MiuixTheme.colorScheme.surface
+    val contentColor = if (isSelected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.onSurface
 
     Surface(
         onClick = onClick,
@@ -244,7 +243,7 @@ private fun PageItem(
             Text(
                 text = page.toString(),
                 color = contentColor,
-                style = MaterialTheme.typography.labelLarge
+                style = MiuixTheme.textStyles.body2
             )
         }
     }
