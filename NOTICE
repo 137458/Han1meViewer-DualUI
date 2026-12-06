@@ -15,14 +15,46 @@ limitations under the License.
 
 ------------------------------------------------------------------------
 
-## compose-miuix-ui (Apache-2.0)
+This product includes third-party software used as binary dependencies.
+Versions below follow gradle/libs.versions.toml and app/build.gradle.kts.
 
-Portions of the `designsystem/` package (to be populated starting in P1)
-are adapted from compose-miuix-ui/miuix (v0.9.4), licensed under the
-Apache License, Version 2.0:
+## Miuix (Apache-2.0)
 
+HyperOS style Compose UI component library, used by the HyperOS skin for
+shell, navigation, icons, preference rows, blur and material surfaces.
+
+  Project:     Miuix (compose-miuix-ui)
+  Homepage:    https://github.com/compose-miuix-ui/miuix
+  Coordinates: top.yukonga.miuix.kmp:miuix-ui-android
+               top.yukonga.miuix.kmp:miuix-nav-android
+               top.yukonga.miuix.kmp:miuix-icons-android
+               top.yukonga.miuix.kmp:miuix-preference-android
+               top.yukonga.miuix.kmp:miuix-blur-android
+               top.yukonga.miuix.kmp:miuix-material-android
+  Version:     0.9.5-rc02
   Copyright 2025, compose-miuix-ui contributors
   SPDX-License-Identifier: Apache-2.0
 
-Adapted files list (maintained per phase):
-- (P0 placeholder — no adapted files added yet; to be populated in P1+)
+Usage: binary dependency only. No source file from Miuix is copied into this
+repository, and no part of it is modified.
+
+## COUI-Kit (MPL-2.0)
+
+ColorOS style Compose UI component library, used by the ColorOS skin for page
+scaffolding and controls.
+
+  Project:     COUI-Kit
+  Homepage:    https://github.com/ItosEO/COUI-Kit
+  Coordinate:  io.github.itoseo:coui
+  Version:     0.0.1-alpha20
+  SPDX-License-Identifier: MPL-2.0
+
+Usage: binary dependency only. This repository contains no source file from
+COUI-Kit and does not modify any part of it. Source code for the unmodified
+library is available from its upstream project, as required by the Mozilla
+Public License 2.0.
+
+------------------------------------------------------------------------
+
+Dependency attribution, license boundaries and the automated compliance
+guards are documented in docs/licensing.md.

@@ -18,14 +18,14 @@
 [![Issues](https://img.shields.io/github/issues/misaka10032w/Han1meViewer?style=flat-square&color=green)](https://github.com/misaka10032w/Han1meViewer/issues)
 [![Last Commit](https://img.shields.io/github/last-commit/misaka10032w/Han1meViewer?style=flat-square)](https://github.com/misaka10032w/Han1meViewer/commits/main)
 
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.3.x-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Android](https://img.shields.io/badge/Android-8.1%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.x-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Android](https://img.shields.io/badge/Android-12%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
 [![API](https://img.shields.io/badge/Target%20SDK-37-3DDC84?style=flat-square&logo=android&logoColor=white)](app/build.gradle.kts)
 [![Telegram](https://img.shields.io/badge/Telegram-加入讨论-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/Han1meViewer)
 
 使用 Kotlin 开发的 Android 客户端，用于浏览、搜索、播放和管理 hanime 相关公开视频页面内容。
 
-`Jetpack Compose` · `Navigation Compose` · `ViewModel + StateFlow` · `Retrofit` · `Jsoup` · `Room` · `WorkManager` · `Media3 / MPV`
+`Jetpack Compose` · `Miuix / COUI-Kit` · `Navigation 3` · `ViewModel + StateFlow` · `Retrofit` · `Jsoup` · `Room` · `WorkManager` · `Media3 / MPV`
 
 > ⚠️ 本应用没有任何官方网站。**GitHub Release 与 CI 构建产物是唯一下载及更新渠道。**
 
@@ -74,7 +74,7 @@
 
 > ℹ️ 建议通过官方渠道支持原站内容，并点击广告以支持网站运营者。
 >
-> 🔄 最后更新日期：`2026-11-17`
+> 🔄 最后更新日期：`2026-12-06`
 
 ## ✨ 功能概览
 
@@ -127,8 +127,11 @@
 | 分层 | 职责 |
 |:---|:---|
 | `ui.activity` | 入口 Activity、登录、Cloudflare 处理和手动 Cookie 输入页面 |
-| `ui.navigation` | Navigation Compose 路由定义、主导航、设置导航和安全跳转封装 |
-| `ui.screen` | Compose 页面实现，按首页、搜索、视频、设置、账号、下载等业务域划分 |
+| `ui.navigation` | Navigation 3 路由定义、主导航、设置导航、皮肤路由接缝和安全跳转封装 |
+| `ui.<业务域>.screen` | HyperOS 皮肤页面实现，按首页、搜索、视频、设置、账号、下载等业务域划分 |
+| `ui.coui` | ColorOS 皮肤页面、基座组件与页面注册表 |
+| `ui.skin` | 皮肤枚举、主题规格与 ColorOS 主题桥接 |
+| `ui.theme` | 色板预设、尺寸与主题装配 |
 | `ui.component` | 可复用 Compose 组件，如视频卡片、弹窗、空 / 错 / 加载状态、AppBar、评论卡片等 |
 | `ui.viewmodel` | 页面状态和业务动作入口，主要通过 `StateFlow` / `SharedFlow` 对 UI 暴露状态 |
 | `logic.network` | Retrofit Service、OkHttp 拦截器、DNS、CookieJar、更新服务和网络入口 |
@@ -160,8 +163,8 @@ DownloadScreen -> DownloadViewModel -> HanimeDownloadManager -> WorkManager Work
 
 | 类别 | 技术 |
 |:---:|:---|
-| 语言与工具链 | Kotlin 2.3.x · Java 21 toolchain · Android Gradle Plugin 9.2.x |
-| UI | Jetpack Compose · Miuix（HyperOS）· COUI-Kit（ColorOS）· Navigation Compose + Kotlin Serialization typed routes |
+| 语言与工具链 | Kotlin 2.4.x · Java 21 toolchain · Android Gradle Plugin 9.3.x |
+| UI | Jetpack Compose · Miuix（HyperOS）· COUI-Kit（ColorOS）· Navigation 3 + Kotlin Serialization typed routes |
 | 架构 | ViewModel · StateFlow · SharedFlow |
 | 网络 | Retrofit 3 + kotlinx.serialization converter · Jsoup HTML 解析 |
 | 数据 | Room + KSP |
@@ -170,7 +173,7 @@ DownloadScreen -> DownloadViewModel -> HanimeDownloadManager -> WorkManager Work
 | 后台任务 | WorkManager |
 | 平台服务 | Firebase Analytics · Crashlytics · Performance · Remote Config · Realtime Database |
 | AndroidX | Window · Biometric · SplashScreen · Preference |
-| 其他 | AboutLibraries 开源许可展示 |
+| 其他 | AboutLibraries（compose-core 变体）开源许可展示 |
 
 ## 🧰 构建环境
 
@@ -182,8 +185,8 @@ DownloadScreen -> DownloadViewModel -> HanimeDownloadManager -> WorkManager Work
 
 | 配置项 | 值 |
 |:---:|:---:|
-| 编译 SDK | `37` |
-| 最低支持 | Android 8.1（API `27`） |
+| 编译 SDK | `37.2` |
+| 最低支持 | Android 12（API `31`） |
 | 目标 SDK | `37` |
 
 📌 关键版本以仓库文件为准：`gradle.properties`、`gradle/libs.versions.toml`、`app/build.gradle.kts`、`buildSrc/src/main/java/Config.kt`。
@@ -207,12 +210,14 @@ DownloadScreen -> DownloadViewModel -> HanimeDownloadManager -> WorkManager Work
 # Linux / macOS
 ./gradlew :app:compileDebugKotlin
 ./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
 ```
 
 ```powershell
 # Windows PowerShell
 .\gradlew.bat :app:compileDebugKotlin
 .\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:testDebugUnitTest
 ```
 
 </details>
@@ -223,6 +228,9 @@ Release 构建需要本地或 CI 提供签名相关环境变量：
 
 - `KEYSTORE_PASSWORD`
 - `KEY_ALIAS`
+- `KEY_PASSWORD`（未设置时复用 `KEYSTORE_PASSWORD`）
+
+签名文件的默认位置为 `~/.android/keystore.jks`。该文件或上述变量缺失时，`assembleRelease` 仍可完成，产出未签名 Release 包。
 
 #### 🔑 GitHub API Token
 
@@ -250,7 +258,10 @@ Han1meViewer/
 │   └── src/main/res              资源文件、主题、布局、图标、小组件
 ├── buildSrc/                     Gradle 构建辅助代码
 ├── docs/                         文档、README 截图与工具（images/、mpv-trim/、HanimeAnnouncementManagerWebUI/）
+│   └── licensing.md              第三方依赖归属与许可证合规台账
 ├── gradle/libs.versions.toml     依赖版本目录
+├── CHANGELOG.md                  版本变更记录
+├── NOTICE                        第三方组件归属声明
 ├── README.md                     项目说明
 └── README_TECH.md                历史技术说明与部分实现笔记
 ```
@@ -258,6 +269,8 @@ Han1meViewer/
 ## 🤝 贡献说明
 
 - 提交代码前请先确认可以通过 `:app:compileDebugKotlin`；
+- 提交前运行 `:app:testDebugUnitTest`，其中包含架构与许可证红线守护用例（Material 3 禁用、COUI-Kit 与 kaffu 包名约束、皮肤层 SPDX 头）；
+- PR 检查执行 `:app:buildDebug -x lint` 与 `:app:testDebugUnitTest` 两道门禁；
 - 修改网络列表、分页或 Compose `Lazy*` 列表时，请检查重复 key 风险；
 - 修改播放、下载、账号、Cookie、Cloudflare、更新逻辑时，请尽量说明验证方式；
 - 提交共享关键 H 帧可参考 [`.github/PULL_REQUEST_TEMPLATE/submit_h_keyframe.md`](.github/PULL_REQUEST_TEMPLATE/submit_h_keyframe.md)。
