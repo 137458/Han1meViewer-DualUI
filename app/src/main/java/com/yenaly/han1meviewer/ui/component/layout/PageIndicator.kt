@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -20,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 指示器中当前项的宽度。 */
 private val IndicatorSelectedWidth = 18.dp
@@ -50,8 +50,8 @@ fun PageIndicator(
     pageCount: Int,
     currentPage: Int,
     modifier: Modifier = Modifier,
-    selectedColor: Color = MaterialTheme.colorScheme.primary,
-    unselectedColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    selectedColor: Color = MiuixTheme.colorScheme.primary,
+    unselectedColor: Color = MiuixTheme.colorScheme.dividerLine,
 ) {
     if (pageCount <= 1) return
 

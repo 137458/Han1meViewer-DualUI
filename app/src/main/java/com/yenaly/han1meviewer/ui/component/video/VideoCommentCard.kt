@@ -4,19 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -24,13 +21,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.VideoComments
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.util.text.DisplayTextLocalizer
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -40,14 +42,49 @@ private val VideoCommentCardCornerRadius = 16.dp
 /** 评论卡片内边距，与原 Column 的 12dp 内边距一致。 */
 private val VideoCommentCardInsideMargin = PaddingValues(12.dp)
 
+/** 评论操作按钮内边距：Material 3 TextButton 的 contentPadding（水平 12dp / 垂直 8dp）。 */
+private val CommentActionInsideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+
+/**
+ * 评论操作按钮。
+ *
+ * 用 Miuix [Button] 复刻 Material 3 TextButton 的几何与取色：Miuix 的
+ * [ButtonDefaults.MinWidth] / [ButtonDefaults.MinHeight]（58dp / 40dp）与 M3 一致，
+ * 所以只把内边距换成 M3 TextButton 的 12dp / 8dp，容器透明、内容色取主题主色，
+ * 等价于原来的 textButtonColors(contentColor = primary)。
+ *
+ * Miuix [Button] 只向下提供 LocalContentColor、不提供 LocalTextStyle，
+ * 因此按钮内文字必须显式传 M3 labelLarge（14/20/0.1sp/Medium）的度量。
+ */
+@Composable
+private fun CommentActionButton(
+    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        // M3 TextButton 是胶囊形状；透明容器下圆角只影响按压涟漪的裁剪范围
+        cornerRadius = 20.dp,
+        colors = ButtonDefaults.buttonColors(
+            color = Color.Transparent,
+            disabledColor = Color.Transparent,
+            contentColor = MiuixTheme.colorScheme.primary,
+            disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface,
+        ),
+        insideMargin = CommentActionInsideMargin,
+        content = content,
+    )
+}
+
 /**
  * 视频评论卡片组件。
  *
  * 展示单条评论，支持回复、点赞、点踩、举报等操作，
  * 可选的更多回复入口。
  *
- * 载体为 Miuix [Card]（含报告图标按钮 [IconButton]）；正文排版沿用 Material 3
- * Typography 以免破坏行数与卡片高度，文字取色统一走 [MiuixTheme] 色板。
+ * 载体为 Miuix [Card]（含报告图标按钮 [IconButton]）；文字用显式度量复刻原 Material 3
+ * Typography（titleSmall / bodySmall / bodyMedium / labelLarge），以免破坏行数与卡片高度，
+ * 取色统一走 [MiuixTheme] 色板。
  * 卡片整体原来就带一对空点击回调，用于吃掉事件、避免列表项被误触，这里用
  * 无副作用的 onClick/onLongPress 保留同一语义。
  *
@@ -100,7 +137,9 @@ fun VideoCommentCard(
                 ) {
                     Text(
                         text = comment.username,
-                        style = MaterialTheme.typography.titleSmall,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        letterSpacing = 0.1.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -108,7 +147,9 @@ fun VideoCommentCard(
                     )
                     Text(
                         text = DisplayTextLocalizer.localizeRelativeTime(comment.date),
-                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        letterSpacing = 0.4.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
@@ -124,7 +165,9 @@ fun VideoCommentCard(
             SelectionContainer {
                 Text(
                     text = comment.content,
-                    style = MaterialTheme.typography.bodyMedium,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    letterSpacing = 0.25.sp,
                     color = MiuixTheme.colorScheme.onSurfaceContainer,
                 )
             }
@@ -132,12 +175,7 @@ fun VideoCommentCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(
-                    onClick = onThumbUp,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MiuixTheme.colorScheme.primary,
-                    ),
-                ) {
+                CommentActionButton(onClick = onThumbUp) {
                     Icon(
                         painter = painterResource(
                             if (comment.post.likeCommentStatus) {
@@ -148,15 +186,16 @@ fun VideoCommentCard(
                         ),
                         contentDescription = null,
                     )
-                    Text(comment.realLikesCount?.toString().orEmpty())
+                    Text(
+                        text = comment.realLikesCount?.toString().orEmpty(),
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        letterSpacing = 0.1.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
                 }
 
-                TextButton(
-                    onClick = onThumbDown,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MiuixTheme.colorScheme.primary,
-                    ),
-                ) {
+                CommentActionButton(onClick = onThumbDown) {
                     Icon(
                         painter = painterResource(
                             if (comment.post.unlikeCommentStatus) {
@@ -169,28 +208,30 @@ fun VideoCommentCard(
                     )
                 }
 
-                TextButton(
-                    onClick = onReply,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MiuixTheme.colorScheme.primary,
-                    ),
-                ) {
+                CommentActionButton(onClick = onReply) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_reply_24),
                         contentDescription = null,
                     )
-                    Text(stringResource(R.string.reply))
+                    Text(
+                        text = stringResource(R.string.reply),
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        letterSpacing = 0.1.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
                 }
             }
 
             if (comment.hasMoreReplies && onViewMoreReplies != null) {
-                TextButton(
-                    onClick = onViewMoreReplies,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = MiuixTheme.colorScheme.primary,
-                    ),
-                ) {
-                    Text(stringResource(R.string.view_more_replies, comment.replyCount ?: 0))
+                CommentActionButton(onClick = onViewMoreReplies) {
+                    Text(
+                        text = stringResource(R.string.view_more_replies, comment.replyCount ?: 0),
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        letterSpacing = 0.1.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
                 }
             }
         }

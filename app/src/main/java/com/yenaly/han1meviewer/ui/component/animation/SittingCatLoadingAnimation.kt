@@ -8,7 +8,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -21,13 +20,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Preview
 @Composable
 fun SittingCatLoadingAnimation(
     modifier: Modifier = Modifier,
-    catColor: Color = MaterialTheme.colorScheme.primary,
-    shadowColor: Color = MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.4f)
+    catColor: Color = MiuixTheme.colorScheme.primary,
+    shadowColor: Color = MiuixTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.4f)
 ) {
     val transition = rememberInfiniteTransition(label = "cat")
 

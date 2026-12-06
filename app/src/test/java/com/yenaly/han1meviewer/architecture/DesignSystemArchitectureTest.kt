@@ -160,4 +160,44 @@ class DesignSystemArchitectureTest {
             violations.isEmpty(),
         )
     }
+    /**
+     * R8：ui/component 内 Material 3 符号收敛（P2H-1）。
+     *
+     * 允许清单里的每一对「文件 + 符号」都必须写明保留理由：双皮肤架构下 ColorOS 分支
+     * 仍以 M3 实现（P3/P4 换 COUI），以及跨卡公开契约类型。清单不得增长，只允许被消掉；
+     * 已消掉的条目必须同步删除，否则本用例失败。
+     */
+    @Test
+    fun `material3 in ui component must shrink to declared allowlist`() {
+        val componentPrefix = "src/main/java/com/yenaly/han1meviewer/ui/component/"
+        val material3Prefix = "import androidx.compose." + "material3."
+
+        val present = mainSourceFiles()
+            .filter { (_, relativePath) -> relativePath.startsWith(componentPrefix) }
+            .flatMap { (file, relativePath) ->
+                val shortPath = relativePath.removePrefix("src/main/java/com/yenaly/han1meviewer/")
+                file.readLines()
+                    .map { it.trim() }
+                    .filter { it.startsWith(material3Prefix) }
+                    .map { shortPath to it.removePrefix("import ") }
+            }
+
+        val allowed = ComponentM3Allowlist.entries.map { it.path to it.symbol }.toSet()
+
+        val unlisted = present.filter { it !in allowed }
+            .distinct()
+            .map { (path, symbol) -> "$path :: $symbol" }
+
+        val stale = allowed.filter { entry -> present.none { it == entry } }
+            .map { (path, symbol) -> "$path :: $symbol" }
+
+        junitAssertTrue(
+            "R8 violation: 未登记理由的 M3 引用 $unlisted",
+            unlisted.isEmpty(),
+        )
+        junitAssertTrue(
+            "R8 violation: 允许清单中已不存在的条目（请删除） $stale",
+            stale.isEmpty(),
+        )
+    }
 }

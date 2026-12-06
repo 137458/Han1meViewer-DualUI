@@ -3,16 +3,17 @@ package com.yenaly.han1meviewer.ui.component.video
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -26,7 +27,7 @@ private val SelectableTagInsideMargin = PaddingValues(horizontal = 16.dp, vertic
  * 可选中标签：选中态与未选中态的底色/文字色都带过渡动画。
  *
  * 载体为 Miuix [Card]（圆角、内边距、按压反馈与卡片族一致），选中态配色走
- * [MiuixTheme] 色板；标签文字沿用 Material 3 Typography 保持原有度量。
+ * [MiuixTheme] 色板；标签文字用显式度量复刻原 Material 3 labelLarge（14/20/0.1sp/Medium）。
  */
 @Composable
 fun SelectableTag(
@@ -57,8 +58,11 @@ fun SelectableTag(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = contentColor
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            letterSpacing = 0.1.sp,
+            fontWeight = FontWeight.Medium,
+            color = contentColor,
         )
     }
 }

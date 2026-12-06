@@ -14,12 +14,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -34,6 +32,9 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -49,11 +50,11 @@ data class WalkingCatPalette(
     companion object {
         @Composable
         fun themeDefault(
-            bodyColor: Color = MaterialTheme.colorScheme.primary,
-            earInnerColor: Color = MaterialTheme.colorScheme.tertiary,
-            eyeColor: Color = MaterialTheme.colorScheme.onPrimary,
-            noseColor: Color = MaterialTheme.colorScheme.secondary,
-            backgroundColor: Color = MaterialTheme.colorScheme.surfaceContainerLow
+            bodyColor: Color = MiuixTheme.colorScheme.primary,
+            earInnerColor: Color = MiuixTheme.colorScheme.tertiaryContainer,
+            eyeColor: Color = MiuixTheme.colorScheme.onPrimary,
+            noseColor: Color = MiuixTheme.colorScheme.secondary,
+            backgroundColor: Color = MiuixTheme.colorScheme.surfaceContainer
         ): WalkingCatPalette = WalkingCatPalette(
             bodyColor = bodyColor,
             earInnerColor = earInnerColor,
@@ -293,7 +294,8 @@ private fun DrawScope.drawCatHead(
 @Preview( widthDp = 240, heightDp = 240, name = "Light Theme")
 @Composable
 private fun WalkingCatLightPreview() {
-    MaterialTheme(colorScheme = lightColorScheme()) {
+    val controller = remember { ThemeController(colorSchemeMode = ColorSchemeMode.Light) }
+    MiuixTheme(controller = controller) {
         WalkingCatAnimation(
             modifier = Modifier.size(200.dp)
         )
@@ -303,7 +305,8 @@ private fun WalkingCatLightPreview() {
 @Preview( widthDp = 240, heightDp = 240, name = "Dark Theme")
 @Composable
 private fun WalkingCatDarkPreview() {
-    MaterialTheme(colorScheme = darkColorScheme()) {
+    val controller = remember { ThemeController(colorSchemeMode = ColorSchemeMode.Dark) }
+    MiuixTheme(controller = controller) {
         WalkingCatAnimation(
             modifier = Modifier.size(200.dp)
         )

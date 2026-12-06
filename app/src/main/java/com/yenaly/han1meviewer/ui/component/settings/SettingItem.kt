@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
@@ -31,6 +30,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -98,7 +98,7 @@ fun PawSwitch(
         modifier = modifier,
         enabled = enabled,
         colors = SwitchDefaults.colors(
-            checkedIconColor = MaterialTheme.colorScheme.primary,
+            checkedIconColor = MiuixTheme.colorScheme.primary,
         ),
         thumbContent = {
             Icon(
@@ -137,7 +137,7 @@ private fun SettingRowCard(
 /** 设置行的起始图标，颜色跟随 Miuix 主题。 */
 @Composable
 private fun SettingStartIcon(iconRes: Int, enabled: Boolean = true) {
-    Icon(
+    MiuixIcon(
         painter = painterResource(iconRes),
         contentDescription = null,
         tint = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledPrimary,

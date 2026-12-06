@@ -10,13 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -24,19 +17,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.ReportReason
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
+import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
+import top.yukonga.miuix.kmp.basic.Surface as MiuixSurface
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults as MiuixTextFieldDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
@@ -54,6 +56,7 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  *
  */
 
+@Suppress("DEPRECATION")
 @Composable
 internal fun CommentReplyBar(
     text: TextFieldValue,
@@ -72,15 +75,14 @@ internal fun CommentReplyBar(
 
     Box(
         modifier = Modifier
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(MiuixTheme.colorScheme.surfaceVariant)
             .padding(8.dp)
     ) {
-        Surface(
+        MiuixSurface(
             modifier = modifier.fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
+            color = MiuixTheme.colorScheme.surface,
+            contentColor = MiuixTheme.colorScheme.onSurface,
         ) {
             Row(
                 modifier = Modifier
@@ -88,32 +90,41 @@ internal fun CommentReplyBar(
                     .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedTextField(
+                // Miuix 的 TextField 没有 placeholder 插槽，用 label + useLabelAsPlaceholder
+                // 让 hint 以「框内占位」的形式出现（与 TextInputDialog 保持同一写法）。
+                MiuixTextField(
                     value = text,
                     onValueChange = onTextChange,
-                    placeholder = { Text(placeholder) },
                     modifier = Modifier
                         .weight(1f)
                         .focusRequester(focusRequester)
                         .padding(start = 14.dp),
-                    textStyle = MaterialTheme.typography.bodyLarge,
+                    insideMargin = DpSize(16.dp, 16.dp),
+                    colors = MiuixTextFieldDefaults.textFieldColors(
+                        backgroundColor = MiuixTheme.colorScheme.surface,
+                        labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        borderColor = MiuixTheme.colorScheme.surface,
+                    ),
+                    cornerRadius = 28.dp,
+                    label = placeholder,
+                    useLabelAsPlaceholder = true,
+                    textStyle = TextStyle(
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp,
+                        letterSpacing = 0.5.sp,
+                    ),
                     minLines = 1,
                     maxLines = 5,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    ),
+                    cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
                 )
-                IconButton(
+                MiuixIconButton(
                     onClick = onSend,
                     modifier = Modifier.size(48.dp),
                 ) {
-                    Icon(
+                    MiuixIcon(
                         painter = painterResource(R.drawable.ic_baseline_send_24),
                         contentDescription = stringResource(R.string.submit),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MiuixTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp),
                     )
                 }
@@ -168,7 +179,7 @@ internal fun CommentReportDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(
+                        MiuixIcon(
                             painter = painterResource(
                                 if (isSelected) {
                                     R.drawable.ic_baseline_check_circle_24

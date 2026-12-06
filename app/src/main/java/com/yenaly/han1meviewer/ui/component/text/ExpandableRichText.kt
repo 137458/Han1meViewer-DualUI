@@ -7,14 +7,11 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,9 +33,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.longText
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val UrlAnnotationTag = "url"
 private val UrlRegex = Regex("""(https?://\S+)""")
@@ -54,15 +56,19 @@ fun ExpandableRichText(
 
     val annotatedText = remember(text) { buildLinkAnnotatedString(text) }
     val uriHandler = LocalUriHandler.current
-    val linkColor = MaterialTheme.colorScheme.primary
+    val linkColor = MiuixTheme.colorScheme.primary
     var expanded by rememberSaveable { mutableStateOf(false) }
     var hasOverflow by remember { mutableStateOf(false) }
     var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        // 复刻 M3 Card 默认形状（12.dp）与内部无内边距，几何不变。
+        cornerRadius = 12.dp,
+        insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surface,
+            contentColor = MiuixTheme.colorScheme.onSurface,
         ),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -72,10 +78,13 @@ fun ExpandableRichText(
                 label = "expandable-rich-text",
             ) { isExpanded ->
                 SelectionContainer {
+                    // bodyMedium 的几何原样保留：折叠判定依赖字号与行高。
                     Text(
                         text = annotatedText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        letterSpacing = 0.25.sp,
                         maxLines = if (isExpanded) Int.MAX_VALUE else maxCollapsedLines,
                         overflow = if (isExpanded) TextOverflow.Clip else TextOverflow.Ellipsis,
                         onTextLayout = { result ->
@@ -105,8 +114,10 @@ fun ExpandableRichText(
                 Text(
                     text = stringResource(R.string.expand),
                     color = linkColor,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    letterSpacing = 0.25.sp,
                     fontWeight = FontWeight.Medium,
-                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier
                         .fillMaxWidth()
                         .wrapContentWidth(Alignment.End)
@@ -119,8 +130,10 @@ fun ExpandableRichText(
                 Text(
                     text = stringResource(R.string.collapse),
                     color = linkColor,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    letterSpacing = 0.25.sp,
                     fontWeight = FontWeight.Medium,
-                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier
                         .fillMaxWidth()
                         .wrapContentWidth(Alignment.End)

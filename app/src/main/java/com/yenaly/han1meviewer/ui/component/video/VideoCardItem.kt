@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +34,8 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeVideosItem
 import com.yenaly.han1meviewer.util.text.DisplayTextLocalizer
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -116,8 +115,9 @@ fun VideoCardItem(
                             text = stringResource(R.string.played),
                             color = Color.White,
                             fontSize = 10.sp,
+                            lineHeight = 16.sp,
+                            letterSpacing = 0.5.sp,
                             fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelSmall
                         )
                     }
                 }
@@ -197,8 +197,9 @@ fun VideoCardItem(
                                 text = stringResource(R.string.now_playing),
                                 color = MiuixTheme.colorScheme.onPrimary,
                                 fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                letterSpacing = 0.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.labelMedium
                             )
                         }
                     }
@@ -209,7 +210,10 @@ fun VideoCardItem(
                 text = videoItem.title,
                 maxLines = 2,
                 minLines = 2,
-                style = MaterialTheme.typography.titleSmall,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.1.sp,
+                fontWeight = FontWeight.Medium,
                 overflow = TextOverflow.Ellipsis,
                 color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier
@@ -219,7 +223,10 @@ fun VideoCardItem(
             Text(
                 text = videoItem.currentArtist ?: "作者",
                 maxLines = 1,
-                style = MaterialTheme.typography.labelSmall,
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.5.sp,
+                fontWeight = FontWeight.Medium,
                 overflow = TextOverflow.Ellipsis,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier
@@ -244,6 +251,8 @@ fun VideoCardItem(
                     Text(
                         text = reviewsText,
                         fontSize = 11.sp,
+                        lineHeight = 24.sp,
+                        letterSpacing = 0.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -254,6 +263,8 @@ fun VideoCardItem(
                     Text(
                         text = DisplayTextLocalizer.localizeRelativeTime(videoItem.uploadTime!!),
                         fontSize = 11.sp,
+                        lineHeight = 24.sp,
+                        letterSpacing = 0.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = MiuixTheme.colorScheme.onSurface,
