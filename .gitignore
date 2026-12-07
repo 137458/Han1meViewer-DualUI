@@ -41,6 +41,9 @@ Thumbs.db
 *.log
 *.tmp
 *.swp
+.tmp-*
+.tmp-keys/
+*.idsig
 
 # 开发环境文件
 .env

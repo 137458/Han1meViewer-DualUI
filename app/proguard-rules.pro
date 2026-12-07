@@ -21,6 +21,8 @@
 #-renamesourcefileattribute SourceFile
 
 -keepattributes SourceFile, LineNumberTable
+# 保留泛型签名、内部类与运行时可见注解，保障 Retrofit/Serialization/Hilt 反射与混淆兜底
+-keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations
 
 -keepnames class * extends android.app.Activity
 -keepnames class * extends androidx.fragment.app.Fragment
@@ -32,4 +34,3 @@
 -keep class androidx.appcompat.view.** { *; }
 -keep class androidx.window.extensions.embedding.** { *; }
 -keep class is.xyz.mpv.** { *; }
--keep class lis.xyz.mpv.** { *; }

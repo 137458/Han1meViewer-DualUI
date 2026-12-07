@@ -66,15 +66,19 @@ android {
     val keystoreHome = System.getenv("HOME")?.takeIf { it.isNotBlank() }
         ?: System.getProperty("user.home")
     val releaseKeystore = File(keystoreHome, ".android/keystore.jks")
-    val hasReleaseKeystore = releaseKeystore.exists()
+    val releaseStorePassword = System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+    val releaseKeyAlias = System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() }
+    val hasReleaseKeystore =
+        releaseKeystore.exists() && releaseStorePassword != null && releaseKeyAlias != null
 
     signingConfigs {
         create("release") {
             if (hasReleaseKeystore) {
                 storeFile = releaseKeystore
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword =
+                    System.getenv("KEY_PASSWORD")?.takeIf { it.isNotBlank() } ?: releaseStorePassword
             }
         }
     }
@@ -180,23 +184,34 @@ hilt {
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
-            val apkName = "Han1meViewer-v${output.versionName.get()}.apk"
+            val abi = output.filters.find {
+                it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI
+            }?.identifier
+            val abiSuffix = if (abi.isNullOrBlank()) "" else "-$abi"
+            val apkName = "Han1meViewer-v${output.versionName.get()}${abiSuffix}.apk"
             (output as VariantOutputImpl).outputFileName = apkName
         }
     }
 }
 
 // Material 3 已从本项目退场，但仍有两个第三方制品会把它拖回运行时类路径：
-// - Miuix 声明了 material3-window-size-class，而 miuix-ui 0.9.5-rc02 的字节码里没有任何
-//   WindowSizeClass 引用，属遗留声明；
-// - compose ui-tooling（仅 debug，供 @Preview 使用）为实现 M3 组件检查而声明 material3。
-// 两者在本项目里都不参与运行，因此在依赖解析层整体排除 material3 组，
-// 保证 debugRuntimeClasspath 不再出现 androidx.compose.material3。
+// - Miuix 声明了 org.jetbrains.compose.material3:material3-window-size-class，而运行期
+//   仅使用 androidx.window.core.layout.WindowSizeClass，无 Compose Material3 引用；
+// - compose ui-tooling（仅 debug，供 @Preview 使用）为实现 M3 组件检查而声明 androidx.compose.material3。
+// 两者在本项目里都不参与运行，因此在全配置依赖解析层排除两个 material3 组，
+// 确保 debugRuntimeClasspath 与 releaseRuntimeClasspath 均 0 命中。
 configurations.configureEach {
     exclude(group = "androidx.compose.material3")
+    exclude(group = "org.jetbrains.compose.material3")
 }
 
 dependencies {
+    constraints {
+        implementation("com.google.errorprone:error_prone_annotations:2.36.0") {
+            because("对齐运行时与 androidTest(espresso-core 3.7.0) 依赖版本，消除 AGP 一致性解析 {strictly 2.28.0} 冲突")
+        }
+    }
+
     implementation(libs.appcompat)
     // 仅使用 WindowSizeClass 的断点常量（androidx.window.core.layout），
     // 无需完整的 window / window-java 库
@@ -210,7 +225,6 @@ dependencies {
 
     implementation(libs.bundles.android.base)
     implementation(libs.bundles.android.jetpack)
-    implementation(libs.material)
 
     //compose
 
@@ -219,6 +233,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.ui.ui.tooling.preview)
     implementation(libs.androidx.ui)
+    androidTestImplementation(platform(libs.compose.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.compose.ui.ui.tooling)
     implementation(libs.androidx.navigation3.runtime)
