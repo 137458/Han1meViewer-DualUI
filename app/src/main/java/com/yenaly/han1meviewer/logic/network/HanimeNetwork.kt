@@ -16,18 +16,47 @@ import com.yenaly.han1meviewer.util.analytics.HAnalytics
  * @time 2022/06/08 008 22:35
  */
 object HanimeNetwork {
-    var hanimeService = _hanimeService
-        private set
-    var githubService = _githubService
-        private set
-    var getchuService = _getchuService
-        private set
-    var commentService = _commentService
-        private set
-    var myListService = _myListService
-        private set
-    var subscriptionService = _subscriptionService
-        private set
+    @Volatile
+    private var _hanimeServiceCache: HanimeBaseService? = null
+
+    @Volatile
+    private var _getchuServiceCache: GetchuService? = null
+
+    @Volatile
+    private var _commentServiceCache: HanimeCommentService? = null
+
+    @Volatile
+    private var _myListServiceCache: HanimeMyListService? = null
+
+    @Volatile
+    private var _subscriptionServiceCache: HanimeSubscriptionService? = null
+
+    val hanimeService: HanimeBaseService
+        get() = _hanimeServiceCache ?: synchronized(this) {
+            _hanimeServiceCache ?: _hanimeService.also { _hanimeServiceCache = it }
+        }
+
+    val githubService: HGitHubService by lazy { _githubService }
+
+    val getchuService: GetchuService
+        get() = _getchuServiceCache ?: synchronized(this) {
+            _getchuServiceCache ?: _getchuService.also { _getchuServiceCache = it }
+        }
+
+    val commentService: HanimeCommentService
+        get() = _commentServiceCache ?: synchronized(this) {
+            _commentServiceCache ?: _commentService.also { _commentServiceCache = it }
+        }
+
+    val myListService: HanimeMyListService
+        get() = _myListServiceCache ?: synchronized(this) {
+            _myListServiceCache ?: _myListService.also { _myListServiceCache = it }
+        }
+
+    val subscriptionService: HanimeSubscriptionService
+        get() = _subscriptionServiceCache ?: synchronized(this) {
+            _subscriptionServiceCache ?: _subscriptionService.also { _subscriptionServiceCache = it }
+        }
 
     private val _hanimeService
         get() = ServiceCreator.create<HanimeBaseService>(HANIME_BASE_URL)
@@ -49,10 +78,13 @@ object HanimeNetwork {
 
     fun rebuildNetwork() {
         ServiceCreator.rebuildOkHttpClient()
-        hanimeService = _hanimeService
-        getchuService = _getchuService
-        commentService = _commentService
-        myListService = _myListService
+        synchronized(this) {
+            _hanimeServiceCache = null
+            _getchuServiceCache = null
+            _commentServiceCache = null
+            _myListServiceCache = null
+            _subscriptionServiceCache = null
+        }
         // 网络设置变化后同步 Crashlytics 上下文键
         HAnalytics.updateNetworkContextKeys()
     }

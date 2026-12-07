@@ -13,6 +13,7 @@ import com.yenaly.han1meviewer.logic.NetworkRepo
 import com.yenaly.han1meviewer.logic.model.github.Latest
 import com.yenaly.han1meviewer.logic.prefs.SessionStore
 import com.yenaly.han1meviewer.logic.state.PageState
+import com.yenaly.han1meviewer.util.analytics.FirebaseGuard
 import com.yenaly.han1meviewer.worker.HUpdateWorker
 import com.yenaly.han1meviewer.worker.HanimeDownloadManager
 import com.yenaly.han1meviewer.worker.HanimeDownloadWorker
@@ -72,8 +73,10 @@ class AppSession @Inject constructor(
             scope.launch {
                 sessionStore.isLoggedIn.collect { isLogin ->
                     Log.d("LoginState", "isLogin: $isLogin")
-                    Firebase.crashlytics.setCustomKeys {
-                        key(FirebaseConstants.LOGIN_STATE, isLogin)
+                    FirebaseGuard.runIfAvailable("setCustomKeys(login_state)") {
+                        Firebase.crashlytics.setCustomKeys {
+                            key(FirebaseConstants.LOGIN_STATE, isLogin)
+                        }
                     }
                 }
             }
@@ -86,8 +89,10 @@ class AppSession @Inject constructor(
                 HanimeDownloadWorker.getRunningWorkInfoCount(context).collect { count ->
                     Log.d(HanimeDownloadWorker.TAG, "getRunningWorkInfoCount: $count")
                     runningWorkInfoCountFlow.value = count
-                    Firebase.crashlytics.setCustomKeys {
-                        key(FirebaseConstants.RUNNING_DOWNLOAD_WORK_COUNT, count)
+                    FirebaseGuard.runIfAvailable("setCustomKeys(running_download_work_count)") {
+                        Firebase.crashlytics.setCustomKeys {
+                            key(FirebaseConstants.RUNNING_DOWNLOAD_WORK_COUNT, count)
+                        }
                     }
                 }
             }

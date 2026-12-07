@@ -34,6 +34,7 @@ import com.yenaly.han1meviewer.logic.network.HUpdater
 import com.yenaly.han1meviewer.logic.prefs.AppDataStore
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.logic.network.installApkPackage
+import com.yenaly.han1meviewer.util.analytics.FirebaseGuard
 import com.yenaly.han1meviewer.util.net.runSuspendCatching
 import com.yenaly.han1meviewer.logic.network.updateFile
 import dagger.assisted.Assisted
@@ -137,9 +138,11 @@ class HUpdateWorker @AssistedInject constructor(
             // 通告栏里只放翻译好的具体原因
             error.printStackTrace()
             val diagnostic = HUpdater.errorDetail(error)
-            Firebase.crashlytics.recordException(
-                if (diagnostic != null) IllegalStateException(diagnostic, error) else error
-            )
+            FirebaseGuard.runIfAvailable("recordException(update_failed)") {
+                Firebase.crashlytics.recordException(
+                    if (diagnostic != null) IllegalStateException(diagnostic, error) else error
+                )
+            }
             file.delete()
             cancelDownloadNotification()
             showFailureNotification(error)

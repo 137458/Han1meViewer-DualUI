@@ -12,7 +12,6 @@ import com.yenaly.han1meviewer.logic.network.interceptor.SpeedLimitInterceptor
 import com.yenaly.han1meviewer.logic.network.interceptor.UrlLoggingInterceptor
 import com.yenaly.han1meviewer.logic.network.interceptor.UserAgentInterceptor
 import com.yenaly.han1meviewer.util.ext.applicationContext
-import com.yenaly.han1meviewer.util.ext.unsafeLazy
 import okhttp3.Cache
 import okhttp3.CookieJar
 import okhttp3.MediaType.Companion.toMediaType
@@ -29,16 +28,18 @@ import java.util.concurrent.TimeUnit
  */
 object ServiceCreator {
 
-    private val cache = Cache(
-        directory = File(applicationContext.cacheDir, "http_cache"),
-        maxSize = 10 * 1024 * 1024
-    )
+    private val cache by lazy {
+        Cache(
+            directory = File(applicationContext.cacheDir, "http_cache"),
+            maxSize = 10 * 1024 * 1024
+        )
+    }
 
-    private val downloadSpeedLimitInterceptor by unsafeLazy {
+    private val downloadSpeedLimitInterceptor by lazy {
         SpeedLimitInterceptor(maxSpeed = Preferences.downloadSpeedLimit)
     }
 
-    private val dns = HDns()
+    private val dns by lazy { HDns() }
 
     inline fun <reified T> create(baseUrl: String): T = Retrofit.Builder()
         .baseUrl(baseUrl)
@@ -60,26 +61,34 @@ object ServiceCreator {
         .create(T::class.java)
 
     /**
-     * OkHttpClient
+     * OkHttpClient（惰性初始化，避免 R8 <clinit> 提前触碰 applicationContext）
      */
-    var hClient: OkHttpClient = buildHClient()
-        private set
+    @Volatile
+    private var _hClient: OkHttpClient? = null
+    val hClient: OkHttpClient
+        get() = _hClient ?: synchronized(this) {
+            _hClient ?: buildHClient().also { _hClient = it }
+        }
 
-    var githubClient: OkHttpClient = buildGithubClient()
-        private set
+    val githubClient: OkHttpClient by lazy { buildGithubClient() }
 
-    var downloadClient: OkHttpClient = buildDownloadClient()
-        private set
+    val downloadClient: OkHttpClient by lazy { buildDownloadClient() }
 
-    var getchuClient: OkHttpClient = buildGetchuClient()
-        private set
+    @Volatile
+    private var _getchuClient: OkHttpClient? = null
+    val getchuClient: OkHttpClient
+        get() = _getchuClient ?: synchronized(this) {
+            _getchuClient ?: buildGetchuClient().also { _getchuClient = it }
+        }
 
     /**
-     * Rebuild OkHttpClient
+     * 清空受代理配置影响的客户端缓存，下次访问时按最新配置惰性重建
      */
     fun rebuildOkHttpClient() {
-        hClient = buildHClient()
-        getchuClient = buildGetchuClient()
+        synchronized(this) {
+            _hClient = null
+            _getchuClient = null
+        }
     }
 
     private fun buildGetchuClient(): OkHttpClient {

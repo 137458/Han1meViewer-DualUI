@@ -5,6 +5,7 @@ import com.google.firebase.database.FirebaseDatabase
 import com.yenaly.han1meviewer.constant.FIREBASE_REALTIME_DATABASE
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.model.Announcement
+import com.yenaly.han1meviewer.util.analytics.FirebaseGuard
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -18,27 +19,36 @@ object AnnouncementRepo {
 
     private val database by lazy { FirebaseDatabase.getInstance(FIREBASE_REALTIME_DATABASE) }
 
-    /** 当前应展示的有效公告，按优先级排序；冷却期内或读取失败时为空列表。 */
+    /** 当前应展示的有效公告，按优先级排序；冷却期内、无 Firebase 或读取失败时为空列表。 */
     suspend fun fetchActiveAnnouncements(): List<Announcement> {
         val dismissedAt = Preferences.announcementDismissTime
         if (System.currentTimeMillis() - dismissedAt < DISMISS_COOLDOWN_MILLIS) return emptyList()
+        if (!FirebaseGuard.isAvailable()) return emptyList()
 
         return suspendCancellableCoroutine { continuation ->
-            database.getReference("announcements").get()
-                .addOnSuccessListener { snapshot ->
-                    val list = if (snapshot.exists()) {
-                        snapshot.children.mapNotNull { it.getValue(Announcement::class.java) }
-                            .filter { it.isActive }
-                            .sortedBy { it.priority }
-                    } else {
-                        emptyList()
+            val dispatched = FirebaseGuard.runIfAvailable("fetchActiveAnnouncements") {
+                database.getReference("announcements").get()
+                    .addOnSuccessListener { snapshot ->
+                        val list = if (snapshot.exists()) {
+                            snapshot.children.mapNotNull { it.getValue(Announcement::class.java) }
+                                .filter { it.isActive }
+                                .sortedBy { it.priority }
+                        } else {
+                            emptyList()
+                        }
+                        if (continuation.isActive) continuation.resume(list)
                     }
-                    if (continuation.isActive) continuation.resume(list)
-                }
-                .addOnFailureListener { e ->
-                    Log.e("Announcement", "读取失败: ${e.message}")
-                    if (continuation.isActive) continuation.resume(emptyList())
-                }
+                    .addOnFailureListener { e ->
+                        Log.e("Announcement", "读取失败: ${e.message}")
+                        if (continuation.isActive) continuation.resume(emptyList())
+                    }
+                    .addOnCanceledListener {
+                        if (continuation.isActive) continuation.resume(emptyList())
+                    }
+            }
+            if (!dispatched && continuation.isActive) {
+                continuation.resume(emptyList())
+            }
         }
     }
 }

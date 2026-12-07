@@ -1,5 +1,6 @@
 package com.yenaly.han1meviewer.app
 
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
@@ -10,6 +11,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import coil3.decode.BitmapFactoryDecoder
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.developer.crashx.config.CrashConfig
@@ -30,18 +32,23 @@ import com.yenaly.han1meviewer.base.AppLocale
 import com.yenaly.han1meviewer.base.BaseApplication
 import com.yenaly.han1meviewer.logic.network.HDns
 import com.yenaly.han1meviewer.logic.network.HProxySelector
+import com.yenaly.han1meviewer.logic.player.MediaMemoryBudget
 import com.yenaly.han1meviewer.logic.prefs.AppSettingsStore
 import com.yenaly.han1meviewer.logic.prefs.isMainProcess
 import com.yenaly.han1meviewer.logic.session.AppSession
 import com.yenaly.han1meviewer.ui.activity.MainActivity
+import com.yenaly.han1meviewer.util.analytics.FirebaseGuard
 import com.yenaly.han1meviewer.util.ui.AnimeShaders
 import com.yenaly.han1meviewer.util.analytics.HAnalytics
 import com.yenaly.han1meviewer.util.ui.ThemeUtils
 import dagger.hilt.android.HiltAndroidApp
 import `is`.xyz.mpv.MPVLib
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Semaphore
 import okhttp3.OkHttpClient
 import java.net.ProxySelector
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 /**
@@ -67,27 +74,30 @@ class HanimeApplication : BaseApplication(), SingletonImageLoader.Factory, Confi
 
     companion object {
         const val TAG = "HanimeApplication"
-
-        /**
-         * 全局图片内存缓存上限。
-         *
-         * Coil3 默认会使用堆的 20%，在 256 MB 堆的设备上约 51 MB；再叠加播放器缓冲后
-         * 很容易触发 OOM。统一限制到 32 MB，并让所有页面共用同一个 ImageLoader。
-         */
-        private const val IMAGE_MEMORY_CACHE_BYTES = 32L * 1024 * 1024
     }
 
     override fun newImageLoader(context: Context): ImageLoader {
+        // 按设备 Java 堆上限分档计算图片内存缓存与并发解码上限，避免低内存设备 OOM
+        val memoryClassMb = context.getSystemService(ActivityManager::class.java)
+            ?.memoryClass
+            ?.takeIf { it > 0 }
+            ?: 256
+        val cpuCount = Runtime.getRuntime().availableProcessors()
+        val memoryCacheBytes = MediaMemoryBudget.imageMemoryCacheBytes(memoryClassMb)
+        val maxConcurrentDecodes = MediaMemoryBudget.maxConcurrentImageDecodes(memoryClassMb, cpuCount)
+
         return ImageLoader.Builder(context)
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizeBytes(IMAGE_MEMORY_CACHE_BYTES)
+                    .maxSizeBytes(memoryCacheBytes)
                     .build()
             }
+            .decoderCoroutineContext(Dispatchers.IO.limitedParallelism(maxConcurrentDecodes))
             // 下载封面等非 Compose 场景统一走全局 ImageLoader，
             // 在这里挂上 HDns 与超时等网络配置；手动注册的组件排在
             // ServiceLoader 默认组件之前，会优先生效。
             .components {
+                add(BitmapFactoryDecoder.Factory(Semaphore(maxConcurrentDecodes)))
                 add(
                     OkHttpNetworkFetcherFactory(
                         OkHttpClient.Builder()
@@ -157,17 +167,34 @@ class HanimeApplication : BaseApplication(), SingletonImageLoader.Factory, Confi
     }
 
     private fun initFirebase() {
-        // google-services.json 缺失时构建脚本不会应用 Firebase 插件，此时
-        // FirebaseApp 没有默认实例，任何 Firebase.* 调用都会抛 IllegalStateException。
-        // 本地开发与未配置密钥的构建必须仍能启动，这里整体降级为关闭上报。
+        val versionCheckTriggered = AtomicBoolean(false)
+        fun triggerVersionCheckOnce() {
+            if (versionCheckTriggered.compareAndSet(false, true)) {
+                appSession.getLatestVersion(delayMillis = 200)
+            }
+        }
+
+        // google-services.json 缺失或配置无效时，FirebaseApp 没有默认实例或参数无效，
+        // 任何 Firebase.* 调用都会抛 IllegalStateException / IllegalArgumentException。
+        // 无论初始化成功还是降级跳过，都确保版本检查只触发一次。
+        if (!FirebaseGuard.isAvailable(this)) {
+            Log.w(TAG, "Firebase 未初始化，跳过上报初始化")
+            triggerVersionCheckOnce()
+            return
+        }
+
         try {
-            initFirebaseOrThrow()
+            initFirebaseOrThrow(::triggerVersionCheckOnce)
         } catch (e: IllegalStateException) {
             Log.w(TAG, "Firebase 未初始化，跳过上报初始化: ${e.message}")
+            triggerVersionCheckOnce()
+        } catch (e: IllegalArgumentException) {
+            Log.w(TAG, "Firebase 配置无效，跳过上报初始化: ${e.message}")
+            triggerVersionCheckOnce()
         }
     }
 
-    private fun initFirebaseOrThrow() {
+    private fun initFirebaseOrThrow(onRemoteConfigSettled: () -> Unit) {
         // 用于处理 Firebase Analytics 初始化
         Firebase.analytics.setAnalyticsCollectionEnabled(Preferences.isAnalyticsEnabled)
         // 用于处理 Firebase Crashlytics 初始化
@@ -194,7 +221,7 @@ class HanimeApplication : BaseApplication(), SingletonImageLoader.Factory, Confi
             })
             setDefaultsAsync(FirebaseConstants.remoteConfigDefaults)
             fetchAndActivate().addOnCompleteListener {
-                appSession.getLatestVersion(delayMillis = 200)
+                onRemoteConfigSettled()
             }
         }
         Firebase.database.setPersistenceEnabled(true)

@@ -48,6 +48,7 @@ object HAnalytics {
      * 集合未开启（用户拒绝数据统计）时 Firebase SDK 会静默丢弃，无需额外判断。
      */
     fun logEvent(name: String, vararg params: Pair<String, Any?>) {
+        if (!FirebaseGuard.isAvailable()) return
         try {
             val bundle = Bundle()
             for ((key, value) in params) {
@@ -77,6 +78,7 @@ object HAnalytics {
      * @param screenClassName 页面类名/路由名
      */
     fun logScreenView(screenName: String, screenClassName: String) {
+        if (!FirebaseGuard.isAvailable()) return
         try {
             Firebase.analytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW) {
                 param(FirebaseAnalytics.Param.SCREEN_NAME, screenName.take(MAX_PARAM_VALUE_LENGTH))
@@ -164,6 +166,7 @@ object HAnalytics {
      * 记录 non-fatal 异常到 Crashlytics，并在日志中留下来源 breadcrumb。
      */
     private fun recordNonFatal(source: String, throwable: Throwable) {
+        if (!FirebaseGuard.isAvailable()) return
         try {
             Firebase.crashlytics.log("HAnalytics: non-fatal at source=$source")
             Firebase.crashlytics.recordException(throwable)
@@ -211,6 +214,7 @@ object HAnalytics {
      * 启动时与网络设置变化后调用。
      */
     fun updateNetworkContextKeys() {
+        if (!FirebaseGuard.isAvailable()) return
         try {
             Firebase.crashlytics.setCustomKeys {
                 key(FirebaseConstants.CURRENT_SITE, Preferences.baseUrl.take(MAX_PARAM_VALUE_LENGTH))
