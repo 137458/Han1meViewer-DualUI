@@ -241,7 +241,7 @@ GitHub API Token 可通过环境变量或本地文件提供：
 
 ## ✅ 代码约定
 
-- UI 优先使用 Jetpack Compose，少量历史页面和组件仍保留 XML / ViewBinding / DataBinding；
+- UI 全面采用纯 Jetpack Compose 实现（基于 Miuix 与 COUI-Kit 双皮肤，不再保留历史 XML 页面、ViewBinding 或 DataBinding；仅桌面小组件 `CheckInWidgetProvider` 使用系统要求的 `RemoteViews` XML 布局）；
 - 页面状态通过 `StateFlow` 暴露，事件通过 `SharedFlow` 或回调传递；
 - 网络页面列表追加时应按稳定业务键去重，避免 Compose `Lazy*` 列表 key 冲突；
 - `LazyColumn`、`LazyVerticalGrid`、`LazyRow` 使用稳定 key 时应确保数据源唯一。
@@ -268,9 +268,9 @@ Han1meViewer/
 
 ## 🤝 贡献说明
 
-- 提交代码前请先确认可以通过 `:app:compileDebugKotlin`；
-- 提交前运行 `:app:testDebugUnitTest`，其中包含架构与许可证红线守护用例（Material 3 禁用、COUI-Kit 与 kaffu 包名约束、皮肤层 SPDX 头）；
-- PR 检查执行 `:app:buildDebug -x lint` 与 `:app:testDebugUnitTest` 两道门禁；
+- 提交代码前请先确认可以通过 `./gradlew :app:compileDebugKotlin`（Windows 下为 `.\gradlew.bat :app:compileDebugKotlin`）；
+- 提交前运行 `./gradlew :app:testDebugUnitTest`（Windows 下为 `.\gradlew.bat :app:testDebugUnitTest`），其中包含架构与许可证红线守护用例（Material 3 全仓禁用、R6 无状态守卫、COUI-Kit 与 kaffu 包名约束、皮肤层 SPDX 头）；
+- PR 检查执行 `./gradlew buildDebug -x lint`、`./gradlew :app:testDebugUnitTest` 与 `./gradlew :app:verifyRoborazziDebug` 三道门禁；
 - 修改网络列表、分页或 Compose `Lazy*` 列表时，请检查重复 key 风险；
 - 修改播放、下载、账号、Cookie、Cloudflare、更新逻辑时，请尽量说明验证方式；
 - 提交共享关键 H 帧可参考 [`.github/PULL_REQUEST_TEMPLATE/submit_h_keyframe.md`](.github/PULL_REQUEST_TEMPLATE/submit_h_keyframe.md)。

@@ -53,7 +53,7 @@
 | DailyCheckInRoute | screen_28_route_daily_checkin | coui_screen_28_route_daily_checkin | 顶栏「射了嗎」+ 返回 + 打卡报表 / 添加桌面小工具 两个图标动作；统计卡与日历容器改 `CouiCard`，今日与连续天数的强调块用 accent 色 | 报表弹窗、彩蛋、加杯动画未展开 |
 | DownloadRoute | screen_29_route_download | coui_screen_29_route_download | 顶栏「下載」+ 返回 + 已下載 Tab 三个动作（搜尋 / 編輯 / 新建分組）；页面结构：HyperOS「下載中 + 已下載 同屏上下两段」→ COUI 胶囊分类栏两个 Tab；已下載为分组头 + COUI 列表行（左封面缩略图，右标题 + 进度） | 只拍「已下載」Tab；多选模式、新建分组/移动分组弹窗未展开 |
 | DownloadRoute 空态 | screen_30_route_download_empty | coui_screen_30_route_download_empty | 同上外壳，动作换为 全部開始 / 全部暫停（无任务可操作，两个动作均为禁用态）；空态由 Miuix 空态 → `CouiEmptyState`（图标 + 主文案 + 次文案） | — |
-| CreatorCenterRoute | screen_31_route_creator_center | coui_screen_31_route_creator_center | 顶栏「創作中心」+ 返回 + 說明图标；上傳 / 上傳中 由 Miuix `TabRow` → COUI 胶囊分类栏；网格磁贴改 `CouiCard` 16:9 | 排序栏与 Help 弹窗未展开；上传中卡片仍沿用 `CreatorUploadingCard` |
+| CreatorCenterRoute | screen_31_route_creator_center | coui_screen_31_route_creator_center | 顶栏「創作中心」+ 返回 + 說明图标；上傳 / 上傳中 Tab 栏与 最新 / 熱門 / 最舊 排序栏均由 Miuix `TabRow` 改为 `CouiChipRow`；三态用 `CouiPageStateHost`，列表使用统一 `LazyVerticalGrid`（含 `CouiLoadMoreFooter` / `PaginationPager` 分页状态）；已上传卡片沿用共享 `VideoCardItem`，上传中卡片沿用 `CreatorUploadingCard` | Help `CouiAlertDialog` 默认未展开；卡片本身沿用共享 `VideoCardItem` 与 `CreatorUploadingCard`（B 路线混合） |
 | AboutAppRoute | screen_32_route_about_app | coui_screen_32_route_about_app | 仅外壳：Miuix 大标题 → COUI 紧凑标题「關於」+ 返回；正文仍是 HyperOS 关于页（版本号 / 开源许可 / 反馈入口） | 正文未重写（B 路线） |
 | HomeSettingsRoute | screen_33_route_settings_home | coui_screen_33_route_settings_home | 设置首页：Miuix 列表行 → COUI 卡片列表（40dp 圆角图标容器 + 标题 + 描述 + 旋转 180° 的 Back 作箭头）；顶栏「設定」 | — |
 | PlayerSettingsRoute | screen_34_route_player_settings | coui_screen_34_route_player_settings | 设置页：Miuix Preference 分组 → COUI Group / Item（开关在行末、滑块行 `CouiSettingSliderRow` 自绘 16dp / 10dp 内边距、二级入口带当前值文字）；顶栏「播放器設定」 | 内核 / 倍速 / 长按倍速三个单选弹窗未展开 |
@@ -63,7 +63,7 @@
 | HKeyframesRoute | screen_38_route_h_keyframes | coui_screen_38_route_h_keyframes | 顶栏「關鍵H幀管理」+ 返回 + 文字动作「導入分享的關鍵H幀」；关键帧条目改 `CouiCard`（标题 + 编号 + 时间点行）；删除 / 分享 / 编辑弹窗改 `CouiAlertDialog` | 导入弹层与编辑弹窗未展开 |
 | SharedHKeyframesRoute | screen_39_route_shared_h_keyframes | coui_screen_39_route_shared_h_keyframes | 顶栏「共享關鍵H幀管理」+ 返回；系列头为 COUI GroupTitle 文本；条目改 `CouiCard`（标题 + 编号 + @作者 + 时间点） | — |
 | HKeyframeSettingsRoute | screen_40_route_h_keyframe_settings | coui_screen_40_route_h_keyframe_settings | 设置页：Miuix Preference → COUI Group / Item；开关关闭时「管理 / 共享」分组整体隐藏；倒计时提醒用 `CouiSettingSliderRow`；顶栏「關鍵H幀設定」 | — |
-| PreviewRoute | screen_41_route_preview | coui_screen_41_route_preview | 顶栏「2024/1 裏番新番列表」+ 返回 + 两个动作（Getchu 新番預告日历图标 / 評論图标带 12 未读角标）；头图、横向卡片分页、游览行沿用 HyperOS 叶组件 | 顶栏评论角标数量写死 12，不是真实未读数 |
+| PreviewRoute | screen_41_route_preview | coui_screen_41_route_preview | 顶栏「2024/1 裏番新番列表」+ 返回 + 两个动作（Getchu 新番預告日历图标 / 評論图标带评论数角标）；头图、横向卡片分页、游览行沿用 HyperOS 叶组件 | 生产源码 `CouiPreviewScreen` 通过 `CommentViewModel.videoCommentStateFlow` 动态读取真实评论数；截图夹具 `capture_coui_41_route_preview` 中传入测试值 `12` |
 | GetchuPreviewRoute | screen_42_route_getchu_preview | coui_screen_42_route_getchu_preview | 顶栏「Getchu 2024/1 新番預告」+ 返回；月份切换：HyperOS 顶栏下拉菜单 → COUI 胶囊分类栏（以当前月为中心前后 12 个月）；列表由 Miuix 卡片 → COUI 卡片（左封面右文案，按发售日 GroupTitle 分组） | 截图用全局 `SingletonImageLoader`（带灰图拦截器），非生产 `createGetchuImageLoader`，封面显示为占位灰 |
 | GetchuPreviewDetailRoute | screen_43_route_getchu_detail | coui_screen_43_route_getchu_detail | 顶栏「Getchu 新番詳情」+ 返回；整页由 Miuix 纵向排版 → COUI 卡片流：封面卡（260dp）→ 信息卡 → 操作胶囊 → 文本段落卡 → 采样图横排 → 关联作品 | 图片查看器沿用 HyperOS `PreviewImageViewerDialog`（B 路线），未展开 |
 | PreviewCommentRoute | screen_44_route_preview_comment | coui_screen_44_route_preview_comment | 顶栏「2024/1 新番評論區」+ 返回 + 上月 / 下月 两个箭头动作；评论卡片改 `CouiCard`；排序切换为 COUI 分类栏；输入栏沿用 HyperOS `CommentReplyBar`（B 路线） | — |
@@ -81,18 +81,22 @@
 > AGSL `RuntimeShader` 而无法渲染，则本表 29 条路由全部转为该原因不可出图，
 > 处理方式见"预估不稳定点与失败预案"第 1 条。**不允许用截图裁剪或自绘仿制品伪造基线。**
 
-## B 路线清单（正文沿用 HyperOS，只换 COUI 外壳）
+## B 路线清单（正文或核心业务组件沿用 HyperOS，使用 COUI 外壳）
 
 | 路由 | 沿用的 HyperOS 组件 |
 | --- | --- |
 | HomeRoute | `HomePageContent`（轮播、Hero 分栏、分类行、公告卡） |
-| PreviewRoute | `PreviewInfoCard` / `PreviewTourRow` 等叶组件 |
-| PreviewCommentRoute | `CommentReplyBar`（输入栏） |
+| VideoRoute | `VideoRouteHostScreen` 全文（折叠头、播放器、简介、评论与相关影片全部沿用宿主，`CouiVideoContent` 仅提供底色与全屏容器） |
+| PreviewRoute | `PreviewInfoCard` / `PreviewTourRow` / `PreviewImageViewerDialog` 等叶组件与弹层 |
+| PreviewCommentRoute | `CommentReplyBar`（输入栏）与 `ChildCommentScreen`（子评论弹窗） |
 | GetchuPreviewDetailRoute | `PreviewImageViewerDialog`（图片查看器） |
 | MyPlaylistRoute | `PlaylistBottomSheet` / `TextInputDialog` |
 | SearchRoute | `AdvancedSearchSheet`（高级搜索） |
+| DailyCheckInRoute | `CalendarGrid` / `AchievementSection` / `CheckInDialog` / `ContributionReportDialog` |
+| DownloadRoute | `DownloadingScreen` / `DownloadedScreen` / `MoveGroupDialog`（及进度 `WindowDialog` / 导入失败 `ConfirmDialog`） |
+| CreatorCenterRoute | `CreatorUploadingCard`（上传中卡片；已上传卡片沿用共享 `VideoCardItem`） |
 | AboutAppRoute | `AboutAppScreen` 全文 |
-| SettingsCategoryRoute | `HomeSettingsScreen` 全文 |
+| SettingsCategoryRoute | `HomeSettingsScreen` 全文（注：`SettingsCategory.Keyframes` 路由至 `CouiHKeyframeSettingsScreen`） |
 | NetworkSettingsRoute | `NetworkSettingsScreen` 全文 |
 | DownloadSettingsRoute | `DownloadSettingsScreen` 全文 |
 
@@ -142,5 +146,5 @@
 - D-5 测试外壳是测试内复刻 `CouiXxxScreen` 的装配，不经过 `UiEffectHost`、首帧自动请求与
   导航回调；这些不影响静态画面，但不等价于"跑了一遍页面"。
 - D-6 COUI 组件在 Robolectric 下的渲染兼容性是本轮首次验证，结论以 Lead 的 record 结果为准。
-- D-7 `PreviewRoute` 顶栏评论角标写死 12。
+- D-7 `PreviewRoute` 顶栏评论角标在生产源码（`CouiPreviewScreen`）中已动态读取 `CommentViewModel.videoCommentStateFlow` 的真实评论数，`12` 仅存在于 `CouiParityScreenshotTest.capture_coui_41_route_preview` 测试夹具中。
 - D-8 Getchu 两页截图使用全局 `SingletonImageLoader`，封面为占位灰而非真实封面。

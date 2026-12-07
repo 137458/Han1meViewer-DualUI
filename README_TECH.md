@@ -882,18 +882,19 @@ var dialog by remember { mutableStateOf<DownloadDialog?>(null) }
 
 当前构建特征：
 
-- `compileSdk=37`，`minSdk=27`，`targetSdk=37`，Java 21。
-- Kotlin 2.4.x、AGP 9.3.x、KSP、Hilt 2.60.x + androidx.hilt 1.4.x、Navigation 3、Compose BOM 2026.08.x、Miuix 0.9.5-rc02（Material 3 已退场）。
+- `compileSdk=37.2`，`minSdk=31`（Android 12+），`targetSdk=37`，Java 21。
+- Kotlin 2.4.x、AGP 9.3.x、KSP、Hilt 2.60.x + androidx.hilt 1.4.x、Navigation 3、Compose BOM 2026.08.x、Miuix 0.9.5-rc02 与 COUI-Kit 0.0.1-alpha20（Compose Material 3 已全面退场，构建层同时排除 `androidx.compose.material3` 与 `org.jetbrains.compose.material3`）。
 - Compose Compiler 插件随 Kotlin 版本。
 - Release 默认启用混淆和资源压缩；Release 只打 `arm64-v8a` ABI split。
-- APK 文件名格式：`Han1meViewer-v{versionName}.apk`。
+- APK 文件名格式：`Han1meViewer-v{versionName}.apk`（启用 ABI split 时为 `Han1meViewer-v{versionName}-{abi}.apk`）。
 - Debug 包 `versionCode` 固定为 1；设备上装过 CI 包（`versionCode` 形如 `yyMMddHH`）时需 `adb install -r -d` 允许降级。
 
-本地常用验证：
+本地常用验证（Linux / macOS 将 `.\gradlew.bat` 替换为 `./gradlew`）：
 
 ```powershell
 .\gradlew.bat :app:compileDebugKotlin
 .\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:testDebugUnitTest
 .\gradlew.bat :app:minifyReleaseWithR8   # 改动 Hilt / Room / 反射相关代码后验证混淆
 ```
 
@@ -901,6 +902,7 @@ var dialog by remember { mutableStateOf<DownloadDialog?>(null) }
 
 ```powershell
 .\gradlew.bat :app:compileDebugKotlin
+.\gradlew.bat :app:testDebugUnitTest
 ```
 
 ## 21. 开发约定

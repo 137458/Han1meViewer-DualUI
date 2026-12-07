@@ -54,6 +54,40 @@ COUI-Kit and does not modify any part of it. Source code for the unmodified
 library is available from its upstream project, as required by the Mozilla
 Public License 2.0.
 
+## mpv-android-lite / FFmpeg (GPL-3.0, GPL-2.0+, LGPL-2.1+, MIT)
+
+Local trimmed native playback AAR bundled at:
+  app/libs/mpv-android-lite-0.1.7.aar
+
+  Upstream wrapper: https://github.com/abdallahmehiz/mpv-android (tag v0.1.7, MIT)
+  Upstream mpv:     https://github.com/mpv-player/mpv (v0.42.0, GPL-2.0-or-later / LGPL-2.1-or-later)
+  Upstream FFmpeg:  https://ffmpeg.org/ (n7.1.1, built with --enable-gpl --enable-version3)
+  SPDX-License-Identifier: GPL-3.0-or-later (effective for the GPLv3-configured FFmpeg/mpv native build)
+
+Disclosure and source correspondence:
+  The bundled FFmpeg native libraries in app/libs/mpv-android-lite-0.1.7.aar
+  are compiled with `--enable-gpl --enable-version3` (see
+  `docs/mpv-trim/ffmpeg-trimmed.sh` line 64) and are therefore subject to
+  GNU General Public License v3.0 (GPL-3.0). The exact build configuration,
+  trimmed component list, and build instructions are published in this
+  repository under `docs/mpv-trim/ffmpeg-trimmed.sh` and `docs/mpv-trim/PLAN.md`.
+  Corresponding unmodified upstream source code is available from the upstream
+  mpv-android, mpv, and FFmpeg repositories listed above.
+
+## Additional Runtime and Desugaring Dependencies
+
+- Core Library Desugaring (`com.android.tools:desugar_jdk_libs:2.1.5`)
+  SPDX-License-Identifier: GPL-2.0-only WITH Classpath-exception-2.0
+- CrashX (`io.github.tutorialsandroid:crashx:7.0.1`, derived from CustomActivityOnCrash)
+  SPDX-License-Identifier: Apache-2.0
+- compose-avatar-cropper (`cn.mucute:compose-avatar-cropper:1.0.0`)
+  SPDX-License-Identifier: Apache-2.0
+- AndroidX libraries (`androidx.biometric:biometric:1.1.0`,
+  `androidx.core:core-splashscreen:1.2.0`, `androidx.datastore:datastore:1.1.7`,
+  `androidx.datastore:datastore-core-okio:1.1.7`, `androidx.window:window-core:1.5.1`,
+  and Jetpack / Compose / Media3 / Navigation 3 / Room / WorkManager artifacts)
+  SPDX-License-Identifier: Apache-2.0
+
 ------------------------------------------------------------------------
 
 Dependency attribution, license boundaries and the automated compliance
