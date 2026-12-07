@@ -131,10 +131,11 @@ object DatabaseMigrationGuard {
         return MigrationFailureKind.UNKNOWN
     }
 
-    /** 单层归类：先认 Room 的固定文案，再按 SQLite 异常类型名判断，未命中交给外层继续看 cause。 */
+    /** 单层归类：先认 Room 的固定文案，再按 SQLite 异常类型及其父类链判断，未命中交给外层继续看 cause。 */
     private fun classifySingle(throwable: Throwable): MigrationFailureKind? {
         val message = throwable.message.orEmpty().lowercase()
-        val typeName = throwable.javaClass.name
+        val hasSqliteException = generateSequence<Class<*>>(throwable.javaClass) { it.superclass }
+            .any { it.name.contains("SQLiteException") }
         return when {
             message.contains("a migration from") && message.contains("not found") ->
                 MigrationFailureKind.MISSING_MIGRATION
@@ -146,7 +147,11 @@ object DatabaseMigrationGuard {
             message.contains("pre-packaged database has an invalid schema") ->
                 MigrationFailureKind.SCHEMA_MISMATCH
 
-            typeName.contains("SQLiteException") -> MigrationFailureKind.SQLITE_ERROR
+            message.contains("database disk image is malformed") ||
+                message.contains("file is not a database") ->
+                MigrationFailureKind.SQLITE_ERROR
+
+            hasSqliteException -> MigrationFailureKind.SQLITE_ERROR
             else -> null
         }
     }

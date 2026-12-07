@@ -9,6 +9,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.yenaly.han1meviewer.logic.DatabaseRepo
 import com.yenaly.han1meviewer.logic.entity.CheckInRecordEntity
 import com.yenaly.han1meviewer.logic.entity.SideDishEntity
 
@@ -23,13 +24,13 @@ abstract class CheckInRecordDatabase : RoomDatabase() {
 
     companion object {
         private const val TAG = "CheckInRecordDatabase"
-        private const val DB_NAME = "check_in_records"
+        internal const val DB_NAME = "check_in_records"
 
         /** 必须与 @Database(version) 一致；升版本时要同时补一跳 Migration，否则启动即显式失败。 */
-        private const val SCHEMA_VERSION = 4
+        internal const val SCHEMA_VERSION = 4
 
         /** 本库从版本 1 开始发版，1→SCHEMA_VERSION 的每一跳都必须有迁移。 */
-        private const val OLDEST_SUPPORTED_VERSION = 1
+        internal const val OLDEST_SUPPORTED_VERSION = 1
 
         @Volatile
         private var INSTANCE: CheckInRecordDatabase? = null
@@ -112,6 +113,7 @@ abstract class CheckInRecordDatabase : RoomDatabase() {
                     toVersion = SCHEMA_VERSION,
                     onFailure = { failure ->
                         Log.e(TAG, "打开失败，保留旧库待处理：" + failure.toDiagnosticLine())
+                        DatabaseRepo.recordMigrationFailure(failure)
                     },
                 ) {
                     Room.databaseBuilder(
@@ -122,6 +124,13 @@ abstract class CheckInRecordDatabase : RoomDatabase() {
                         .addMigrations(*MIGRATIONS)
                         .build()
                 }.also { INSTANCE = it }
+            }
+        }
+
+        internal fun resetInstance() {
+            synchronized(this) {
+                runCatching { INSTANCE?.close() }
+                INSTANCE = null
             }
         }
     }

@@ -39,18 +39,42 @@ data class VideoComments(
         //举报相关
         val redirectUrl: String? = null,
         val reportableId: String? = null,
-        val reportableType: String? = null
+        val reportableType: String? = null,
+        // 无 ID 子评论在单次回复列表中的稳定出现序号，防止 LazyColumn key 冲撞
+        val replySequence: Int? = null,
     ) {
 
         val replyTargetIdOrNull get() = post.foreignId ?: id
-        val stableKey get() = replyTargetIdOrNull
-            ?: reportableId
-            ?: buildString {
+
+        /**
+         * 唯一业务 ID：父评论优先取 [replyTargetIdOrNull]；子评论场景下部分节点会把父 ID
+         * 放在 `post.foreignId` 导致兄弟回复同值，因此子评论只认可 [id] 与 [reportableId]。
+         */
+        val uniqueIdOrNull: String?
+            get() = if (isChildComment) {
+                id?.takeIf { it.isNotBlank() && it != "-1" }
+                    ?: reportableId?.takeIf { it.isNotBlank() }
+            } else {
+                replyTargetIdOrNull?.takeIf { it.isNotBlank() && it != "-1" }
+                    ?: reportableId?.takeIf { it.isNotBlank() }
+            }
+
+        /** 与 [com.yenaly.han1meviewer.ui.comment.viewmodel.ChildCommentExpansion.replyIdentity] 共用的无序号基础标识。 */
+        val identityBase: String
+            get() = uniqueIdOrNull ?: buildString {
+                if (isChildComment) append("child|")
                 append(username)
                 append('|')
                 append(date)
                 append('|')
                 append(content.hashCode())
+            }
+
+        val stableKey: String
+            get() = if (isChildComment && uniqueIdOrNull == null && replySequence != null) {
+                "$identityBase#$replySequence"
+            } else {
+                identityBase
             }
         val realLikesCount get() = thumbUp
         fun incLikesCount(cancel: Boolean = false): VideoComment {

@@ -29,20 +29,48 @@ object ChildCommentExpansion {
         )
 
     /**
-     * 回覆的身份：回覆没有 comment-id，且同一父评论下所有回覆的 replyTargetIdOrNull 相同，
-     * 所以只能用「作者 + 日期 + 内容」区分，避免把兄弟回覆当成同一条。
+     * 回复的身份：直接复用 [VideoComments.VideoComment.identityBase]，与 `stableKey` 保持同一口径。
+     * 无 ID 子评论在同父评论下会按作者 + 日期 + 内容指纹区分，避免把兄弟回复误判为同一条。
      */
-    fun replyIdentity(reply: VideoComments.VideoComment): String =
-        "${reply.username}|${reply.date}|${reply.content}"
+    fun replyIdentity(reply: VideoComments.VideoComment): String = reply.identityBase
 
-    /** 追加一则回覆；同一则回覆重复到达（重试、重复点击）时不重复插入，保证反复展开幂等。 */
+    /**
+     * 为无 ID 子评论分配稳定序号后缀，避免同作者同分钟同内容回复在 LazyColumn 中触发 duplicate key 崩溃。
+     */
+    fun withStableSequences(
+        replies: List<VideoComments.VideoComment>,
+    ): List<VideoComments.VideoComment> {
+        val seenCounts = mutableMapOf<String, Int>()
+        return replies.map { reply ->
+            if (!reply.isChildComment || reply.uniqueIdOrNull != null) {
+                reply
+            } else {
+                val base = replyIdentity(reply)
+                val seq = seenCounts.getOrDefault(base, 0)
+                seenCounts[base] = seq + 1
+                if (reply.replySequence == seq) reply else reply.copy(replySequence = seq)
+            }
+        }
+    }
+
+    /** 追加一则回复；同一则回复重复到达（重试、重复点击）时不重复插入，保证反复展开幂等。 */
     fun appendReply(
         existing: List<VideoComments.VideoComment>,
         reply: VideoComments.VideoComment,
     ): List<VideoComments.VideoComment> {
         val identity = replyIdentity(reply)
         if (existing.any { replyIdentity(it) == identity }) return existing
-        return existing + reply
+        val indexedReply = if (
+            reply.isChildComment &&
+            reply.uniqueIdOrNull == null &&
+            reply.replySequence == null
+        ) {
+            val nextSeq = existing.count { replyIdentity(it) == identity }
+            reply.copy(replySequence = nextSeq)
+        } else {
+            reply
+        }
+        return existing + indexedReply
     }
 
     /** 定位被回覆的父评论并累加计数；父评论不在当前列表时原样返回。 */

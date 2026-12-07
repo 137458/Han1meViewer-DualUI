@@ -3,6 +3,7 @@
 package com.yenaly.han1meviewer.ui.comment.viewmodel
 
 import com.yenaly.han1meviewer.logic.model.VideoComments
+import com.yenaly.han1meviewer.ui.viewmodel.PagedListLoader
 
 /** 一页评论并入既有列表后的结果：累积列表与本次真正新增的条数。 */
 data class CommentPageMerge(
@@ -27,9 +28,8 @@ object CommentPagingModel {
         incoming: List<VideoComments.VideoComment>,
         key: (VideoComments.VideoComment) -> Any? = { it.stableKey },
     ): CommentPageMerge {
-        val seen = existing.mapNotNull(key).toHashSet()
-        val added = incoming.filter { item -> key(item)?.let { seen.add(it) } != false }
-        return CommentPageMerge(existing + added, added.size)
+        val (comments, addedCount) = PagedListLoader.mergeByKey(existing, incoming, key)
+        return CommentPageMerge(comments, addedCount)
     }
 
     /** 用累积后的列表重建载荷，保留服务端给的 csrfToken、当前用户与分页字段。 */

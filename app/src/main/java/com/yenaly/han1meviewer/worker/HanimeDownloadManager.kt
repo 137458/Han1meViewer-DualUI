@@ -16,8 +16,10 @@ import com.yenaly.han1meviewer.logic.state.DownloadState
 import com.yenaly.han1meviewer.util.ext.applicationContext
 import com.yenaly.han1meviewer.util.net.runSuspendCatching
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
@@ -26,8 +28,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -55,9 +55,108 @@ object HanimeDownloadManager {
     /** 任务异常终止（DB 未终态化）后的自动重排次数上限，超过则标记失败，防止死循环 */
     private const val MAX_ANOMALY_RELAUNCH = 3
 
+    /**
+     * 动态并发槽位门控：全生命周期保持单一实例与同一把锁，避免在 setter 中替换
+     * Semaphore 对象导致在途任务释放旧信号量、新旧并发上限相互穿透。
+     */
+    @OptIn(InternalCoroutinesApi::class)
+    internal class DynamicPermitGate(initialLimit: Int) {
+        private val lock = Any()
+        private var limit = DownloadQueueScheduler.normalizeLimit(initialLimit)
+        private var active = 0
+        private val waiters = ArrayDeque<CancellableContinuation<Unit>>()
+
+        val activePermits: Int
+            get() = synchronized(lock) { active }
+
+        val currentLimit: Int
+            get() = synchronized(lock) { limit }
+
+        fun setLimit(newLimit: Int) {
+            val normalized = DownloadQueueScheduler.normalizeLimit(newLimit)
+            val toResume = mutableListOf<Pair<CancellableContinuation<Unit>, Any>>()
+            synchronized(lock) {
+                limit = normalized
+                drainWaitersLocked(toResume)
+            }
+            toResume.forEach { (cont, token) -> cont.completeResume(token) }
+        }
+
+        suspend fun <T> withPermit(block: suspend () -> T): T {
+            acquire()
+            try {
+                return block()
+            } finally {
+                release()
+            }
+        }
+
+        suspend fun acquire() {
+            val immediate = synchronized(lock) {
+                if (active < limit) {
+                    active++
+                    true
+                } else {
+                    false
+                }
+            }
+            if (immediate) return
+            suspendCancellableCoroutine { cont ->
+                var token: Any? = null
+                synchronized(lock) {
+                    if (active < limit) {
+                        token = cont.tryResume(Unit)
+                        if (token != null) active++
+                    } else {
+                        waiters.addLast(cont)
+                    }
+                }
+                if (token != null) {
+                    cont.completeResume(token)
+                } else {
+                    cont.invokeOnCancellation {
+                        synchronized(lock) { waiters.remove(cont) }
+                    }
+                }
+            }
+        }
+
+        fun release() {
+            val toResume = mutableListOf<Pair<CancellableContinuation<Unit>, Any>>()
+            synchronized(lock) {
+                if (active > 0) active--
+                drainWaitersLocked(toResume)
+            }
+            toResume.forEach { (cont, token) -> cont.completeResume(token) }
+        }
+
+        private fun drainWaitersLocked(
+            toResume: MutableList<Pair<CancellableContinuation<Unit>, Any>>,
+        ) {
+            while (active < limit && waiters.isNotEmpty()) {
+                val next = waiters.removeFirst()
+                val token = next.tryResume(Unit)
+                if (token != null) {
+                    active++
+                    toResume += next to token
+                }
+            }
+        }
+    }
+
+    internal fun taskKey(videoCode: String, quality: String?): String {
+        val normalizedQuality = quality.orEmpty().trim()
+        return if (normalizedQuality.isEmpty()) videoCode else "${videoCode}_${normalizedQuality}"
+    }
+
+    private fun taskKey(args: HanimeDownloadWorker.Args): String = taskKey(args.videoCode, args.quality)
+
     // 注意：必须声明在 maxConcurrentDownloadCount 之前——
-    // 其 setter 会 trySend，而 init 块按声明顺序执行
+    // 其 setter 会 trySend / setLimit，而 init 块按声明顺序执行
     private val downloadChannel = Channel<DownloadMsg>(capacity = Channel.UNLIMITED)
+
+    // 统一并发槽位门控（与调度器上限同源，作为第二道闸）
+    private val permitGate = DynamicPermitGate(1)
 
     /** 待生效的并发上限：setter 可能来自任意线程，只在消息循环里落进调度器 */
     @Volatile
@@ -65,7 +164,7 @@ object HanimeDownloadManager {
 
     // Channel 内部状态：活跃槽位与等待队列，顺序由优先级决定
     private val scheduler = DownloadQueueScheduler<HanimeDownloadWorker.Args>(
-        keyOf = { it.videoCode },
+        keyOf = ::taskKey,
         initialLimit = 1,
     )
 
@@ -73,8 +172,7 @@ object HanimeDownloadManager {
         set(value) {
             field = DownloadQueueScheduler.normalizeLimit(value)
             pendingLimit = field
-            // 如果更新并发数，重新创建 semaphore
-            semaphore = Semaphore(field)
+            permitGate.setLimit(field)
             // 并发数变化（尤其是调大）后立即尝试推进等待队列，
             // 否则要等到下一个活跃任务完成才会有任务被拉起
             downloadChannel.trySend(DownloadMsg.ProcessNext)
@@ -84,11 +182,7 @@ object HanimeDownloadManager {
     // 此时 lateinit 的 applicationContext 尚未赋值，静态初始化访问会直接崩溃（P6H-1 实测）。
     private val workManager by lazy { WorkManager.getInstance(applicationContext) }
 
-    // 信号量限制同时下载的任务数量（与调度器上限同源，作为第二道闸）
-    private var semaphore: Semaphore = Semaphore(1)
-
-
-    // 任务异常终止后的重排次数（videoCode -> 次数），用于防止病态任务无限重排
+    // 任务异常终止后的重排次数（taskKey -> 次数），用于防止病态任务无限重排
     private val anomalyRelaunchCounts = mutableMapOf<String, Int>()
 
     // 协程 Scope，用于管理 channel 与任务协程
@@ -251,16 +345,17 @@ object HanimeDownloadManager {
     }
 
     private suspend fun handleStop(args: HanimeDownloadWorker.Args) {
-        val outcome = scheduler.pause(args.videoCode)
+        val key = taskKey(args)
+        val outcome = scheduler.pause(key)
         val stopped = outcome.stopped
         if (stopped != null) {
-            Log.d(TAG, "停止任务：${args.videoCode}")
+            Log.d(TAG, "停止任务：$key")
             stopWork(stopped.task)
         } else {
             if (outcome.wasWaiting) {
-                Log.d(TAG, "停止排队中的任务：${args.videoCode}")
+                Log.d(TAG, "停止排队中的任务：$key")
             } else {
-                Log.e(TAG, "停止任务，不应该走到这里：${args.videoCode}")
+                Log.e(TAG, "停止任务，不应该走到这里：$key")
             }
             markPaused(args)
         }
@@ -268,11 +363,12 @@ object HanimeDownloadManager {
     }
 
     private suspend fun handleDelete(args: HanimeDownloadWorker.Args) {
-        val outcome = scheduler.cancel(args.videoCode)
+        val key = taskKey(args)
+        val outcome = scheduler.cancel(key)
         if (outcome.removed != null) {
-            Log.d(TAG, "从正在下载列表中删除任务：${args.videoCode}")
+            Log.d(TAG, "从正在下载列表中删除任务：$key")
         } else {
-            Log.d(TAG, "从等待队列中删除任务：${args.videoCode}")
+            Log.d(TAG, "从等待队列中删除任务：$key")
         }
         deleteWork(args)
         launchAll(outcome.promoted)
@@ -291,36 +387,37 @@ object HanimeDownloadManager {
     }
 
     /**
-     * 启动下载任务：占用信号量许可、启动 WorkManager 任务并等待其结束。
+     * 启动下载任务：占用动态并发槽位、启动 WorkManager 任务并等待其结束。
      */
     private fun launchDownload(ticket: DownloadQueueScheduler.Ticket<HanimeDownloadWorker.Args>) {
         val args = ticket.task
+        val key = taskKey(args)
         scope.launch {
             try {
-                // 使用 semaphore.withPermit 来确保同时只有规定数量的任务在执行
-                semaphore.withPermit {
-                    Log.d(TAG, "launchDownload (start): ${args.videoCode}, token=${ticket.token}")
+                // 使用单一 permitGate 实例，避免运行期替换 Semaphore 导致槽位计数失真
+                permitGate.withPermit {
+                    Log.d(TAG, "launchDownload (start): $key, token=${ticket.token}")
                     // 启动 WorkManager 任务
                     val workId = startWork(args, ticket.redownload)
                     Log.d(
                         TAG,
-                        "WorkManager 已入队：videoCode=${args.videoCode}, workId=$workId, " +
+                        "WorkManager 已入队：key=$key, workId=$workId, " +
                                 "redownload=${ticket.redownload}"
                     )
                     // 轮询等待 WorkManager 任务完成
-                    awaitWorkCompletion(args.videoCode, workId.toString())
+                    awaitWorkCompletion(key, workId.toString())
                 }
             } catch (e: CancellationException) {
                 // 本协程被取消才真正向上抛（finally 仍会清理槽位）
                 currentCoroutineContext().ensureActive()
-                Log.e(TAG, "launchDownload 异常：${args.videoCode}", e)
+                Log.e(TAG, "launchDownload 异常：$key", e)
             } catch (t: Throwable) {
                 // startWork / 等待过程中的意外异常不能让槽位永久泄漏
-                Log.e(TAG, "launchDownload 异常：${args.videoCode}", t)
+                Log.e(TAG, "launchDownload 异常：$key", t)
             } finally {
                 // 只释放自己那份槽位：token 不匹配说明任务已被 REPLACE 重排
-                val promoted = scheduler.finish(args.videoCode, ticket.token)
-                Log.d(TAG, "launchDownload (end): ${args.videoCode}")
+                val promoted = scheduler.finish(key, ticket.token)
+                Log.d(TAG, "launchDownload (end): $key")
                 // 对账：work 结束后 DB 仍是 Queued/Downloading，说明 worker 未能
                 // 正常终态化（典型：finally 写库被协程取消打断）。重新入队重试，
                 // 而不是把任务留在"卡在队列中"的孤儿状态。
@@ -335,23 +432,23 @@ object HanimeDownloadManager {
                                 entity.state == DownloadState.Unknown
                                 )
                     ) {
-                        val count = anomalyRelaunchCounts.merge(args.videoCode, 1, Int::plus) ?: 1
+                        val count = anomalyRelaunchCounts.merge(key, 1, Int::plus) ?: 1
                         if (count <= MAX_ANOMALY_RELAUNCH) {
                             Log.w(
                                 TAG,
-                                "任务异常终止（state=${entity.state}），重新入队：${args.videoCode} " +
+                                "任务异常终止（state=${entity.state}），重新入队：$key " +
                                         "($count/$MAX_ANOMALY_RELAUNCH)"
                             )
                             downloadChannel.trySend(DownloadMsg.Add(args, state = entity.state))
                         } else {
-                            Log.e(TAG, "任务反复异常终止，标记为失败：${args.videoCode}")
-                            anomalyRelaunchCounts.remove(args.videoCode)
+                            Log.e(TAG, "任务反复异常终止，标记为失败：$key")
+                            anomalyRelaunchCounts.remove(key)
                             DatabaseRepo.HanimeDownload.update(
                                 entity.copy(state = DownloadState.Failed)
                             )
                         }
                     } else {
-                        anomalyRelaunchCounts.remove(args.videoCode)
+                        anomalyRelaunchCounts.remove(key)
                     }
                 }
                 launchAll(promoted)
@@ -384,8 +481,9 @@ object HanimeDownloadManager {
                 )
             )
         }.apply {
+            val workName = taskKey(args)
             workManager.beginUniqueWork(
-                args.videoCode, ExistingWorkPolicy.REPLACE, this
+                workName, ExistingWorkPolicy.REPLACE, this
             ).enqueue().await()
         }.id
 
@@ -393,10 +491,14 @@ object HanimeDownloadManager {
      * 取消正在执行的 WorkManager 任务
      */
     private suspend fun stopWork(args: HanimeDownloadWorker.Args) {
+        val workName = taskKey(args)
         runSuspendCatching {
-            workManager.cancelUniqueWork(args.videoCode).await()
+            workManager.cancelUniqueWork(workName).await()
+            if (workName != args.videoCode) {
+                workManager.cancelUniqueWork(args.videoCode).await()
+            }
             markPaused(args)
-            Log.d(TAG, "stopWork (cancelUniqueWork): ${args.videoCode}")
+            Log.d(TAG, "stopWork (cancelUniqueWork): $workName")
         }.onFailure { t -> // 上述方法可能无法取消任务
             t.printStackTrace()
             markPaused(args)
@@ -450,25 +552,25 @@ object HanimeDownloadManager {
      * 改为轮询 WorkManager 真值：任务结束（含 CANCELLED）或 workId 消失
      * （被替换/删除，原 work 不可能继续下载）都视为结束，不会永久挂起。
      */
-    private suspend fun awaitWorkCompletion(videoCode: String, workId: String) {
+    private suspend fun awaitWorkCompletion(workName: String, workId: String) {
         while (true) {
             val infos = try {
-                workManager.getWorkInfosForUniqueWork(videoCode).awaitFuture()
+                workManager.getWorkInfosForUniqueWork(workName).awaitFuture()
             } catch (e: CancellationException) {
                 // 只有"本协程"被取消才向上抛；future 自身被取消（少见）
                 // 在 JVM 上同样是 CancellationException，需区分，否则任务会脱离管理
                 currentCoroutineContext().ensureActive()
-                Log.w(TAG, "awaitWorkCompletion future 被取消：$videoCode")
+                Log.w(TAG, "awaitWorkCompletion future 被取消：$workName")
                 null
             } catch (t: Throwable) {
                 // 查询失败（瞬时 binder 异常等）不视为结束，下轮重试
-                Log.w(TAG, "awaitWorkCompletion 查询失败：$videoCode, ${t.message}")
+                Log.w(TAG, "awaitWorkCompletion 查询失败：$workName, ${t.message}")
                 null
             }
             if (infos != null) {
                 val info = infos.firstOrNull { it.id.toString() == workId }
                 if (info == null || info.state.isFinished) {
-                    Log.d(TAG, "任务结束：$videoCode (state=${info?.state})")
+                    Log.d(TAG, "任务结束：$workName (state=${info?.state})")
                     return
                 }
             }

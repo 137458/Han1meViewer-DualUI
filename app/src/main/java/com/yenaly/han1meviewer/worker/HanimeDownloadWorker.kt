@@ -47,6 +47,7 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -194,7 +195,8 @@ class HanimeDownloadWorker @AssistedInject constructor(
     private val downloadId = Random.nextInt()
 
     private val mainScope = CoroutineScope(Dispatchers.Main.immediate)
-    private val dbScope = CoroutineScope(Dispatchers.IO)
+    private val dbScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val coverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override suspend fun doWork(): Result {
         Log.i(
@@ -316,9 +318,9 @@ class HanimeDownloadWorker @AssistedInject constructor(
             val file = HFileManager.getDownloadVideoFile(
                 context = context, title = hanimeName, quality = quality, suffix = videoType, videoCode = videoCode
             )
-            val safUri = SafFileManager.getDownloadVideoFileUri(context, videoCode, createVideoName(hanimeName, quality, videoType))
-            // 检查是否需要重下载
+            // 检查是否需要重下载或删除：先清理双存储目录再决定是否创建 SAF 目标文件
             if (shouldRedownload || shouldDelete) {
+                SafFileManager.deleteDownloadVideoFolder(applicationContext, videoCode)
                 HFileManager.getDownloadVideoFolder(context, videoCode).deleteRecursively()
                 DatabaseRepo.HanimeDownload.delete(videoCode)
                 if (shouldDelete) {
@@ -326,6 +328,9 @@ class HanimeDownloadWorker @AssistedInject constructor(
                     return@withContext Result.success()
                 }
             }
+            val safUri = SafFileManager.getDownloadVideoFileUri(
+                context, videoCode, createVideoName(hanimeName, quality, videoType)
+            )
             var entity = try {
                 DatabaseRepo.HanimeDownload.find(videoCode, quality) ?: run {
                     createNewRaf(file)
@@ -405,7 +410,7 @@ class HanimeDownloadWorker @AssistedInject constructor(
             }
 
             if (entity.coverUri == null) {
-                updateCoverImage(entity)
+                coverScope.updateCoverImage(entity)
             }
             if (isInWaitingQueue) {
                 Log.i(TAG, "等待队列占位路径，仅入库不下载：videoCode=$videoCode")
@@ -509,6 +514,7 @@ class HanimeDownloadWorker @AssistedInject constructor(
                             Log.i(TAG, "download: server ignored Range header (200), restart from beginning")
                             logDownloadResult("restart", "range_ignored")
                             downloadedLength = 0L
+                            safChannel?.truncate(0L)
                             raf?.seek(0L)
                             safChannel?.position(0L)
                         }
@@ -517,6 +523,7 @@ class HanimeDownloadWorker @AssistedInject constructor(
                             Log.i(TAG, "download: 416 Range Not Satisfiable, restart from beginning")
                             logDownloadResult("restart", "range_not_satisfiable")
                             downloadedLength = 0L
+                            safChannel?.truncate(0L)
                             raf?.seek(0L)
                             safChannel?.position(0L)
                             currentResponse.closeQuietly()
@@ -526,7 +533,10 @@ class HanimeDownloadWorker @AssistedInject constructor(
 
                         DownloadResumePolicy.RangeAction.Fail -> {
                             val reason = currentResponse.toDownloadErrorMessage()
-                            logDownloadResult("failure", "http_${currentResponse.code}")
+                            val statusCode = currentResponse.code
+                            currentResponse.closeQuietly()
+                            response = null
+                            logDownloadResult("failure", "http_$statusCode")
                             showFailureNotification(reason)
                             mainScope.launch {
                                 GlobalToasts.show(
@@ -565,7 +575,9 @@ class HanimeDownloadWorker @AssistedInject constructor(
                             len = bodyStream.read(buffer)
                         }
                     } catch (e: IOException) {
-                        if (!e.isStreamResetCancel() || retryCount >= MAX_STREAM_RETRY_COUNT) {
+                        if (!e.isStreamResetCancel() ||
+                            !DownloadRetryBackoff.canRetry(retryCount, MAX_STREAM_RETRY_COUNT)
+                        ) {
                             throw e
                         }
                         retryCount++
@@ -593,9 +605,12 @@ class HanimeDownloadWorker @AssistedInject constructor(
                             )
                             logDownloadResult("restart", "integrity_${integrity.name.lowercase()}")
                             downloadedLength = 0L
-                            // 只有"超出目标长度"才会在文件尾部留下多余字节，需要截断；
-                            // 偏短的文件从头覆盖写即可
-                            if (integrity == DownloadResumePolicy.Integrity.Over) safChannel?.truncate(0L)
+                            // 整段重下时（含偏短与超出目标长度）统一将 SAF 通道截断归零，避免残留旧字节
+                            if (integrity == DownloadResumePolicy.Integrity.Over ||
+                                integrity == DownloadResumePolicy.Integrity.Short
+                            ) {
+                                safChannel?.truncate(0L)
+                            }
                             raf?.seek(0L)
                             safChannel?.position(0L)
                             continue
@@ -749,23 +764,27 @@ class HanimeDownloadWorker @AssistedInject constructor(
 
     private fun CoroutineScope.updateCoverImage(entity: HanimeDownloadEntity) {
         launch {
-            val imgRes = SingletonImageLoader.get(context).execute(
-                ImageRequest.Builder(context).data(entity.coverUrl).build()
-            )
-            val (os, uri) = SafFileManager.openOutputStreamForCover(
-                context, entity.videoCode, entity.title
-            )
-            val isSuccess = os?.use { out -> imgRes.image?.toBitmap()?.saveTo(out) == true } ?: false
-            if (isSuccess && uri != null) {
-                val coverUriStr = uri.toString()
-                withContext(Dispatchers.IO) {
+            try {
+                val imgRes = SingletonImageLoader.get(context).execute(
+                    ImageRequest.Builder(context).data(entity.coverUrl).build()
+                )
+                val (os, uri) = SafFileManager.openOutputStreamForCover(
+                    context, entity.videoCode, entity.title
+                )
+                val isSuccess = os?.use { out -> imgRes.image?.toBitmap()?.saveTo(out) == true } ?: false
+                if (isSuccess && uri != null) {
+                    val coverUriStr = uri.toString()
                     // 必须只更新 coverUri 字段：此处 entity 是封面开始下载前的旧快照，
                     // 整行 update 会把期间已变化的状态（state/downloadedLength）冲掉
                     DatabaseRepo.HanimeDownload.updateCoverUri(
                         entity.videoCode, entity.quality, coverUriStr
                     )
+                    entity.coverUri = coverUriStr
                 }
-                entity.coverUri = coverUriStr
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                Log.w(TAG, "封面下载失败，已忽略: ${t.message}", t)
             }
         }
     }

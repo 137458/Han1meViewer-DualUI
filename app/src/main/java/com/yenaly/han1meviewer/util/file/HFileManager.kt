@@ -14,12 +14,15 @@ object HFileManager {
     val illegalCharsRegex = Regex("""["*/:<>?\\|\x00-\x1F\x7F]""")
 
 
+    private val noMediaLock = Any()
+
     /**
      * 获取 App 的下载主目录，如写入失败则切换为私有目录，
-     * 使用 [SafFileManager] 可自定义目录
+     * 使用 [SafFileManager] 可自定义目录。
+     * 目录创建后使用 [NoMediaPolicy] 写入 `.nomedia` 并清理历史改名副本。
      */
     fun getAppDownloadFolder(context: Context): File {
-        return if (Preferences.isUsePrivateStorage) {
+        val folder = if (Preferences.isUsePrivateStorage) {
             File(
                 context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), APP_NAME
             )
@@ -28,6 +31,25 @@ object HFileManager {
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
                 APP_NAME
             )
+        }
+        ensureNoMedia(folder)
+        return folder
+    }
+
+    internal fun ensureNoMedia(folder: File) {
+        synchronized(noMediaLock) {
+            runCatching {
+                if (!folder.exists() && !folder.mkdirs()) return
+                if (!folder.isDirectory) return
+                val existingNames = folder.list().orEmpty().toList()
+                val plan = NoMediaPolicy.plan(existingNames)
+                plan.duplicateNames.forEach { duplicateName ->
+                    File(folder, duplicateName).takeIf { it.isFile }?.delete()
+                }
+                if (plan.shouldCreate) {
+                    File(folder, NoMediaPolicy.FILE_NAME).createNewFile()
+                }
+            }
         }
     }
 

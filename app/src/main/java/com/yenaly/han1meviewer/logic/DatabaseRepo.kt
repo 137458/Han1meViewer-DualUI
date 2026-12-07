@@ -1,10 +1,16 @@
 package com.yenaly.han1meviewer.logic
 
+import android.content.Context
 import android.util.Log
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.dao.CheckInRecordDatabase
+import com.yenaly.han1meviewer.logic.dao.DatabaseMigrationException
+import com.yenaly.han1meviewer.logic.dao.DatabaseMigrationGuard
 import com.yenaly.han1meviewer.logic.dao.DownloadDatabase
 import com.yenaly.han1meviewer.logic.dao.HistoryDatabase
+import com.yenaly.han1meviewer.logic.dao.IncompleteMigrationPathException
+import com.yenaly.han1meviewer.logic.dao.MigrationFailure
+import com.yenaly.han1meviewer.logic.dao.MigrationFailureKind
 import com.yenaly.han1meviewer.logic.dao.MiscellanyDatabase
 import com.yenaly.han1meviewer.logic.entity.CheckInRecordEntity
 import com.yenaly.han1meviewer.logic.entity.HKeyframeEntity
@@ -19,12 +25,17 @@ import com.yenaly.han1meviewer.logic.entity.download.HanimeDownloadEntity
 import com.yenaly.han1meviewer.logic.model.SearchOption
 import com.yenaly.han1meviewer.util.ext.applicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
 import java.io.FileNotFoundException
+import kotlin.properties.ReadOnlyProperty
+import kotlin.reflect.KProperty
 
 /**
  * @project Hanime1
@@ -33,8 +44,110 @@ import java.io.FileNotFoundException
  */
 object DatabaseRepo {
 
+    private val resettableLazies = mutableListOf<ResettableLazy<*>>()
+
+    private class ResettableLazy<T>(
+        private val initializer: () -> T,
+    ) : ReadOnlyProperty<Any?, T> {
+        @Volatile
+        private var cached: T? = null
+
+        override fun getValue(thisRef: Any?, property: KProperty<*>): T =
+            cached ?: synchronized(this) {
+                cached ?: initializer().also { cached = it }
+            }
+
+        fun reset() {
+            synchronized(this) { cached = null }
+        }
+    }
+
+    private fun <T> resettableLazy(initializer: () -> T): ResettableLazy<T> =
+        ResettableLazy(initializer).also { synchronized(resettableLazies) { resettableLazies += it } }
+
+    val ALL_DATABASE_NAMES: List<String> = listOf(
+        HistoryDatabase.DB_NAME,
+        DownloadDatabase.DB_NAME,
+        MiscellanyDatabase.DB_NAME,
+        CheckInRecordDatabase.DB_NAME,
+    )
+
+    private val _lastMigrationFailure = MutableStateFlow<MigrationFailure?>(null)
+
+    /** 最近一次数据库迁移或损坏失败记录；正常状态为 null。 */
+    val lastMigrationFailure: StateFlow<MigrationFailure?> = _lastMigrationFailure.asStateFlow()
+
+    internal fun recordMigrationFailure(failure: MigrationFailure) {
+        _lastMigrationFailure.value = failure
+    }
+
+    fun clearMigrationFailure() {
+        _lastMigrationFailure.value = null
+    }
+
+    /** 判断异常是否属于数据库迁移失败或库文件损坏。 */
+    fun isMigrationOrCorruptionError(throwable: Throwable): Boolean {
+        if (throwable is IncompleteMigrationPathException || throwable is DatabaseMigrationException) {
+            return true
+        }
+        return DatabaseMigrationGuard.classify(throwable) != MigrationFailureKind.UNKNOWN
+    }
+
+    /** 若 [throwable] 为迁移或损坏异常，记录到 [lastMigrationFailure] 并返回对应诊断记录。 */
+    fun recordFailureIfMigrationOrCorruption(
+        databaseName: String,
+        fromVersion: Int,
+        toVersion: Int,
+        throwable: Throwable,
+        occurredAtMillis: Long = System.currentTimeMillis(),
+    ): MigrationFailure? {
+        if (!isMigrationOrCorruptionError(throwable)) return null
+        val failure = (throwable as? DatabaseMigrationException)?.failure
+            ?: DatabaseMigrationGuard.describe(
+                databaseName = databaseName,
+                fromVersion = fromVersion,
+                toVersion = toVersion,
+                throwable = throwable,
+                occurredAtMillis = occurredAtMillis,
+            )
+        _lastMigrationFailure.value = failure
+        return failure
+    }
+
+    /**
+     * 显式用户确认后重建重置损坏或迁移失败的数据库。
+     *
+     * 仅在用户主动确认时调用；会先关闭对应 Room 实例、清理 DAO 惰性缓存并删除库文件，
+     * 使下次访问重新建库。
+     */
+    @Synchronized
+    fun resetCorruptedDatabases(
+        context: Context = applicationContext,
+        databaseNames: Collection<String> = ALL_DATABASE_NAMES,
+    ): List<String> {
+        val targets = databaseNames.toSet()
+        if (HistoryDatabase.DB_NAME in targets) HistoryDatabase.resetInstance()
+        if (DownloadDatabase.DB_NAME in targets) DownloadDatabase.resetInstance()
+        if (MiscellanyDatabase.DB_NAME in targets) MiscellanyDatabase.resetInstance()
+        if (CheckInRecordDatabase.DB_NAME in targets) CheckInRecordDatabase.resetInstance()
+
+        synchronized(resettableLazies) {
+            resettableLazies.forEach { it.reset() }
+        }
+
+        val reset = mutableListOf<String>()
+        targets.forEach { dbName ->
+            context.deleteDatabase(dbName)
+            reset += dbName
+        }
+        if (_lastMigrationFailure.value?.databaseName in targets) {
+            _lastMigrationFailure.value = null
+        }
+        return reset
+    }
+
     object HKeyframe {
-        private val hKeyframeDao = MiscellanyDatabase.instance.hKeyframeDao
+        private val hKeyframeDao by resettableLazy { MiscellanyDatabase.instance.hKeyframeDao }
 
         fun loadAll(keyword: String? = null) =
             if (keyword != null) hKeyframeDao.loadAll(keyword)
@@ -131,7 +244,7 @@ object DatabaseRepo {
     }
 
     object SearchHistory {
-        private val searchHistoryDao = HistoryDatabase.instance.searchHistory
+        private val searchHistoryDao by resettableLazy { HistoryDatabase.instance.searchHistory }
 
         @JvmOverloads
         fun loadAll(keyword: String? = null) =
@@ -149,7 +262,7 @@ object DatabaseRepo {
     }
 
     object HanimeAdvancedSearchRepo {
-        private val dao = HistoryDatabase.instance.hanimeAdvancedSearchHistory
+        private val dao by resettableLazy { HistoryDatabase.instance.hanimeAdvancedSearchHistory }
 
         suspend fun saveSearch(
             query: String?,
@@ -184,7 +297,7 @@ object DatabaseRepo {
     }
 
     object WatchHistory {
-        private val watchHistoryDao = HistoryDatabase.instance.watchHistory
+        private val watchHistoryDao by resettableLazy { HistoryDatabase.instance.watchHistory }
 
         fun loadAll() =
             watchHistoryDao.loadAll()
@@ -223,7 +336,7 @@ object DatabaseRepo {
      * 签到记录库。UI / ViewModel / Widget 只通过这里访问，不再直接持有 DAO。
      */
     object CheckInRecord {
-        private val database by lazy { CheckInRecordDatabase.getDatabase(applicationContext) }
+        private val database by resettableLazy { CheckInRecordDatabase.getDatabase(applicationContext) }
         private val checkInDao get() = database.checkInDao()
         private val sideDishDao get() = database.sideDishDao()
 
@@ -247,10 +360,10 @@ object DatabaseRepo {
             sideDishDao.findExistingCoverVideoCodes(videoCodes)
     }
     object HanimeDownload {
-        private val hanimeDownloadDao = DownloadDatabase.instance.hanimeDownloadDao
+        private val hanimeDownloadDao by resettableLazy { DownloadDatabase.instance.hanimeDownloadDao }
         /** 供需要批量写入的导入流程使用 */
         internal val dao get() = hanimeDownloadDao
-        private val downloadGroupDao = DownloadDatabase.instance.downloadGroupDao
+        private val downloadGroupDao by resettableLazy { DownloadDatabase.instance.downloadGroupDao }
         fun loadAllDownloadingHanime() =
             hanimeDownloadDao.loadAllDownloadingHanime()
 

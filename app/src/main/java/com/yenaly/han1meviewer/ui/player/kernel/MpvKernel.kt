@@ -213,9 +213,10 @@ class MpvKernel(
             PlaybackDegradeStep.SHRINK_CACHE -> {
                 Log.w(TAG, "degrade: shrink demuxer cache after repeated stalls")
                 val bytes = MediaMemoryBudget.mpvDegradedDemuxerMaxBytes()
-                // 同步写属性在核心繁忙时会阻塞到 ANR，统一走控制线程
+                // 同步写属性在核心繁忙时会阻塞到 ANR，统一走控制线程；
+                // 运行期修改需使用 setPropertyString（setOptionString 仅用于初始化阶段）
                 mpvControlThread.execute {
-                    MPVLib.setOptionString("demuxer-max-bytes", bytes.toString())
+                    MPVLib.setPropertyString("demuxer-max-bytes", bytes.toString())
                 }
             }
         }

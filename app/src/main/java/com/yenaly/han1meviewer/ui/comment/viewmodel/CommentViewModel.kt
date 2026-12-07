@@ -25,6 +25,7 @@ import com.yenaly.han1meviewer.util.analytics.HAnalytics
 import com.yenaly.han1meviewer.util.file.loadAssetAs
 import com.yenaly.han1meviewer.util.ext.unsafeLazy
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,6 +70,9 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
     /** 最近一次請求的評論目標（影片代碼或預覽月份），用於避免把上一個月份的預取評論誤用到新的月份。 */
     var lastCommentCode: String? = null
         private set
+
+    private var replyJob: Job? = null
+    private var activeReplyCommentId: String? = null
 
     private val _effects = MutableSharedFlow<UiEffect>(extraBufferCapacity = 8)
     val effects = _effects.asSharedFlow()
@@ -183,15 +187,22 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
         }
     }
 
-    /** 每次获取评论回复时都会重新加载；已有回复时的重拉（下拉刷新）结束后弹 Toast。 */
+    /** 每次获取评论回复时都会重新加载；同一父评论已有回复时的重拉（下拉刷新）结束后弹 Toast。 */
     fun getCommentReply(commentId: String) {
-        val userRefresh = _videoReplyStateFlow.value is PageState.Success
-        viewModelScope.launch {
-            _videoReplyStateFlow.value = PageState.Loading
+        val sameTarget = activeReplyCommentId == commentId
+        val userRefresh = sameTarget && _videoReplyStateFlow.value is PageState.Success
+        activeReplyCommentId = commentId
+        replyJob?.cancel()
+        _videoReplyStateFlow.value = PageState.Loading
+        replyJob = viewModelScope.launch {
             NetworkRepo.getCommentReply(commentId).collect { state ->
+                if (activeReplyCommentId != commentId) return@collect
                 when (state) {
                     is PageState.Success -> {
-                        _videoReplyStateFlow.value = PageState.Success(state.info.videoComment.toList())
+                        val replies = ChildCommentExpansion.withStableSequences(
+                            state.info.videoComment.toList()
+                        )
+                        _videoReplyStateFlow.value = PageState.Success(replies)
                         if (userRefresh) _effects.emitRefreshResult(true)
                     }
                     is PageState.Error -> {
@@ -236,13 +247,15 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
                     _postReplyFlow.emit(state)
                     logCommentPostEvent(type = null, isReply = true, state = state)
                     val result = (state as? PageState.Success)?.info ?: return@collect
-                    // 新回覆直接插入子評論列表末尾
-                    result.comment?.let { newReply ->
-                        _videoReplyStateFlow.update { state ->
-                            if (state is PageState.Success) {
-                                state.copy(info = ChildCommentExpansion.appendReply(state.info, newReply))
-                            } else {
-                                state
+                    // 新回覆直接插入当前展开的子評論列表末尾
+                    if (activeReplyCommentId == null || activeReplyCommentId == replyCommentId) {
+                        result.comment?.let { newReply ->
+                            _videoReplyStateFlow.update { replyState ->
+                                if (replyState is PageState.Success) {
+                                    replyState.copy(info = ChildCommentExpansion.appendReply(replyState.info, newReply))
+                                } else {
+                                    replyState
+                                }
                             }
                         }
                     }
@@ -401,6 +414,9 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
         }
     }
     fun clearVideoReplyList() {
+        replyJob?.cancel()
+        replyJob = null
+        activeReplyCommentId = null
         _videoReplyStateFlow.value = PageState.Loading
     }
 

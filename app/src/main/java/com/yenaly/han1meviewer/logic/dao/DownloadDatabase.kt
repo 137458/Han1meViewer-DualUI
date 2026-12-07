@@ -1,10 +1,13 @@
 package com.yenaly.han1meviewer.logic.dao
 
+import android.content.Context
+import android.util.Log
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.yenaly.han1meviewer.logic.DatabaseRepo
 import com.yenaly.han1meviewer.logic.dao.download.DownloadCategoryDao
 import com.yenaly.han1meviewer.logic.dao.download.HanimeDownloadDao
 import com.yenaly.han1meviewer.logic.entity.download.DownloadCategoryEntity
@@ -30,13 +33,14 @@ abstract class DownloadDatabase : RoomDatabase() {
     abstract val downloadGroupDao: DownloadGroupDao
 
     companion object {
-        private const val DB_NAME = "download.db"
+        private const val TAG = "DownloadDatabase"
+        internal const val DB_NAME = "download.db"
 
         /** 与 @Database(version) 一致；升版本时要同时补一跳 Migration，否则启动即显式失败。 */
-        private const val SCHEMA_VERSION = 5
+        internal const val SCHEMA_VERSION = 5
 
         /** 本库从版本 1 开始发版，1→SCHEMA_VERSION 的每一跳都必须有迁移。 */
-        private const val OLDEST_SUPPORTED_VERSION = 1
+        internal const val OLDEST_SUPPORTED_VERSION = 1
 
         private val MIGRATIONS = arrayOf(
             Migration1To2,
@@ -49,16 +53,43 @@ abstract class DownloadDatabase : RoomDatabase() {
             MigrationHop(it.startVersion, it.endVersion)
         }
 
-        val instance by lazy {
-            // 缺任何一跳迁移就直接失败，不回退到破坏性迁移（那会清空下载记录）
-            DatabaseMigrationGuard.requireCompletePath(
-                DB_NAME, OLDEST_SUPPORTED_VERSION, SCHEMA_VERSION, MIGRATION_HOPS,
-            )
-            Room.databaseBuilder(
-                applicationContext,
-                DownloadDatabase::class.java,
-                DB_NAME
-            ).addMigrations(*MIGRATIONS).build()
+        @Volatile
+        private var INSTANCE: DownloadDatabase? = null
+
+        val instance: DownloadDatabase
+            get() = getInstance()
+
+        fun getInstance(context: Context = applicationContext): DownloadDatabase {
+            INSTANCE?.let { return it }
+            synchronized(this) {
+                INSTANCE?.let { return it }
+                // 缺任何一跳迁移就直接失败，不回退到破坏性迁移（那会清空下载记录）
+                DatabaseMigrationGuard.requireCompletePath(
+                    DB_NAME, OLDEST_SUPPORTED_VERSION, SCHEMA_VERSION, MIGRATION_HOPS,
+                )
+                return DatabaseMigrationGuard.openOrThrow(
+                    databaseName = DB_NAME,
+                    fromVersion = OLDEST_SUPPORTED_VERSION,
+                    toVersion = SCHEMA_VERSION,
+                    onFailure = { failure ->
+                        Log.e(TAG, "打开失败，保留旧库待处理：" + failure.toDiagnosticLine())
+                        DatabaseRepo.recordMigrationFailure(failure)
+                    },
+                ) {
+                    Room.databaseBuilder(
+                        context.applicationContext,
+                        DownloadDatabase::class.java,
+                        DB_NAME,
+                    ).addMigrations(*MIGRATIONS).build()
+                }.also { INSTANCE = it }
+            }
+        }
+
+        internal fun resetInstance() {
+            synchronized(this) {
+                runCatching { INSTANCE?.close() }
+                INSTANCE = null
+            }
         }
     }
 

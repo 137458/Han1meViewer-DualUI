@@ -102,9 +102,9 @@ class PagedListLoader<P : Any>(
                             if (userRefresh) onUserRefreshFinished(true)
                         }
 
-                        // 越界页码：仓库发 Empty / NoMoreData，这一页没有数据
+                        // 越界页码：仓库发 Empty / NoMoreData，这一页没有数据，保留既有已加载页码
                         PageState.Empty, PageState.NoMoreData -> {
-                            if (!replace && current != null) publish(page, current.items, hasMore = false)
+                            if (!replace && current != null) publish(current.page, current.items, hasMore = false)
                             else _state.value = PageState.Empty
                             if (userRefresh) onUserRefreshFinished(true)
                         }
@@ -128,12 +128,11 @@ class PagedListLoader<P : Any>(
         }
     }
 
-    // 空页不计入已加载页数
     private fun publish(page: Int, payload: P, hasMore: Boolean) {
         _state.value = PageState.Success(
             PagedList(
                 items = payload,
-                page = if (hasMore) page else (page - 1).coerceAtLeast(0),
+                page = page.coerceAtLeast(1),
                 totalPages = totalPages,
                 hasMore = hasMore,
             )
@@ -141,6 +140,19 @@ class PagedListLoader<P : Any>(
     }
 
     companion object {
+        /**
+         * 通用按键去重累积：保留既有顺序，[key] 为 null 的条目始终保留，并返回累积列表与本批新增数。
+         */
+        fun <T> mergeByKey(
+            existing: List<T>,
+            incoming: List<T>,
+            key: (T) -> Any?,
+        ): Pair<List<T>, Int> {
+            val seen = existing.mapNotNull(key).toHashSet()
+            val added = incoming.filter { item -> key(item)?.let { seen.add(it) } != false }
+            return (existing + added) to added.size
+        }
+
         /**
          * 列表型载荷：按 [key] 去重累积（key 为 null 的条目始终保留），[wrap] 用累积后的列表重建载荷，
          * 以保留 csrfToken 等字段。默认"本页有新条目即还有下一页"，评论等带游标的列表用 [hasMore] 覆盖。
@@ -160,9 +172,8 @@ class PagedListLoader<P : Any>(
             fetch = fetch,
             merge = { cached, incoming ->
                 val previous = cached?.let(items).orEmpty()
-                val seen = previous.mapNotNull(key).toHashSet()
-                val added = items(incoming).filter { item -> key(item)?.let { seen.add(it) } != false }
-                Merged(wrap(previous + added, incoming), hasMore(incoming, added.isNotEmpty()), totalPages(incoming))
+                val (accumulated, addedCount) = mergeByKey(previous, items(incoming), key)
+                Merged(wrap(accumulated, incoming), hasMore(incoming, addedCount > 0), totalPages(incoming))
             },
             onPageLoaded = onPageLoaded,
             onUserRefreshFinished = onUserRefreshFinished,

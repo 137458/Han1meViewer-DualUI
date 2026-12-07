@@ -9,6 +9,7 @@ import android.net.NetworkCapabilities
 import android.util.Log
 import android.view.Surface
 import com.yenaly.han1meviewer.constant.FirebaseConstants
+import com.yenaly.han1meviewer.logic.player.PlaybackDegradeStep
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.model.ResolutionLinkMap
 import com.yenaly.han1meviewer.ui.player.HanimePlayerController.Companion.RESUME_THRESHOLD_MS
@@ -577,6 +578,23 @@ class HanimePlayerController(
             FirebaseConstants.PARAM_QUALITY to (qualityLinks.getOrNull(_uiState.value.currentQualityIndex)?.first),
         )
         _uiState.update { it.copy(state = PlayerState.ERROR) }
+    }
+
+    override fun onPlaybackDegraded(step: PlaybackDegradeStep) {
+        when (step) {
+            PlaybackDegradeStep.DISABLE_SUPER_RESOLUTION -> {
+                if (_uiState.value.superResolutionIndex != 0) {
+                    Log.w(TAG, "onPlaybackDegraded: reset superResolutionIndex to 0")
+                    _uiState.update { it.copy(superResolutionIndex = 0) }
+                }
+            }
+
+            PlaybackDegradeStep.SHRINK_CACHE -> {
+                Log.w(TAG, "onPlaybackDegraded: demuxer cache shrunk after repeated stalls")
+            }
+
+            PlaybackDegradeStep.NONE -> Unit
+        }
     }
 
     /**
