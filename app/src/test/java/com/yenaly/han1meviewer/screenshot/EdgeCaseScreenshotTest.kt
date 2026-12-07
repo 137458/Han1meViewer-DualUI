@@ -15,7 +15,6 @@ import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.content.ErrorContent
 import com.yenaly.han1meviewer.ui.component.dialog.ChoiceDialog
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
-import com.yenaly.han1meviewer.ui.component.dialog.GlobalDialogs
 import com.yenaly.han1meviewer.ui.component.list.PageContent
 import org.junit.After
 import org.junit.Before
@@ -44,16 +43,11 @@ class EdgeCaseScreenshotTest {
     fun setUp() {
         ScreenshotTestHelper.initTestEnvironment()
         composeRule.mainClock.autoAdvance = false
-        clearGlobalDialogs()
     }
 
     @After
     fun tearDown() {
-        clearGlobalDialogs()
-    }
-
-    private fun clearGlobalDialogs() {
-        GlobalDialogs.queue.value.map { it.id }.forEach(GlobalDialogs::dismiss)
+        ScreenshotTestHelper.tearDownTestEnvironment()
     }
 
     /** 与 [ComponentScreenshotTest] 相同的 380x560 组件画布，便于与既有基线对照。 */

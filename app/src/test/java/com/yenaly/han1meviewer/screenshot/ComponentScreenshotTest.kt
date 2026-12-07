@@ -3,7 +3,6 @@ package com.yenaly.han1meviewer.screenshot
 import android.app.Application
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.yenaly.han1meviewer.screenshot.ScreenshotTestHelper.captureComponent
-import com.yenaly.han1meviewer.ui.component.dialog.GlobalDialogs
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -31,16 +30,11 @@ class ComponentScreenshotTest {
     fun setUp() {
         ScreenshotTestHelper.initTestEnvironment()
         composeRule.mainClock.autoAdvance = false
-        clearGlobalDialogs()
     }
 
     @After
     fun tearDown() {
-        clearGlobalDialogs()
-    }
-
-    private fun clearGlobalDialogs() {
-        GlobalDialogs.queue.value.map { it.id }.forEach(GlobalDialogs::dismiss)
+        ScreenshotTestHelper.tearDownTestEnvironment()
     }
 
     private fun captureCase(case: ComponentScreenshotCase) {

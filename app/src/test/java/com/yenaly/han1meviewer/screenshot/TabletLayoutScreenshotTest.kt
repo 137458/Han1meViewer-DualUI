@@ -16,6 +16,7 @@ import com.yenaly.han1meviewer.ui.home.screen.HomePageContent
 import com.yenaly.han1meviewer.ui.main.MainActivityScaffold
 import com.yenaly.han1meviewer.ui.navigation.MainTopLevelDestination
 import com.yenaly.han1meviewer.ui.navigation.settings.SettingsHomeRouteScreen
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +49,11 @@ class TabletLayoutScreenshotTest {
     fun setUp() {
         ScreenshotTestHelper.initTestEnvironment()
         composeRule.mainClock.autoAdvance = false
+    }
+
+    @After
+    fun tearDown() {
+        ScreenshotTestHelper.tearDownTestEnvironment()
     }
 
     /** 平板壳层：导航侧轨 + 首页内容。 */

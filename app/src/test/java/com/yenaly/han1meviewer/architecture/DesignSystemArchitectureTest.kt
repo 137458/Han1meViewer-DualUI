@@ -1,18 +1,17 @@
 package com.yenaly.han1meviewer.architecture
 
-import com.lemonappdev.konsist.api.Konsist
-import com.lemonappdev.konsist.api.verify.assertFalse
-import com.lemonappdev.konsist.api.verify.assertTrue
-import org.junit.Assert.assertTrue as junitAssertTrue
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 /**
- * 架构与许可证红线守护测试（Konsist + 源码扫描）。
+ * 架构与许可证红线守护测试（源码扫描）。
  *
  * 规则来源：组件库重构总计划书 §3.4。
- * R1/R2/R5/R7 自 P1-02 起生效；R3 全仓保留；R4（全仓禁 Material 3）与 R8（组件层 M3 归零）
- * 自 P6-E1 起生效：Material 3 依赖已从构建中移除，这两条规则不再有允许清单。
+ * - R1/R2/R5/R7：COUI 隔离、皮肤纯数据约束与 SPDX 许可证头。
+ * - R3：全仓禁用 kaffu（GPL-3.0）包引用。
+ * - R4/R8：Material 3 依赖已从构建移除，全仓 main/test/androidTest 与 ui/component 均保持零命中。
+ * - R6：无状态 UI 组件与 *Content 层禁止直接访问 hiltViewModel、DatabaseRepo、AppDataStore 与 Preferences。
  */
 class DesignSystemArchitectureTest {
 
@@ -46,26 +45,194 @@ class DesignSystemArchitectureTest {
             .toList()
     }
 
-    @Test
-    fun `designsystem files must not import logic layer`() {
-        val dsDir = File(resolveAppDir(), "src/main/java/com/yenaly/han1meviewer/designsystem")
-        if (!dsDir.exists()) return
+    /**
+     * 剥离 Kotlin/Java 注释，并按需将字符串/字符字面量内容替换为空格，
+     * 保持返回字符串长度与原源码一致，避免注释误报或字符串内括号干扰作用域提取。
+     */
+    private fun sanitizeSource(source: String, maskStringLiterals: Boolean): String {
+        val out = StringBuilder(source.length)
+        val n = source.length
+        var i = 0
+        var blockCommentDepth = 0
+        var inLineComment = false
+        var inTripleQuote = false
+        var inString = false
+        var inChar = false
 
-        val scope = Konsist.scopeFromDirectory(dsDir.path)
-        scope.files.assertFalse { file ->
-            file.imports.any { it.name.startsWith("com.yenaly.han1meviewer.logic.") }
+        fun appendSpaceOrNewline(ch: Char) {
+            out.append(if (ch == '\n' || ch == '\r') ch else ' ')
         }
+
+        while (i < n) {
+            val c = source[i]
+            val next = if (i + 1 < n) source[i + 1] else '\u0000'
+
+            when {
+                inLineComment -> {
+                    out.append(if (c == '\n' || c == '\r') c else ' ')
+                    if (c == '\n') inLineComment = false
+                    i++
+                }
+
+                blockCommentDepth > 0 -> {
+                    if (c == '/' && next == '*') {
+                        blockCommentDepth++
+                        out.append("  ")
+                        i += 2
+                    } else if (c == '*' && next == '/') {
+                        blockCommentDepth--
+                        out.append("  ")
+                        i += 2
+                    } else {
+                        appendSpaceOrNewline(c)
+                        i++
+                    }
+                }
+
+                inTripleQuote -> {
+                    if (c == '"' && i + 2 < n && source[i + 1] == '"' && source[i + 2] == '"') {
+                        out.append("\"\"\"")
+                        inTripleQuote = false
+                        i += 3
+                    } else if (maskStringLiterals) {
+                        appendSpaceOrNewline(c)
+                        i++
+                    } else {
+                        out.append(c)
+                        i++
+                    }
+                }
+
+                inString -> {
+                    if (c == '\\' && i + 1 < n) {
+                        if (maskStringLiterals) {
+                            out.append("  ")
+                        } else {
+                            out.append(c).append(next)
+                        }
+                        i += 2
+                    } else if (c == '"') {
+                        out.append('"')
+                        inString = false
+                        i++
+                    } else {
+                        if (maskStringLiterals) appendSpaceOrNewline(c) else out.append(c)
+                        i++
+                    }
+                }
+
+                inChar -> {
+                    if (c == '\\' && i + 1 < n) {
+                        if (maskStringLiterals) out.append("  ") else out.append(c).append(next)
+                        i += 2
+                    } else if (c == '\'') {
+                        out.append('\'')
+                        inChar = false
+                        i++
+                    } else {
+                        if (maskStringLiterals) appendSpaceOrNewline(c) else out.append(c)
+                        i++
+                    }
+                }
+
+                c == '/' && next == '/' -> {
+                    inLineComment = true
+                    out.append("  ")
+                    i += 2
+                }
+
+                c == '/' && next == '*' -> {
+                    blockCommentDepth = 1
+                    out.append("  ")
+                    i += 2
+                }
+
+                c == '"' && i + 2 < n && source[i + 1] == '"' && source[i + 2] == '"' -> {
+                    inTripleQuote = true
+                    out.append("\"\"\"")
+                    i += 3
+                }
+
+                c == '"' -> {
+                    inString = true
+                    out.append('"')
+                    i++
+                }
+
+                c == '\'' -> {
+                    inChar = true
+                    out.append('\'')
+                    i++
+                }
+
+                else -> {
+                    out.append(c)
+                    i++
+                }
+            }
+        }
+        return out.toString()
     }
 
-    @Test
-    fun `designsystem files must declare SPDX license header`() {
-        val dsDir = File(resolveAppDir(), "src/main/java/com/yenaly/han1meviewer/designsystem")
-        if (!dsDir.exists()) return
+    private data class ContentFunctionSlice(
+        val name: String,
+        val body: String,
+    )
 
-        val scope = Konsist.scopeFromDirectory(dsDir.path)
-        scope.files.assertTrue { file ->
-            file.text.lineSequence().take(10).any { it.contains("SPDX-License-Identifier:") }
+    /** 提取源码中所有以 Content 结尾的函数体（已剥离注释，保留代码用于静态检查）。 */
+    private fun extractContentFunctions(source: String): List<ContentFunctionSlice> {
+        val masked = sanitizeSource(source, maskStringLiterals = true)
+        val commentFree = sanitizeSource(source, maskStringLiterals = false)
+        val regex = Regex("""\bfun\s+(?:<[^>]+>\s+)?([A-Za-z0-9_]*Content)\s*\(""")
+        val result = mutableListOf<ContentFunctionSlice>()
+
+        for (match in regex.findAll(masked)) {
+            val fnName = match.groupValues[1]
+            var idx = match.range.last
+            var parenDepth = 0
+            while (idx < masked.length) {
+                when (masked[idx]) {
+                    '(' -> parenDepth++
+                    ')' -> {
+                        parenDepth--
+                        if (parenDepth == 0) break
+                    }
+                }
+                idx++
+            }
+            if (parenDepth != 0) continue
+
+            // 跳过可选返回类型 / where 子句，定位函数体起始 '{'
+            var bodyStart = idx + 1
+            while (bodyStart < masked.length && masked[bodyStart] != '{') {
+                if (masked[bodyStart] == '=') {
+                    // 表达式体函数：截取至行尾（当前仓库 *Content 均为代码块体，作兜底）
+                    val lineEnd = masked.indexOf('\n', bodyStart).let { if (it == -1) masked.length else it }
+                    result += ContentFunctionSlice(fnName, commentFree.substring(bodyStart, lineEnd))
+                    bodyStart = -1
+                    break
+                }
+                bodyStart++
+            }
+            if (bodyStart < 0 || bodyStart >= masked.length) continue
+
+            var braceDepth = 0
+            var bodyEnd = bodyStart
+            while (bodyEnd < masked.length) {
+                when (masked[bodyEnd]) {
+                    '{' -> braceDepth++
+                    '}' -> {
+                        braceDepth--
+                        if (braceDepth == 0) break
+                    }
+                }
+                bodyEnd++
+            }
+            if (braceDepth == 0) {
+                result += ContentFunctionSlice(fnName, commentFree.substring(bodyStart, bodyEnd + 1))
+            }
         }
+        return result
     }
 
     /** R3：kaffu（GPL-3.0）全仓禁用，仅允许行为规格参考，禁拷源码。 */
@@ -78,13 +245,14 @@ class DesignSystemArchitectureTest {
             root.walkTopDown()
                 .filter { it.isFile && (it.extension == "kt" || it.extension == "java") }
                 .forEach { file ->
-                    if (file.readText().contains(forbiddenKaffuPkg)) {
+                    val code = sanitizeSource(file.readText(), maskStringLiterals = false)
+                    if (code.contains(forbiddenKaffuPkg)) {
                         violations += file.path
                     }
                 }
         }
 
-        junitAssertTrue(
+        assertTrue(
             "R3 violation: kaffu package referenced in $violations",
             violations.isEmpty(),
         )
@@ -94,51 +262,65 @@ class DesignSystemArchitectureTest {
     @Test
     fun `coui package must stay inside ui slash coui and ui slash skin`() {
         val forbiddenCouiPkg = "com." + "itos." + "coui"
-        val allowedPrefixes = listOf("src/main/java/com/yenaly/han1meviewer/ui/coui/", "src/main/java/com/yenaly/han1meviewer/ui/skin/")
+        val allowedPrefixes = listOf(
+            "src/main/java/com/yenaly/han1meviewer/ui/coui/",
+            "src/main/java/com/yenaly/han1meviewer/ui/skin/",
+        )
 
         val violations = mainSourceFiles()
-            .filter { (file, _) -> file.readText().contains(forbiddenCouiPkg) }
+            .filter { (file, _) ->
+                sanitizeSource(file.readText(), maskStringLiterals = false).contains(forbiddenCouiPkg)
+            }
             .map { (_, relativePath) -> relativePath }
             .filter { relativePath -> allowedPrefixes.none { relativePath.startsWith(it) } }
 
-        junitAssertTrue(
+        assertTrue(
             "R1 violation: coui referenced outside ui/coui or ui/skin: $violations",
             violations.isEmpty(),
         )
     }
 
-    /** R2：androidx.compose.material3 禁入 ui/coui/ 与 ui/skin/。 */
+    /** R2：Material 3 包引用禁入 ui/coui/ 与 ui/skin/。 */
     @Test
     fun `material3 must not leak into coui or skin packages`() {
-        val forbiddenMaterial3 = "androidx.compose." + "material3"
-        val guardedPrefixes = listOf("src/main/java/com/yenaly/han1meviewer/ui/coui/", "src/main/java/com/yenaly/han1meviewer/ui/skin/")
+        val forbiddenPackages = listOf(
+            "androidx.compose." + "material3",
+            "org.jetbrains.compose." + "material3",
+        )
+        val guardedPrefixes = listOf(
+            "src/main/java/com/yenaly/han1meviewer/ui/coui/",
+            "src/main/java/com/yenaly/han1meviewer/ui/skin/",
+        )
 
         val violations = mainSourceFiles()
             .filter { (_, relativePath) -> guardedPrefixes.any { relativePath.startsWith(it) } }
-            .filter { (file, _) -> file.readText().contains(forbiddenMaterial3) }
+            .filter { (file, _) ->
+                val code = sanitizeSource(file.readText(), maskStringLiterals = false)
+                forbiddenPackages.any { code.contains(it) }
+            }
             .map { (_, relativePath) -> relativePath }
 
-        junitAssertTrue(
+        assertTrue(
             "R2 violation: material3 referenced in ui/coui or ui/skin: $violations",
             violations.isEmpty(),
         )
     }
 
-    /** R5：AppThemeSpec.kt / UiSkin.kt 不得 import androidx.compose.runtime.*，保持无组合环境可测。 */
+    /** R5：AppThemeSpec.kt / UiSkin.kt 不得引用 Compose Runtime 包（含 import 与全限定调用），保持无组合环境可测。 */
     @Test
-    fun `theme spec and ui skin must not import compose runtime`() {
-        val runtimeImport = "import androidx.compose." + "runtime."
+    fun `theme spec and ui skin must not reference compose runtime`() {
+        val forbiddenRuntimePkg = "androidx.compose." + "runtime"
         val guardedFileNames = setOf("AppThemeSpec.kt", "UiSkin.kt")
 
         val violations = mainSourceFiles()
             .filter { (file, _) -> file.name in guardedFileNames }
             .filter { (file, _) ->
-                file.readLines().any { it.trimStart().startsWith(runtimeImport) }
+                sanitizeSource(file.readText(), maskStringLiterals = false).contains(forbiddenRuntimePkg)
             }
             .map { (_, relativePath) -> relativePath }
 
-        junitAssertTrue(
-            "R5 violation: compose runtime imported by theme spec / ui skin: $violations",
+        assertTrue(
+            "R5 violation: compose runtime referenced by theme spec / ui skin: $violations",
             violations.isEmpty(),
         )
     }
@@ -156,55 +338,139 @@ class DesignSystemArchitectureTest {
             }
             .map { (_, relativePath) -> relativePath }
 
-        junitAssertTrue(
+        assertTrue(
             "R7 violation: missing Apache SPDX header in ui/skin: $violations",
             violations.isEmpty(),
         )
     }
+
     /**
-     * R4：全树禁 `androidx.compose.material3`（含 ui/component/、ui/<feature>/screen/、ui/theme/）。
+     * R4：全仓源码与测试（main + test + androidTest）均禁用 Material 3 包引用。
      *
-     * P6-E1 起依赖层已无 material3，规则随之收窄为全树：main 源码里任何一处引用都视为违规，
-     * 不再保留允许清单。
+     * P6-E1 起依赖层已无 Material 3，规则覆盖 sourceRoots() 全部源集（包含全限定调用）。
      */
     @Test
-    fun `material3 must not be referenced anywhere in main sources`() {
-        val forbiddenMaterial3 = "androidx.compose." + "material3"
+    fun `material3 must not be referenced anywhere in source and test trees`() {
+        val forbiddenPackages = listOf(
+            "androidx.compose." + "material3",
+            "org.jetbrains.compose." + "material3",
+        )
 
-        val violations = mainSourceFiles()
-            .filter { (file, _) -> file.readText().contains(forbiddenMaterial3) }
-            .map { (_, relativePath) -> relativePath }
+        val violations = mutableListOf<String>()
+        sourceRoots().forEach { root ->
+            root.walkTopDown()
+                .filter { it.isFile && (it.extension == "kt" || it.extension == "java") }
+                .forEach { file ->
+                    val code = sanitizeSource(file.readText(), maskStringLiterals = false)
+                    if (forbiddenPackages.any { code.contains(it) }) {
+                        violations += file.path
+                    }
+                }
+        }
 
-        junitAssertTrue(
-            "R4 violation: material3 referenced in main sources: $violations",
+        assertTrue(
+            "R4 violation: material3 referenced in source/test trees: $violations",
             violations.isEmpty(),
         )
     }
 
     /**
-     * R8：ui/component 内 Material 3 符号归零。
-     *
-     * P6-E1 前这里是一份带理由的允许清单（35 条），随 appbar / pull-to-refresh / 设置行 / 预览壳
-     * 全部迁到 Miuix 后清零。规则保留为「零命中」断言，而不是删掉用例：新增 M3 import 会立刻失败。
+     * R8：ui/component/ 内 Material 3 引用归零（含 import 与全限定调用）。
      */
     @Test
     fun `material3 must be fully absent from ui component`() {
         val componentPrefix = "src/main/java/com/yenaly/han1meviewer/ui/component/"
-        val material3Prefix = "import androidx.compose." + "material3."
+        val forbiddenPackages = listOf(
+            "androidx.compose." + "material3",
+            "org.jetbrains.compose." + "material3",
+        )
 
         val present = mainSourceFiles()
             .filter { (_, relativePath) -> relativePath.startsWith(componentPrefix) }
-            .flatMap { (file, relativePath) ->
-                val shortPath = relativePath.removePrefix("src/main/java/com/yenaly/han1meviewer/")
-                file.readLines()
-                    .map { it.trim() }
-                    .filter { it.startsWith(material3Prefix) }
-                    .map { shortPath to it.removePrefix("import ") }
+            .filter { (file, _) ->
+                val code = sanitizeSource(file.readText(), maskStringLiterals = false)
+                forbiddenPackages.any { code.contains(it) }
+            }
+            .map { (_, relativePath) -> relativePath.removePrefix("src/main/java/com/yenaly/han1meviewer/") }
+
+        assertTrue(
+            "R8 violation: ui/component 仍有 Material 3 引用 $present",
+            present.isEmpty(),
+        )
+    }
+
+    /**
+     * R6：无状态层架构守卫。
+     *
+     * 演进边界说明：
+     * 总计划书 §3.4 R6 原先按 *Screen 界定无状态边界；在双皮肤重构演进过程中，
+     * 导航入口与 ViewModel/Prefs 装配收敛到 *Route / *Screen / Coui*Screen，
+     * 真正的无状态渲染层已演进为 ui/coui/component/ 与各 *Content / Coui*Content 组件。
+     * 仅以下明确接收 Activity/ViewModel 的宿主级函数名以 Content 结尾，列入宿主边界豁免：
+     * - MainActivityContent（MainActivity 根导航与主题装配宿主）
+     * - VideoRouteContent（视频详情页双端 Tab 宿主）
+     * - RenderVideoCommentContent（VideoTabScreens 中装配 CommentViewModel 的 Tab 适配器）
+     * 其余所有 *Content 函数及 ui/coui/component/ 均严禁访问 hiltViewModel、DatabaseRepo、
+     * AppDataStore 或 Preferences。
+     */
+    @Test
+    fun `stateless coui components and Content composables must not access state or persistence`() {
+        val couiComponentPrefix = "src/main/java/com/yenaly/han1meviewer/ui/coui/component/"
+        val uiPrefix = "src/main/java/com/yenaly/han1meviewer/ui/"
+        val hiltPattern = Regex("""\bhiltViewModel\b""")
+        val dataAccessPatterns = listOf(
+            "DatabaseRepo" to Regex("""\bDatabaseRepo\b"""),
+            "AppDataStore" to Regex("""\bAppDataStore\b"""),
+            "Preferences." to Regex("""\bPreferences\."""),
+        )
+        val hostContentAllowlist = setOf(
+            "MainActivityContent",
+            "VideoRouteContent",
+            "RenderVideoCommentContent",
+        )
+
+        val violations = mutableListOf<String>()
+
+        mainSourceFiles()
+            .filter { (file, relativePath) ->
+                relativePath.startsWith(couiComponentPrefix) && file.extension == "kt"
+            }
+            .forEach { (file, relativePath) ->
+                val code = sanitizeSource(file.readText(), maskStringLiterals = false)
+                val shortPath = relativePath.removePrefix(uiPrefix)
+                if (hiltPattern.containsMatchIn(code)) {
+                    violations += "$shortPath -> hiltViewModel"
+                }
+                dataAccessPatterns.forEach { (label, pattern) ->
+                    if (pattern.containsMatchIn(code)) {
+                        violations += "$shortPath -> $label"
+                    }
+                }
             }
 
-        junitAssertTrue(
-            "R8 violation: ui/component 仍有 M3 引用 $present",
-            present.isEmpty(),
+        mainSourceFiles()
+            .filter { (file, relativePath) ->
+                relativePath.startsWith(uiPrefix) && file.extension == "kt"
+            }
+            .forEach { (file, relativePath) ->
+                val shortPath = relativePath.removePrefix(uiPrefix)
+                extractContentFunctions(file.readText()).forEach { fn ->
+                    if (hiltPattern.containsMatchIn(fn.body)) {
+                        violations += "$shortPath::${fn.name} -> hiltViewModel"
+                    }
+                    if (fn.name !in hostContentAllowlist) {
+                        dataAccessPatterns.forEach { (label, pattern) ->
+                            if (pattern.containsMatchIn(fn.body)) {
+                                violations += "$shortPath::${fn.name} -> $label"
+                            }
+                        }
+                    }
+                }
+            }
+
+        assertTrue(
+            "R6 violation: 无状态组件或 *Content 访问了 ViewModel/持久化层: $violations",
+            violations.isEmpty(),
         )
     }
 }

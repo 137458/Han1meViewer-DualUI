@@ -1,7 +1,10 @@
 package com.yenaly.han1meviewer.logic.prefs
 
+import com.yenaly.han1meviewer.ui.skin.UiSkin
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,5 +57,58 @@ class AppSettingsUiSkinTest {
             reEncoded.contains("\"uiSkin\":\"coloros\""),
         )
         assertEquals("always_off", settings.appearance.darkMode)
+    }
+
+    @Test
+    fun `null uiSkin coerces to default hyperos`() {
+        val nullSkinJson = """
+            {
+              "appearance": { "darkMode": "follow_system", "uiSkin": null }
+            }
+        """.trimIndent()
+
+        val settings = json.decodeFromString<AppSettings>(nullSkinJson)
+        assertEquals("hyperos", settings.appearance.uiSkin)
+        assertEquals(UiSkin.HYPEROS, UiSkin.fromKey(settings.appearance.uiSkin))
+
+        val reEncoded = json.encodeToString(AppSettings.serializer(), settings)
+        assertTrue(
+            "null uiSkin 应被 coerceInputValues 回落为 hyperos，实际：$reEncoded",
+            reEncoded.contains("\"uiSkin\":\"hyperos\""),
+        )
+    }
+
+    @Test
+    fun `uppercase COLOROS and unknown uiSkin fall back to HYPEROS in UiSkin fromKey`() {
+        val uppercaseJson = """
+            {
+              "appearance": { "uiSkin": "COLOROS" }
+            }
+        """.trimIndent()
+        val uppercaseSettings = json.decodeFromString<AppSettings>(uppercaseJson)
+        assertEquals("COLOROS", uppercaseSettings.appearance.uiSkin)
+        assertEquals(UiSkin.HYPEROS, UiSkin.fromKey(uppercaseSettings.appearance.uiSkin))
+
+        val unknownJson = """
+            {
+              "appearance": { "uiSkin": "unknown" }
+            }
+        """.trimIndent()
+        val unknownSettings = json.decodeFromString<AppSettings>(unknownJson)
+        assertEquals("unknown", unknownSettings.appearance.uiSkin)
+        assertEquals(UiSkin.HYPEROS, UiSkin.fromKey(unknownSettings.appearance.uiSkin))
+    }
+
+    @Test
+    fun `malformed json throws SerializationException so AppDataStore falls back to defaults`() {
+        assertThrows(SerializationException::class.java) {
+            json.decodeFromString<AppSettings>("{broken json")
+        }
+        assertThrows(SerializationException::class.java) {
+            json.decodeFromString<AppSettings>("""{"appearance": "not_an_object"}""")
+        }
+        // 验证 DataStore ReplaceFileCorruptionHandler 使用的默认实例保持 hyperos
+        assertEquals("hyperos", AppSettings().appearance.uiSkin)
+        assertEquals(UiSkin.HYPEROS, UiSkin.fromKey(AppSettings().appearance.uiSkin))
     }
 }

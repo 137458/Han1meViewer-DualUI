@@ -21,7 +21,9 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.yenaly.han1meviewer.logic.prefs.AppDataStore
+import com.yenaly.han1meviewer.ui.component.dialog.GlobalDialogs
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.skin.UiSkin
 import kotlinx.coroutines.Dispatchers
 import org.robolectric.Shadows.shadowOf
 import java.io.File
@@ -36,17 +38,9 @@ internal object ScreenshotTestHelper {
     private val probeOptions = RoborazziOptions(taskType = RoborazziTaskType.Record)
 
     /**
-     * 加载态截图专用的比对选项：允许 2% 像素差异。
-     *
-     * PageContent / LoadingContent 的加载提示文案由 rememberRandomLoadingHint()
-     * （ui/component/content/LoadingContent.kt:23）在每次构图时从 R.array.loading_hints 里随机取一条，
-     * 主源码没有暴露固定文案的入口，测试侧也无法在不改主源码的前提下固定随机源。
-     * 该文案只占画面底部一行（实测 record/verify 差异 0.74%~0.78% 像素），因此加载态基线
-     * 放开 2% 阈值；布局、图标、配色等其余部分仍按像素严格比对。
+     * 加载态截图专用的比对选项：已由调用方传入固定 loadingMessage，收紧为 0% 严格像素比对。
      */
-    private val loadingStateOptions = RoborazziOptions(
-        compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.02f),
-    )
+    private val loadingStateOptions = RoborazziOptions()
 
     private const val MAX_SETTLE_ROUNDS = 6
 
@@ -55,6 +49,8 @@ internal object ScreenshotTestHelper {
 
     fun initTestEnvironment() {
         Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+        AppDataStore.resetForTesting()
+        GlobalDialogs.queue.value.map { it.id }.forEach(GlobalDialogs::dismiss)
         val context: Context = ApplicationProvider.getApplicationContext<Application>()
         AppDataStore.init(context)
         if (!imageLoaderInitialized) {
@@ -92,42 +88,49 @@ internal object ScreenshotTestHelper {
         }
     }
 
+    /** 在每个截图用例结束后取消 AppDataStore 协程并清空全局弹窗队列，防止跨用例泄漏到过期 Looper。 */
+    fun tearDownTestEnvironment() {
+        GlobalDialogs.queue.value.map { it.id }.forEach(GlobalDialogs::dismiss)
+        AppDataStore.resetForTesting()
+    }
+
     /**
-     * Coil 的图片加载是异步的，而测试用的是手动虚拟时钟（mainClock.autoAdvance = false）：
-     * 结果回调晚于 advanceTimeBy 时，截图会落在 crossfade 的极小进度上（实测 alpha 0.005~0.008，
-     * 表现为整片封面区域 ±1~2 的通道抖动）。这里先反复「排空主线程队列 + 走一帧 + 真实等待」，
-     * 让内存拦截器的结果真正落到 painter 上，再把虚拟时钟推过 100ms 淡入，收敛到终态。
+     * 在手动虚拟时钟（`mainClock.autoAdvance = false`）下稳定化界面：
+     * 排空主线程 Looper、推进初始构图帧并快进虚拟时钟，替代原 `Thread.sleep(15)` 忙等，
+     * 结合 Unconfined Coil 调度器与关闭默认逐项动画的列表，确定性收敛到终态。
      */
-    private fun ComposeContentTestRule.settleAnimations() {
-        repeat(20) {
-            shadowOf(Looper.getMainLooper()).idle()
-            mainClock.advanceTimeByFrame()
-            waitForIdle()
-            Thread.sleep(15)
-        }
-        mainClock.advanceTimeBy(300)
-        waitForIdle()
+    internal fun ComposeContentTestRule.settleAnimations(advanceMillis: Long = 350L) {
         shadowOf(Looper.getMainLooper()).idle()
+        repeat(3) {
+            mainClock.advanceTimeByFrame()
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        mainClock.advanceTimeBy(advanceMillis)
+        shadowOf(Looper.getMainLooper()).idle()
+        waitForIdle()
     }
 
     /**
      * 双拍采样直到连续两次探测截图逐字节相同，才把稳定性当作已达成。
      *
-     * 单靠固定帧数推进无法保证 Coil 的异步结果已经落到 painter 上；连续两拍相同说明
-     * 当前画面已收敛（crossfade 已完成或仍停留在同一帧），此时再拍基线就不会出现
-     * 「同一份代码两次门禁一张一张」的间歇性差异。
+     * 单靠固定帧数推进无法保证异步绘制已经收敛；连续两拍相同说明当前画面已稳定，
+     * 避免同一份代码在 record 与 verify 之间出现间歇性像素差异。
      */
-    private fun ComposeContentTestRule.captureUntilStable(node: SemanticsNodeInteraction) {
+    internal fun ComposeContentTestRule.captureUntilStable(
+        node: SemanticsNodeInteraction,
+        probeFileName: String = "settle-probe.png",
+        advanceMillis: Long = 350L,
+    ) {
         val probeDir = File("build/roborazzi-probe").apply { mkdirs() }
-        val probe = File(probeDir, "settle-probe.png")
+        val probe = File(probeDir, probeFileName)
         var previousDigest: String? = null
-        settleAnimations()
+        settleAnimations(advanceMillis = advanceMillis)
         repeat(MAX_SETTLE_ROUNDS) {
             node.captureRoboImage(file = probe, roborazziOptions = probeOptions)
             val digest = sha256(probe.readBytes())
             if (digest == previousDigest) return
             previousDigest = digest
-            settleAnimations()
+            settleAnimations(advanceMillis = advanceMillis)
         }
         error("截图在 $MAX_SETTLE_ROUNDS 轮推进后仍未稳定：Coil 异步加载与虚拟时钟的竞态没有收敛")
     }
@@ -153,13 +156,22 @@ internal object ScreenshotTestHelper {
         )
     }
 
+    fun ComposeContentTestRule.captureCouiScreen(name: String) {
+        val node = onRoot()
+        captureUntilStable(node, probeFileName = "coui-settle-probe.png")
+        node.captureRoboImage(
+            filePath = "src/test/snapshots/images/coui_screen_$name.png",
+            roborazziOptions = roborazziOptions,
+        )
+    }
+
     /**
      * 在固定虚拟时刻单拍一次截图，不做「两拍相同」的稳定性采样。
      *
      * 用于含无限循环动画的页面（加载态的 SittingCatLoadingAnimation、下拉刷新指示器）：
      * 这类画面永远不会「两拍相同」，[captureUntilStable] 会耗尽重试轮次后报错。
-     * 本方法的推进步数固定、虚拟时钟可控，动画相位因此可复现；剩下的随机加载文案
-     * 由 [loadingStateOptions] 的阈值兜底。
+     * 本方法的推进步数固定、虚拟时钟可控，动画相位因此可复现；文案由调用方固定传入，
+     * 使用 [loadingStateOptions] 进行 0% 阈值严格比对。
      */
     fun ComposeContentTestRule.captureScreenSettled(name: String) {
         settleAnimations()
@@ -179,8 +191,12 @@ internal object ScreenshotTestHelper {
  * 只为截图布局回归服务，生产运行仍走 squircle。
  */
 @Composable
-internal fun PreviewScaffold(content: @Composable () -> Unit) {
+internal fun PreviewScaffold(
+    darkTheme: Boolean = false,
+    uiSkin: UiSkin = UiSkin.HYPEROS,
+    content: @Composable () -> Unit,
+) {
     CompositionLocalProvider(LocalSquircleEnabled provides false) {
-        ComponentPreview(content)
+        ComponentPreview(darkTheme = darkTheme, uiSkin = uiSkin, content = content)
     }
 }

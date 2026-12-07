@@ -1,5 +1,6 @@
 package com.yenaly.han1meviewer.ui.skin
 
+import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -9,6 +10,8 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
 import com.yenaly.han1meviewer.ui.theme.ThemeColorPreset
 import com.yenaly.han1meviewer.ui.theme.colorScheme
 import com.yenaly.han1meviewer.ui.theme.toMiuixColors
+import com.yenaly.han1meviewer.ui.theme.toPureBlackPalette
+import com.yenaly.han1meviewer.ui.theme.toThemePalette
 
 /**
  * P1H-1：主题管线全组合矩阵。
@@ -842,5 +845,98 @@ class ThemePipelineMatrixTest {
         assertEquals(true, tokens.shapes.useSquircle)
         assertEquals(300, tokens.motion.screenTransitionMs)
         assertEquals(0.7f, tokens.motion.springDamping)
+    }
+
+    @Test
+    fun `toPureBlackPalette sets OLED black surfaces while preserving accent and text roles`() {
+        val defaultPure = ThemeColorPreset.DEFAULT.colorScheme(darkTheme = true).toPureBlackPalette()
+        val defaultOrig = ThemeColorPreset.DEFAULT.colorScheme(darkTheme = true)
+        assertEquals(Color.Black, defaultPure.background)
+        assertEquals(Color.Black, defaultPure.surface)
+        assertEquals(Color(0xFF111111), defaultPure.surfaceContainer)
+        assertEquals(Color(0xFF1B1B1B), defaultPure.surfaceContainerHigh)
+        assertEquals(Color(0xFF242424), defaultPure.surfaceContainerHighest)
+        assertEquals(defaultOrig.primary, defaultPure.primary)
+        assertEquals(defaultOrig.onPrimary, defaultPure.onPrimary)
+        assertEquals(defaultOrig.onSurface, defaultPure.onSurface)
+        assertEquals(defaultOrig.error, defaultPure.error)
+
+        val tealPure = ThemeColorPreset.TEAL.colorScheme(darkTheme = true).toPureBlackPalette()
+        val tealOrig = ThemeColorPreset.TEAL.colorScheme(darkTheme = true)
+        assertEquals(Color.Black, tealPure.background)
+        assertEquals(Color.Black, tealPure.surface)
+        assertEquals(tealOrig.primary, tealPure.primary)
+        assertEquals(tealOrig.onBackground, tealPure.onBackground)
+    }
+
+    @Test
+    fun `SYSTEM preset with pureBlack in dark switches controller to Dark mode for both skins`() {
+        val dynamicPrimary = Color(0xFF88CCFF)
+        val dynamicDarkPalette = darkColorScheme(
+            primary = dynamicPrimary,
+            background = Color(0xFF1C1B1F),
+            surface = Color(0xFF1C1B1F),
+            surfaceContainer = Color(0xFF28272C),
+            surfaceContainerHigh = Color(0xFF323137),
+        ).toThemePalette()
+        val pureBlackDynamicColors = dynamicDarkPalette.toPureBlackPalette().toMiuixColors(dark = true)
+        val light = lightColorScheme()
+
+        // 与 HanimeTheme 一致：SYSTEM + pureBlack + isDark 时关闭 useDynamicColor，使 Miuix 消费纯黑 darkColors
+        val spec = resolveAppThemeSpec(
+            settings = AppThemeSettings(
+                darkMode = "follow_system",
+                pureBlack = true,
+                useDynamicColor = false,
+            ),
+            systemInDarkTheme = true,
+            lightColors = light,
+            darkColors = pureBlackDynamicColors,
+        )
+        assertEquals(ColorSchemeMode.Dark, spec.colorSchemeMode)
+        assertEquals(true, spec.resolvedDark)
+        assertEquals(true, spec.pureBlack)
+        assertEquals(Color.Black, spec.colors().background)
+        assertEquals(Color.Black, spec.colors().surface)
+        assertEquals(dynamicPrimary, spec.colors().primary)
+
+        val couiScheme = couiColorSchemeOf(spec.colors(), isDark = spec.resolvedDark)
+        assertEquals(Color.Black, couiScheme.background)
+        assertEquals(Color.Black, couiScheme.surface)
+        assertEquals(Color(0xFF1B1B1B), couiScheme.card)
+        assertEquals(dynamicPrimary, couiScheme.accent)
+        assertEquals(dynamicPrimary, couiScheme.accentOnSurface)
+    }
+
+    @Test
+    fun `explicit darkTheme override aligns colorSchemeMode and pureBlack with resolvedDark`() {
+        val light = ThemeColorPreset.BLUE.colorScheme(darkTheme = false).toMiuixColors(dark = false)
+        val dark = ThemeColorPreset.BLUE.colorScheme(darkTheme = true).toPureBlackPalette().toMiuixColors(dark = true)
+
+        val forcedDarkSpec = resolveAppThemeSpec(
+            settings = AppThemeSettings(
+                darkMode = AppThemeSettings.DARK_MODE_ALWAYS_ON,
+                pureBlack = true,
+            ),
+            systemInDarkTheme = false,
+            lightColors = light,
+            darkColors = dark,
+        )
+        assertEquals(ColorSchemeMode.Dark, forcedDarkSpec.colorSchemeMode)
+        assertEquals(true, forcedDarkSpec.resolvedDark)
+        assertEquals(true, forcedDarkSpec.pureBlack)
+
+        val forcedLightSpec = resolveAppThemeSpec(
+            settings = AppThemeSettings(
+                darkMode = AppThemeSettings.DARK_MODE_ALWAYS_OFF,
+                pureBlack = true,
+            ),
+            systemInDarkTheme = true,
+            lightColors = light,
+            darkColors = dark,
+        )
+        assertEquals(ColorSchemeMode.Light, forcedLightSpec.colorSchemeMode)
+        assertEquals(false, forcedLightSpec.resolvedDark)
+        assertEquals(false, forcedLightSpec.pureBlack)
     }
 }

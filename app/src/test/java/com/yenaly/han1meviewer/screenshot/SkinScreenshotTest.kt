@@ -15,6 +15,7 @@ import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategory
 import com.yenaly.han1meviewer.ui.settings.model.HomeSettingsUiState
 import com.yenaly.han1meviewer.ui.settings.screen.HomeSettingsScreen
 import com.yenaly.han1meviewer.ui.skin.UiSkin
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +42,11 @@ class SkinScreenshotTest {
     fun setUp() {
         ScreenshotTestHelper.initTestEnvironment()
         composeRule.mainClock.autoAdvance = false
+    }
+
+    @After
+    fun tearDown() {
+        ScreenshotTestHelper.tearDownTestEnvironment()
     }
 
     @Test

@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
@@ -19,6 +20,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -68,17 +70,21 @@ object AppDataStore {
     @Volatile
     private var initialized = false
 
+    @Volatile
+    private var scope: CoroutineScope? = null
+
     /** 线程安全、幂等；非主进程直接跳过。 */
     @Synchronized
     fun init(context: Context) {
         if (initialized) return
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        scope = newScope
         // 非主进程（如崩溃查看器的 :crashx_error）不碰真实文件：给一份临时文件背书的 store，
         // 让 Application 的依赖注入能完成，否则崩溃查看器自己会先崩掉
         if (!context.isMainProcess()) {
             val appContext: Context = context as? Application ?: context.applicationContext
-            settings = AppSettingsStore(inMemoryDataStore(appContext, AppSettings.serializer(), AppSettings()), scope)
-            session = SessionStore(inMemoryDataStore(appContext, SessionState.serializer(), SessionState()), scope)
+            settings = AppSettingsStore(inMemoryDataStore(appContext, AppSettings.serializer(), AppSettings()), newScope)
+            session = SessionStore(inMemoryDataStore(appContext, SessionState.serializer(), SessionState()), newScope)
             initialized = true
             _ready.value = true
             return
@@ -102,16 +108,30 @@ object AppDataStore {
             produceFile = { sessionFile },
         )
 
-        settings = AppSettingsStore(settingsDataStore, scope)
-        session = SessionStore(sessionDataStore, scope)
+        settings = AppSettingsStore(settingsDataStore, newScope)
+        session = SessionStore(sessionDataStore, newScope)
         initialized = true
         initAtMillis = SystemClock.elapsedRealtime()
 
-        scope.launch(Dispatchers.IO) {
+        newScope.launch(Dispatchers.IO) {
             awaitReady()
             // 两个 store 都读成功（迁移已执行）后才删旧 SP 文件；首读失败则保留，下次启动再迁
             cleanUpLegacyFiles(appContext) { !settings.initialFailed && !session.initialFailed }
         }
+    }
+
+    /**
+     * 测试专用复位钩子：取消已有协程作用域并清空就绪状态，
+     * 避免跨 Robolectric 测试类泄漏未完成的协程或向已销毁的 Looper 派发任务。
+     */
+    @VisibleForTesting
+    @Synchronized
+    internal fun resetForTesting() {
+        scope?.cancel()
+        scope = null
+        initialized = false
+        initAtMillis = 0L
+        _ready.value = false
     }
 
     private var initAtMillis = 0L

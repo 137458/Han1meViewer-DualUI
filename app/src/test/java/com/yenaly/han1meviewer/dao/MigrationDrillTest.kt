@@ -4,6 +4,9 @@ package com.yenaly.han1meviewer.dao
 
 import android.app.Application
 import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import com.yenaly.han1meviewer.logic.DatabaseRepo
+import com.yenaly.han1meviewer.logic.dao.CheckInRecordDatabase
 import com.yenaly.han1meviewer.logic.dao.DatabaseMigrationException
 import com.yenaly.han1meviewer.logic.dao.DatabaseMigrationGuard
 import com.yenaly.han1meviewer.logic.dao.DatabaseOpenResult
@@ -12,9 +15,10 @@ import com.yenaly.han1meviewer.logic.dao.MigrationHop
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,27 +91,36 @@ class MigrationDrillTest {
             "DownloadDatabase.kt",
             "HistoryDatabase.kt",
             "CheckInRecordDatabase.kt",
+            "MiscellanyDatabase.kt",
         )
     }
 
     private lateinit var dbFile: File
+    private lateinit var roomDrillDbFile: File
 
     @Before
     fun setUp() {
         val cacheDir = RuntimeEnvironment.getApplication().cacheDir
         assertTrue("Robolectric 未提供可写的 cacheDir，演练无法落盘", cacheDir.isDirectory)
         dbFile = File(cacheDir, "${DB_NAME}-drill.db")
-        dbFile.delete()
-        File(dbFile.path + "-journal").delete()
+        roomDrillDbFile = File(cacheDir, "${DB_NAME}-room-drill.db")
+        deleteSqliteFiles(dbFile)
+        deleteSqliteFiles(roomDrillDbFile)
         createLegacyDatabase(dbFile)
     }
 
     @After
     fun tearDown() {
-        if (this::dbFile.isInitialized) {
-            dbFile.delete()
-            File(dbFile.path + "-journal").delete()
-        }
+        if (this::dbFile.isInitialized) deleteSqliteFiles(dbFile)
+        if (this::roomDrillDbFile.isInitialized) deleteSqliteFiles(roomDrillDbFile)
+        DatabaseRepo.clearMigrationFailure()
+    }
+
+    private fun deleteSqliteFiles(file: File) {
+        file.delete()
+        File(file.path + "-journal").delete()
+        File(file.path + "-wal").delete()
+        File(file.path + "-shm").delete()
     }
 
     /** 建一张版本 3 形态的真实表并写入 LEGACY_ROWS，版本号写进 PRAGMA user_version。 */
@@ -321,12 +334,66 @@ class MigrationDrillTest {
     }
 
     @Test
+    fun `真实 Room databaseBuilder 缺迁移打开临时文件失败且不损毁旧数据`() {
+        createLegacyDatabase(roomDrillDbFile)
+        val rowsBefore = readRows(roomDrillDbFile)
+        val versionBefore = readUserVersion(roomDrillDbFile)
+
+        val result = DatabaseMigrationGuard.openOrReport(
+            databaseName = roomDrillDbFile.name,
+            fromVersion = LEGACY_VERSION,
+            toVersion = TARGET_VERSION,
+            occurredAtMillis = { FIXED_NOW },
+        ) {
+            val db = Room.databaseBuilder(
+                RuntimeEnvironment.getApplication(),
+                CheckInRecordDatabase::class.java,
+                roomDrillDbFile.absolutePath,
+            )
+                .allowMainThreadQueries()
+                .build()
+            try {
+                // 不添加 3→4 Migration，强制真实 RoomOpenHelper 触发升级失败
+                db.openHelper.writableDatabase
+                db
+            } catch (t: Throwable) {
+                db.close()
+                throw t
+            }
+        }
+
+        assertTrue("真实 Room 缺迁移时必须返回 Failed，实际 $result", result is DatabaseOpenResult.Failed)
+        val failure = (result as DatabaseOpenResult.Failed).failure
+        assertEquals(MigrationFailureKind.MISSING_MIGRATION, failure.kind)
+        assertTrue(roomDrillDbFile.exists())
+        assertEquals(versionBefore, readUserVersion(roomDrillDbFile))
+        assertEquals(rowsBefore, readRows(roomDrillDbFile))
+
+        // 验证 DatabaseRepo 失败记录与显式用户确认重置闭环
+        val recorded = DatabaseRepo.recordFailureIfMigrationOrCorruption(
+            databaseName = roomDrillDbFile.name,
+            fromVersion = LEGACY_VERSION,
+            toVersion = TARGET_VERSION,
+            throwable = IllegalStateException(failure.detail),
+            occurredAtMillis = FIXED_NOW,
+        )
+        assertNotNull(recorded)
+        assertEquals(failure.kind, DatabaseRepo.lastMigrationFailure.value?.kind)
+
+        val resetList = DatabaseRepo.resetCorruptedDatabases(
+            context = RuntimeEnvironment.getApplication(),
+            databaseNames = listOf(roomDrillDbFile.name),
+        )
+        assertEquals(listOf(roomDrillDbFile.name), resetList)
+        assertNull(DatabaseRepo.lastMigrationFailure.value)
+    }
+
+    @Test
     fun `logic dao 源码中不存在静默清库通道`() {
         val daoDir = locateDaoSourceDir()
-        assumeTrue(
-            "无法定位 logic/dao 源码目录（user.dir=" + System.getProperty("user.dir") + "），" +
-                "本用例显式跳过而不是假绿",
-            daoDir != null,
+        assertNotNull(
+            "无法定位 logic/dao 源码目录（user.dir=${System.getProperty("user.dir")}）",
+            daoDir,
         )
         val sourceDir = daoDir!!
 
@@ -356,10 +423,9 @@ class MigrationDrillTest {
     @Test
     fun `仓库内不存在破坏性回退迁移调用`() {
         val appDir = locateAppSourceDir()
-        assumeTrue(
-            "无法定位 app/src/main/java（user.dir=" + System.getProperty("user.dir") + "），" +
-                "本用例显式跳过而不是假绿",
-            appDir != null,
+        assertNotNull(
+            "无法定位 app/src/main/java（user.dir=${System.getProperty("user.dir")}）",
+            appDir,
         )
         val mainDir = appDir!!
 
@@ -383,7 +449,7 @@ class MigrationDrillTest {
         assertNotEquals(0, mainFiles.count { it.readText().contains("Migration(") })
     }
 
-    /** 从测试运行目录向上探测 logic/dao 源码目录；定位失败返回 null 由调用方显式跳过。 */
+    /** 从测试运行目录向上探测 logic/dao 源码目录。 */
     private fun locateDaoSourceDir(): File? =
         locateSourceDir("com/yenaly/han1meviewer/logic/dao")
 
@@ -398,7 +464,7 @@ class MigrationDrillTest {
         val bases = mutableListOf<File>()
         roots.forEach { root ->
             var cursor: File? = root.absoluteFile
-            repeat(5) {
+            repeat(6) {
                 if (cursor != null) bases += cursor
                 cursor = cursor?.parentFile
             }

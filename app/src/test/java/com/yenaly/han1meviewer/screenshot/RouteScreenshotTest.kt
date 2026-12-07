@@ -75,6 +75,7 @@ import com.yenaly.han1meviewer.ui.subscription.screen.SubscriptionContent
 import java.time.YearMonth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -103,6 +104,11 @@ class RouteScreenshotTest {
     fun setUp() {
         ScreenshotTestHelper.initTestEnvironment()
         composeRule.mainClock.autoAdvance = false
+    }
+
+    @After
+    fun tearDown() {
+        ScreenshotTestHelper.tearDownTestEnvironment()
     }
 
     /** ContentLibraryRoute：库外层容器（手机宽度为单栏入口列表）。 */

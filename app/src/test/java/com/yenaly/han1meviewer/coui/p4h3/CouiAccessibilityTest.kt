@@ -7,7 +7,11 @@ import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -22,9 +26,16 @@ import androidx.test.core.app.ApplicationProvider
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.logic.entity.HKeyframeEntity
 import com.yenaly.han1meviewer.logic.entity.WatchHistoryEntity
+import com.yenaly.han1meviewer.logic.model.Playlists
+import com.yenaly.han1meviewer.logic.model.VideoComments
+import com.yenaly.han1meviewer.logic.state.PageState
+import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.screenshot.ScreenshotTestHelper
 import com.yenaly.han1meviewer.screenshot.SkinHarness
+import com.yenaly.han1meviewer.ui.comment.screen.CommentSortType
+import com.yenaly.han1meviewer.ui.component.preview.fakeCommentList
 import com.yenaly.han1meviewer.ui.coui.component.CouiAlertDialog
 import com.yenaly.han1meviewer.ui.coui.component.CouiBarItem
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
@@ -35,7 +46,13 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingGroup
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
+import com.yenaly.han1meviewer.ui.coui.page.comment.CouiPreviewCommentContent
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiHistoryRow
+import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
+import com.yenaly.han1meviewer.ui.coui.page.playlist.CouiPlaylistContent
+import com.yenaly.han1meviewer.ui.coui.page.search.CouiSearchContent
+import com.yenaly.han1meviewer.ui.coui.page.settings.CouiHKeyframesContent
+import com.yenaly.han1meviewer.ui.coui.page.settings.component.CouiTopBarTextAction
 import com.yenaly.han1meviewer.ui.skin.UiSkin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -73,7 +90,10 @@ class CouiAccessibilityTest {
     }
 
     /** 触达区断言：宽高都要够，失败消息里带实测值，便于直接定位控件。 */
-    private fun SemanticsNodeInteraction.assertTouchTarget(case: String, minDp: Float = MIN_TOUCH_DP) {
+    private fun SemanticsNodeInteraction.assertTouchTarget(
+        case: String,
+        minDp: Float = MIN_TOUCH_DP,
+    ): SemanticsNodeInteraction {
         val bounds = getUnclippedBoundsInRoot()
         // DpRect 的 width/height 是 androidx.compose.ui.unit 里的顶层扩展，这里直接用端点相减，避免多引一层扩展。
         val width = (bounds.right - bounds.left).value
@@ -82,7 +102,12 @@ class CouiAccessibilityTest {
             "$case 触达区不足 ${minDp}dp：实测 ${width}dp × ${height}dp",
             width + DP_TOLERANCE >= minDp && height + DP_TOLERANCE >= minDp,
         )
+        return this
     }
+
+    /** 断言节点暴露 Role.Button 无障碍角色。 */
+    private fun SemanticsNodeInteraction.assertRoleButton(): SemanticsNodeInteraction =
+        assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
 
     /** 合并语义后的可点节点：既能命中文本，又确实是点击目标。 */
     private fun clickableWithText(text: String): SemanticsNodeInteraction =
@@ -193,6 +218,7 @@ class CouiAccessibilityTest {
     @Test
     @Config(sdk = [31])
     fun `coui scaffold back button click area is at least 48dp`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
         composeRule.setContent {
             SkinHarness(skin = UiSkin.COLOROS) {
                 CouiScaffold(title = "标题", onBack = {}) { inner ->
@@ -200,12 +226,14 @@ class CouiAccessibilityTest {
                 }
             }
         }
-        composeRule.onNodeWithContentDescription("返回").assertTouchTarget("CouiScaffold 返回按钮")
+        composeRule.onNodeWithContentDescription(context.getString(R.string.back))
+            .assertTouchTarget("CouiScaffold 返回按钮")
     }
 
     @Test
     @Config(sdk = [31])
     fun `coui scaffold back button has non blank default description`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
         composeRule.setContent {
             SkinHarness(skin = UiSkin.COLOROS) {
                 CouiScaffold(title = "标题", onBack = {}) { inner ->
@@ -213,7 +241,7 @@ class CouiAccessibilityTest {
                 }
             }
         }
-        val descriptions = composeRule.onNodeWithContentDescription("返回")
+        val descriptions = composeRule.onNodeWithContentDescription(context.getString(R.string.back))
             .fetchSemanticsNode()
             .config[SemanticsProperties.ContentDescription]
         assertTrue("返回按钮缺少 contentDescription", descriptions.isNotEmpty())
@@ -253,12 +281,13 @@ class CouiAccessibilityTest {
 
     @Test
     fun `coui error state retry button click area is at least 48dp`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
         composeRule.setContent {
             SkinHarness(skin = UiSkin.COLOROS) {
                 CouiErrorState(message = "网络错误", onRetry = {})
             }
         }
-        clickableWithText("重试").assertTouchTarget("CouiErrorState 重试按钮")
+        clickableWithText(context.getString(R.string.retry)).assertTouchTarget("CouiErrorState 重试按钮")
     }
 
     // ---- 真实页面里的行卡与图标按钮 ----
@@ -341,6 +370,214 @@ class CouiAccessibilityTest {
         node.assertTouchTarget("CouiSettingRow（带副标题）")
         // TalkBack 读的是合并语义里的标题文案，这里确认文案没有被 clearAndSetSemantics 抹掉。
         assertEquals(1, node.fetchSemanticsNode().config[SemanticsProperties.Text].count { it.text == "清理缓存" })
+    }
+
+    // ---- 顶栏动作按钮 & 页面交互热区（U-P1-11 / U-P3-09） ----
+
+    @Test
+    @Config(sdk = [31])
+    fun `coui top bar actions meet 48dp touch target and button role`() {
+        composeRule.setContent {
+            SkinHarness(skin = UiSkin.COLOROS) {
+                CouiScaffold(
+                    title = "标题",
+                    onBack = {},
+                    actions = {
+                        CouiTopBarAction(
+                            icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            contentDescription = "上个月",
+                            onClick = {},
+                        )
+                        CouiTopBarAction(
+                            iconRes = R.drawable.ic_baseline_help_24,
+                            contentDescription = "帮助",
+                            onClick = {},
+                        )
+                    },
+                ) { inner ->
+                    Box(Modifier.padding(inner).fillMaxSize())
+                }
+            }
+        }
+        composeRule.onNodeWithContentDescription("上个月")
+            .assertTouchTarget("CouiTopBarAction(ImageVector)")
+            .assertRoleButton()
+        composeRule.onNodeWithContentDescription("帮助")
+            .assertTouchTarget("CouiTopBarAction(DrawableRes)")
+            .assertRoleButton()
+    }
+
+    @Test
+    fun `coui top bar text action meets 48dp touch target and button role`() {
+        composeRule.setContent {
+            SkinHarness(skin = UiSkin.COLOROS) {
+                CouiTopBarTextAction(text = "导入分享码", onClick = {})
+            }
+        }
+        clickableWithText("导入分享码")
+            .assertTouchTarget("CouiTopBarTextAction")
+            .assertRoleButton()
+    }
+
+    @Test
+    fun `coui h keyframes actions and video code meet 48dp touch target and button role`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val entity = HKeyframeEntity(
+            videoCode = "123456",
+            title = "测试关键帧",
+            keyframes = mutableListOf(HKeyframeEntity.Keyframe(12_000L, "段落")),
+            createdTime = 1_700_000_000_000L,
+        )
+        composeRule.setContent {
+            SkinHarness(skin = UiSkin.COLOROS) {
+                CouiHKeyframesContent(
+                    items = listOf(entity),
+                    onOpenVideo = {},
+                    onDeleteEntity = {},
+                    onUpdateEntityTitle = { _, _ -> },
+                    onDeleteKeyframe = { _, _ -> },
+                    onUpdateKeyframe = { _, _, _ -> },
+                    onCopyShareContent = {},
+                )
+            }
+        }
+        val videoCodeText = context.getString(R.string.h_keyframe_title_prefix) + "123456"
+        clickableWithText(videoCodeText)
+            .assertTouchTarget("CouiHKeyframes 视频号链接")
+            .assertRoleButton()
+        val editNodes = composeRule.onAllNodes(hasText(context.getString(R.string.edit)) and hasClickAction())
+        assertTrue("未找到编辑操作按钮", editNodes.fetchSemanticsNodes().isNotEmpty())
+        editNodes.fetchSemanticsNodes().indices.forEach { index ->
+            editNodes[index]
+                .assertTouchTarget("CouiCardTextAction 编辑[$index]")
+                .assertRoleButton()
+        }
+        val deleteNodes = composeRule.onAllNodes(hasText(context.getString(R.string.delete)) and hasClickAction())
+        assertTrue("未找到删除操作按钮", deleteNodes.fetchSemanticsNodes().isNotEmpty())
+        deleteNodes.fetchSemanticsNodes().indices.forEach { index ->
+            deleteNodes[index]
+                .assertTouchTarget("CouiCardTextAction 删除[$index]")
+                .assertRoleButton()
+        }
+        clickableWithText(context.getString(R.string.share))
+            .assertTouchTarget("CouiCardTextAction 分享")
+            .assertRoleButton()
+    }
+
+    @Test
+    fun `coui preview comment actions meet 48dp touch target and button role`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val comment = fakeCommentList.first().copy(
+            hasMoreReplies = true,
+            replyCount = 2,
+        )
+        composeRule.setContent {
+            SkinHarness(skin = UiSkin.COLOROS) {
+                CouiPreviewCommentContent(
+                    state = PageState.Success(
+                        PagedList(
+                            VideoComments(
+                                videoComment = mutableListOf(comment),
+                                hasMoreComments = false,
+                            ),
+                            page = 1,
+                            hasMore = false,
+                        ),
+                    ),
+                    sortType = CommentSortType.LATEST,
+                    isAlreadyLogin = true,
+                    reportReasons = emptyList(),
+                    onRefresh = {},
+                    onReply = { _, _ -> },
+                    onReport = { _, _ -> },
+                    onThumbUp = {},
+                    onThumbDown = {},
+                    onViewMoreReplies = {},
+                    onSortChange = {},
+                    onComposeComment = {},
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription(context.getString(R.string.report_reason_hint))
+            .assertTouchTarget("CouiCommentAction 举报")
+            .assertRoleButton()
+        clickableWithText(context.getString(R.string.reply))
+            .assertTouchTarget("CouiCommentAction 回复")
+            .assertRoleButton()
+        clickableWithText(context.getString(R.string.view_more_replies, 2))
+            .assertTouchTarget("CouiCommentTextAction 查看全部回复")
+            .assertRoleButton()
+        clickableWithText(context.getString(R.string.comment))
+            .assertTouchTarget("CouiWriteCommentButton 写评论")
+            .assertRoleButton()
+    }
+
+    @Test
+    @Config(sdk = [31])
+    fun `coui search text actions meet 48dp touch target and button role`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        composeRule.setContent {
+            SkinHarness(skin = UiSkin.COLOROS) {
+                CouiSearchContent(
+                    query = "",
+                    onQueryChange = {},
+                    onSearch = {},
+                    onBack = {},
+                    onOpenAdvancedSearch = {},
+                    criteria = emptyList(),
+                    onClearCriterion = {},
+                    onClearAllCriteria = {},
+                    hideWatched = false,
+                    onToggleHideWatched = {},
+                    submitted = false,
+                    histories = listOf("示例关键词"),
+                    onHistoryClick = {},
+                    onDeleteHistory = {},
+                    state = PageState.Loading,
+                    showPlayedIndicator = false,
+                    paginationMode = false,
+                    gridState = rememberLazyGridState(),
+                    onRetry = {},
+                    onLoadMore = {},
+                    onGoToPage = {},
+                    onVideoClick = {},
+                    onVideoLongClick = { _, _ -> },
+                )
+            }
+        }
+        clickableWithText(context.getString(R.string.advanced))
+            .assertTouchTarget("CouiSearchPage 高级按钮")
+            .assertRoleButton()
+        clickableWithText(context.getString(R.string.search))
+            .assertTouchTarget("CouiSearchPage 搜索按钮")
+            .assertRoleButton()
+        clickableWithText(context.getString(R.string.delete))
+            .assertTouchTarget("CouiSearchPage 删除历史按钮")
+            .assertRoleButton()
+    }
+
+    @Test
+    @Config(sdk = [31])
+    fun `coui playlist text action meets 48dp touch target and button role`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        composeRule.setContent {
+            SkinHarness(skin = UiSkin.COLOROS) {
+                CouiPlaylistContent(
+                    state = PageState.Success(
+                        PagedList(
+                            Playlists(playlists = emptyList(), maxPage = 1),
+                            page = 1,
+                            hasMore = false,
+                        ),
+                    ),
+                    onEvent = {},
+                    onCreatePlaylist = {},
+                )
+            }
+        }
+        clickableWithText(context.getString(R.string.add))
+            .assertTouchTarget("CouiPlaylistPage 添加按钮")
+            .assertRoleButton()
     }
 
     private fun historyEntity(): WatchHistoryEntity = WatchHistoryEntity(

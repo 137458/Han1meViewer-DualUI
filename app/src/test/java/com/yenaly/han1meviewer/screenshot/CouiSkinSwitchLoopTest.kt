@@ -3,7 +3,6 @@
 package com.yenaly.han1meviewer.screenshot
 
 import android.app.Application
-import android.os.Looper
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +40,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.yenaly.han1meviewer.logic.state.PageState
+import com.yenaly.han1meviewer.screenshot.ScreenshotTestHelper.settleAnimations
 import com.yenaly.han1meviewer.ui.coui.component.CouiBarItem
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
@@ -54,12 +54,12 @@ import com.yenaly.han1meviewer.ui.skin.UiSkin
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -71,8 +71,7 @@ private const val ROUNDS = 20
 /** 截图落盘目录（相对 app 模块构建目录）。 */
 private const val LOOP_DIR = "build/coui-skin-loop"
 
-/** 帧内稳定化参数：3 帧排空 + 500ms 虚拟时钟。 */
-private const val SETTLE_FRAMES = 3
+/** 帧内稳定化虚拟时钟推进毫秒数。 */
 private const val SETTLE_MILLIS = 500L
 
 /** 单轮截图最多采样次数。 */
@@ -126,6 +125,11 @@ class CouiSkinSwitchLoopTest {
     fun setUp() {
         ScreenshotTestHelper.initTestEnvironment()
         composeRule.mainClock.autoAdvance = false
+    }
+
+    @After
+    fun tearDown() {
+        ScreenshotTestHelper.tearDownTestEnvironment()
     }
 
     /** 断言 1：20 轮 HYPEROS / COLOROS 交替热切换不崩，且每轮皮肤都传播到组合树并真的完成绘制。 */
@@ -246,20 +250,10 @@ class CouiSkinSwitchLoopTest {
     }
 
     /**
-     * 手动虚拟时钟下的稳定化：排空主线程队列 + 走帧，再把虚拟时钟推过常见短动画。
-     *
-     * 与 [ScreenshotTestHelper] 内的同名逻辑等价（那里是 private）；本用例的代表屏不含
-     * 无限动画（加载态的环形指示器是无限动画，故未选入代表屏），固定帧数即可收敛。
+     * 复用 [ScreenshotTestHelper.settleAnimations] 统一稳定化流程。
      */
     private fun settle() {
-        repeat(SETTLE_FRAMES) {
-            composeRule.mainClock.advanceTimeByFrame()
-            composeRule.waitForIdle()
-            shadowOf(Looper.getMainLooper()).idle()
-        }
-        composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
-        composeRule.waitForIdle()
-        shadowOf(Looper.getMainLooper()).idle()
+        composeRule.settleAnimations(advanceMillis = SETTLE_MILLIS)
     }
 
     private fun firstDifferenceIndex(expected: ByteArray, actual: ByteArray): Int {

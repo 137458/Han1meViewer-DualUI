@@ -3,7 +3,6 @@
 package com.yenaly.han1meviewer.screenshot
 
 import android.app.Application
-import android.os.Looper
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,14 +22,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
-import com.github.takahirom.roborazzi.RoborazziOptions
-import com.github.takahirom.roborazzi.RoborazziTaskType
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.itos.coui.effect.LocalCouiContourGlowEnabled
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.HKeyframeEntity
@@ -51,6 +45,7 @@ import com.yenaly.han1meviewer.logic.prefs.HorizontalCardCountConfig
 import com.yenaly.han1meviewer.logic.prefs.SearchGridColumnsConfig
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
+import com.yenaly.han1meviewer.screenshot.ScreenshotTestHelper.captureCouiScreen
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInUiState
 import com.yenaly.han1meviewer.ui.comment.screen.CommentSortType
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
@@ -117,16 +112,14 @@ import com.yenaly.han1meviewer.ui.settings.screen.MpvPlayerSettingsUiState
 import com.yenaly.han1meviewer.ui.settings.screen.NetworkSettingsUiState
 import com.yenaly.han1meviewer.ui.settings.screen.PlayerSettingsUiState
 import com.yenaly.han1meviewer.ui.skin.UiSkin
-import java.io.File
-import java.security.MessageDigest
 import java.time.LocalDate
 import java.time.YearMonth
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -164,6 +157,11 @@ class CouiParityScreenshotTest {
     fun setUp() {
         ScreenshotTestHelper.initTestEnvironment()
         composeRule.mainClock.autoAdvance = false
+    }
+
+    @After
+    fun tearDown() {
+        ScreenshotTestHelper.tearDownTestEnvironment()
     }
 
     // ---------------------------------------------------------------- 装配与落盘
@@ -209,54 +207,11 @@ class CouiParityScreenshotTest {
     }
 
     /**
-     * 落盘到 coui_screen_<name>.png。
-     *
-     * 稳定化流程与 ScreenshotTestHelper.captureScreen 一致（排空主线程 + 逐帧推进 +
-     * 连拍两拍逐字节相同才停），只把输出文件名换成 COUI 前缀：COUI 与 HyperOS 必须能
-     * 按 NN 对位检索，共用 screen_ 前缀会和 HyperOS 基线混淆。
+     * 落盘到 coui_screen_<name>.png，复用 [ScreenshotTestHelper.captureCouiScreen] 统一稳定化流程。
      */
     private fun captureCoui(name: String) {
-        val node = composeRule.onRoot()
-        val probeDir = File("build/roborazzi-probe").apply { mkdirs() }
-        val probe = File(probeDir, "coui-settle-probe.png")
-        var previousDigest: String? = null
-        var stable = false
-        composeRule.settleCouiAnimations()
-        var attempt = 0
-        while (!stable && attempt < MAX_SETTLE_ROUNDS) {
-            attempt++
-            node.captureRoboImage(file = probe, roborazziOptions = probeOptions)
-            val digest = sha256(probe.readBytes())
-            if (digest == previousDigest) {
-                stable = true
-            } else {
-                previousDigest = digest
-                composeRule.settleCouiAnimations()
-            }
-        }
-        check(stable) {
-            "COUI 截图在 " + MAX_SETTLE_ROUNDS + " 轮推进后仍未稳定：" + name
-        }
-        node.captureRoboImage(
-            filePath = "src/test/snapshots/images/coui_screen_" + name + ".png",
-            roborazziOptions = parityOptions,
-        )
+        composeRule.captureCouiScreen(name)
     }
-
-    private fun ComposeContentTestRule.settleCouiAnimations() {
-        repeat(20) {
-            shadowOf(Looper.getMainLooper()).idle()
-            mainClock.advanceTimeByFrame()
-            waitForIdle()
-            Thread.sleep(15)
-        }
-        mainClock.advanceTimeBy(300)
-        waitForIdle()
-        shadowOf(Looper.getMainLooper()).idle()
-    }
-
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     // ---------------------------------------------------------------- 共享夹具
 
@@ -1264,16 +1219,5 @@ class CouiParityScreenshotTest {
             }
         }
         captureCoui("56_route_account_content")
-    }
-
-    private companion object {
-        /** 与 ScreenshotTestHelper 相同的收敛重试上限。 */
-        const val MAX_SETTLE_ROUNDS = 6
-
-        /** 基线比对用默认选项（沿用 ScreenshotTestHelper 的默认阈值）。 */
-        val parityOptions = RoborazziOptions()
-
-        /** 稳定性探测截图：不比对、不记录基线，只写探针文件。 */
-        val probeOptions = RoborazziOptions(taskType = RoborazziTaskType.Record)
     }
 }

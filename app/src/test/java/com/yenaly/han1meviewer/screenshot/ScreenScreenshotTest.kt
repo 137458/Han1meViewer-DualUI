@@ -34,6 +34,7 @@ import com.yenaly.han1meviewer.ui.settings.model.HomeSettingsUiState
 import com.yenaly.han1meviewer.ui.settings.screen.HomeSettingsScreen
 import com.yenaly.han1meviewer.ui.video.screen.VideoIntroductionScreen
 import kotlinx.coroutines.flow.flowOf
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -57,6 +58,11 @@ class ScreenScreenshotTest {
     fun setUp() {
         ScreenshotTestHelper.initTestEnvironment()
         composeRule.mainClock.autoAdvance = false
+    }
+
+    @After
+    fun tearDown() {
+        ScreenshotTestHelper.tearDownTestEnvironment()
     }
 
     @Test

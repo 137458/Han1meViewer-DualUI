@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.screenshot.ScreenshotTestHelper.captureComponent
-import com.yenaly.han1meviewer.ui.component.dialog.GlobalDialogs
 import com.yenaly.han1meviewer.ui.skin.UiSkin
 import org.junit.After
 import org.junit.Before
@@ -40,16 +39,11 @@ class ComponentDualSkinScreenshotTest {
     fun setUp() {
         ScreenshotTestHelper.initTestEnvironment()
         composeRule.mainClock.autoAdvance = false
-        clearGlobalDialogs()
     }
 
     @After
     fun tearDown() {
-        clearGlobalDialogs()
-    }
-
-    private fun clearGlobalDialogs() {
-        GlobalDialogs.queue.value.map { it.id }.forEach(GlobalDialogs::dismiss)
+        ScreenshotTestHelper.tearDownTestEnvironment()
     }
 
     private fun captureSkinCase(

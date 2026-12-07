@@ -13,6 +13,7 @@ import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import com.yenaly.han1meviewer.ui.library.screen.VideoGridScreen
 import com.yenaly.han1meviewer.ui.playlist.screen.PlaylistContent
 import kotlinx.coroutines.flow.flowOf
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +42,11 @@ class RouteStateScreenshotTest {
         composeRule.mainClock.autoAdvance = false
     }
 
+    @After
+    fun tearDown() {
+        ScreenshotTestHelper.tearDownTestEnvironment()
+    }
+
     /** 视频网格的加载态（MyFavVideoRoute / MyWatchLaterRoute 共用）。 */
     @Test
     fun capture_video_grid_loading() {
@@ -58,6 +64,7 @@ class RouteStateScreenshotTest {
                     onRefresh = {},
                     onLoadMore = {},
                     onGoToPage = {},
+                    loadingMessage = DETERMINISTIC_LOADING_HINT,
                 )
             }
         }
@@ -115,7 +122,11 @@ class RouteStateScreenshotTest {
     fun capture_playlist_loading() {
         composeRule.setContent {
             PreviewScaffold {
-                PlaylistContent(state = PageState.Loading, onEvent = {})
+                PlaylistContent(
+                    state = PageState.Loading,
+                    onEvent = {},
+                    loadingMessage = DETERMINISTIC_LOADING_HINT,
+                )
             }
         }
         composeRule.captureScreenSettled("49_playlist_state_loading")
@@ -182,5 +193,9 @@ class RouteStateScreenshotTest {
             }
         }
         composeRule.captureScreen("52_state_no_more_data")
+    }
+
+    private companion object {
+        const val DETERMINISTIC_LOADING_HINT = "正在加载中..."
     }
 }

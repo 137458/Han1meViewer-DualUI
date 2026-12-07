@@ -240,4 +240,19 @@ class CommentPagingModelTest {
         val untouched = ChildCommentExpansion.markParentAfterReply(listOf(parent, sibling), "99")
         assertEquals(listOf(parent, sibling), untouched)
     }
+
+    @Test
+    fun `child comments sharing parent foreignId keep distinct stableKeys and sequences`() {
+        val first = reply("first reply")
+        val sibling = reply("sibling reply")
+        assertTrue(first.stableKey != sibling.stableKey)
+        assertEquals(first.identityBase, ChildCommentExpansion.replyIdentity(first))
+
+        // 同作者、同分钟、同内容的无 ID 子评论经 withStableSequences 后获得唯一序号后缀
+        val duplicateReplies = listOf(reply("+1"), reply("+1"))
+        val sequenced = ChildCommentExpansion.withStableSequences(duplicateReplies)
+        assertEquals(2, sequenced.map { it.stableKey }.distinct().size)
+        assertEquals(Integer.valueOf(0), sequenced[0].replySequence)
+        assertEquals(Integer.valueOf(1), sequenced[1].replySequence)
+    }
 }
