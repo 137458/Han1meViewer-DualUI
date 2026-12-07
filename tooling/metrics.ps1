@@ -79,8 +79,8 @@ foreach ($f in $screenFiles) {
     $screenBasicAlertDialog += ([regex]::Matches($text, '\bBasicAlertDialog\s*\(')).Count
 }
 
-# 5. 直接 import androidx.compose.foundation.lazy.LazyColumn 文件数
-$lazyImportPattern = '^\s*import\s+androidx\.compose\.foundation\.lazy\.LazyColumn\b'
+# 5. 直接 import foundation.lazy.(LazyColumn/LazyRow/LazyVerticalGrid/LazyHorizontalGrid) 文件数
+$lazyImportPattern = '^\s*import\s+androidx\.compose\.foundation\.lazy\.(LazyColumn|LazyRow|grid\.LazyVerticalGrid|grid\.LazyHorizontalGrid)\b'
 $lazyImportFiles = @()
 foreach ($f in $allUiFiles) {
     $lines = Get-Content -Path $f.FullName -Encoding UTF8
@@ -91,16 +91,27 @@ foreach ($f in $allUiFiles) {
 $m5LazyColumnFiles = $lazyImportFiles.Count
 $m5ScreenOnlyLazyFiles = ($lazyImportFiles | Where-Object { $_ -notlike "*AnimatedLazy.kt" }).Count
 
-# 6. 迁至新设置行原语 (HanimeSetting*) 的屏幕数（附注旧 SettingItem 系引用数）
+function Remove-KotlinComments([string]$Text) {
+    return [regex]::Replace(
+        $Text,
+        '"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|/\*[\s\S]*?\*/|//[^\r\n]*',
+        {
+            param($m)
+            if ($m.Value.StartsWith('"')) { return $m.Value }
+            return ""
+        }
+    )
+}
+
+# 6. 使用项目标准设置行原语 (Setting*Item / CouiSettingRow) 的屏幕数
 $newSettingScreenCount = 0
 $legacySettingFiles = 0
 foreach ($f in $screenFiles) {
-    $text = Get-Content -Path $f.FullName -Raw -Encoding UTF8
-    if ($text -match '\bHanimeSetting(Row|Switch|Navigation|Slider|Choice|Info)\b' -or
-        $text -match 'designsystem\.pattern\.HanimeSetting') {
+    $text = Remove-KotlinComments (Get-Content -Path $f.FullName -Raw -Encoding UTF8)
+    if ($text -match '\b(Setting(Switch|Navigation|Info|Slider|Choice)Item|CouiSettingRow)\b') {
         $newSettingScreenCount++
     }
-    if ($text -match 'com\.yenaly\.han1meviewer\.ui\.component\.settings\.(Setting|PawSwitch)') {
+    if ($text -match 'com\.yenaly\.han1meviewer\.ui\.component\.settings\.PawSwitch') {
         $legacySettingFiles++
     }
 }
@@ -110,10 +121,10 @@ $m6SettingMigratedScreens = $newSettingScreenCount
 $componentM3Map = Extract-M3Symbols $componentFiles
 $m7ComponentM3Distinct = $componentM3Map.Count
 
-# 8. ui/ 硬编码 .dp 出现次数
+# 8. ui/ 硬编码 .dp 出现次数（统计前剥离 // 与 /*...*/ 注释）
 $m8UiHardcodedDp = 0
 foreach ($f in $allUiFiles) {
-    $text = Get-Content -Path $f.FullName -Raw -Encoding UTF8
+    $text = Remove-KotlinComments (Get-Content -Path $f.FullName -Raw -Encoding UTF8)
     $m8UiHardcodedDp += ([regex]::Matches($text, '\.\s*dp\b')).Count
 }
 
@@ -143,8 +154,8 @@ $reportLines = @(
     "2. screen_m3_distinct_symbols                            : $m2ScreenM3Distinct"
     "3. screen_material_theme_refs                            : $m3ScreenMaterialThemeRefs"
     "4. screen_bare_alert_dialog                              : $m4ScreenBareAlertDialog (BasicAlertDialog: $screenBasicAlertDialog)"
-    "5. foundation_lazy_column_files                          : $m5LazyColumnFiles (excluding AnimatedLazy.kt: $m5ScreenOnlyLazyFiles)"
-    "6. setting_row_migrated_screens                          : $m6SettingMigratedScreens (legacy ui.component.settings refs: $legacySettingFiles)"
+    "5. foundation_lazy_files (Column/Row/Grid)             : $m5LazyColumnFiles (excluding AnimatedLazy.kt: $m5ScreenOnlyLazyFiles)"
+    "6. setting_row_migrated_screens                          : $m6SettingMigratedScreens (PawSwitch refs: $legacySettingFiles)"
     "7. component_m3_distinct_symbols                         : $m7ComponentM3Distinct"
     "8. ui_hardcoded_dp_count                                 : $m8UiHardcodedDp"
     "9. expressive_api_files                                  : $m9ExpressiveFiles"
@@ -187,7 +198,7 @@ if ($ExportM3Symbols) {
         [void]$sb.AppendLine("- $k ($($screenM3Map[$k].Count) files): $files")
     }
     [void]$sb.AppendLine("")
-    [void]$sb.AppendLine("## Direct Foundation LazyColumn Imports ($($lazyImportFiles.Count) files)")
+    [void]$sb.AppendLine("## Direct Foundation Lazy Imports ($($lazyImportFiles.Count) files)")
     foreach ($lf in ($lazyImportFiles | Sort-Object)) {
         [void]$sb.AppendLine("- $lf")
     }

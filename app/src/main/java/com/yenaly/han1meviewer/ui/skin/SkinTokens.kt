@@ -9,8 +9,10 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.theme.Colors
 
 /**
- * 圆角规格。COUI 的卡片/控件圆角与 Miuix 默认值不同，两套皮肤共享这一份数据，
- * 组件只读这里而不是各自写死 dp。
+ * 预留的圆角规格结构定义。
+ *
+ * 当前各皮肤基础件的圆角仍由各自默认规格（Miuix 默认 / COUI Dimens）提供，
+ * 本结构保留作为双皮肤静态令牌的统一基线与后续收敛接口（与单测矩阵对齐）。
  */
 @Immutable
 data class SkinShapes(
@@ -22,7 +24,11 @@ data class SkinShapes(
     val dialogCorner: Dp = 28.dp,
 )
 
-/** 动效规格。 */
+/**
+ * 预留的动效规格结构定义。
+ *
+ * 当前转场与弹簧参数尚未在全局统一注入，本结构保留作令牌模型完整性与单测基线校验。
+ */
 @Immutable
 data class SkinMotion(
     val springDamping: Float = 0.7f,
@@ -31,8 +37,8 @@ data class SkinMotion(
 )
 
 /**
- * 一套皮肤的全部静态令牌。颜色用 Miuix 的 [Colors]（而不是 M3 的 ColorScheme），
- * 这样 ui/skin 不必依赖 material3（见总计划书 §3.4 R2）。
+ * 一套皮肤的全部静态令牌。颜色使用 Miuix 的 [Colors]，
+ * 使 ui/skin 不依赖 Material 3（见总计划书 §3.4 R2）；[shapes] 与 [motion] 当前为预留字段。
  */
 @Immutable
 data class SkinTokens(
