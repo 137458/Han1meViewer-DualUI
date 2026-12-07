@@ -5,7 +5,6 @@ package com.yenaly.han1meviewer.ui.coui.page.subscription
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,8 +52,8 @@ import com.yenaly.han1meviewer.logic.state.isPullRefreshing
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
-import com.yenaly.han1meviewer.ui.component.list.LoadMoreFooter
 import com.yenaly.han1meviewer.ui.component.list.PaginationPager
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
@@ -65,6 +63,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
 import com.yenaly.han1meviewer.ui.coui.page.search.CouiVideoTile
 import com.yenaly.han1meviewer.ui.navigation.SearchRoute
 import com.yenaly.han1meviewer.ui.navigation.SubscriptionRoute
@@ -120,6 +119,7 @@ fun CouiSubscriptionScreen(key: SubscriptionRoute) {
     CouiSubscriptionContent(
         state = state,
         onEvent = onEvent,
+        paginationMode = Preferences.searchPagination,
     )
 }
 
@@ -130,8 +130,8 @@ fun CouiSubscriptionContent(
     onEvent: (SubscriptionEvent) -> Unit,
     modifier: Modifier = Modifier,
     gridState: LazyGridState = rememberLazyGridState(),
+    paginationMode: Boolean = false,
 ) {
-    val paginationMode = Preferences.searchPagination
     val scope = rememberCoroutineScope()
     val videoColumns = rememberVideoGridColumns()
     val paged = state.dataOrNull
@@ -165,6 +165,7 @@ fun CouiSubscriptionContent(
                     contentPadding = PaddingValues(CouiDimens.Space12),
                     horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                     verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+                    enableItemAnimation = false,
                 ) {
                     if (artists.isNotEmpty()) {
                         item(span = { GridItemSpan(footerSpan) }) {
@@ -200,7 +201,7 @@ fun CouiSubscriptionContent(
                                     modifier = Modifier.padding(vertical = CouiDimens.Space4),
                                 )
                             } else {
-                                LoadMoreFooter(
+                                CouiLoadMoreFooter(
                                     state = state,
                                     onRetry = { onEvent(SubscriptionEvent.OnLoadMore) },
                                 )
@@ -239,13 +240,12 @@ private fun CouiArtistRow(
                 CouiTag(text = stringResource(R.string.swipe_more))
             }
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+            enableItemAnimation = false,
         ) {
-            artists.forEach { artist ->
+            itemsIndexed(artists, key = { index, artist -> "$index-${artist.artistName}" }) { _, artist ->
                 CouiArtistCell(
                     artist = artist,
                     onClick = { onClickArtist(artist.artistName) },

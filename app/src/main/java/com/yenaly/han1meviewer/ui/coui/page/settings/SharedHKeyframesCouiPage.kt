@@ -76,7 +76,16 @@ fun CouiSharedHKeyframesContent(
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         enableItemAnimation = false,
     ) {
-        items(items) { item ->
+        items(
+            items = items,
+            key = { item ->
+                when (item) {
+                    is HKeyframeHeader -> "header:${item.title}"
+                    is HKeyframeEntity -> "entity:${item.videoCode}"
+                    else -> item.hashCode()
+                }
+            },
+        ) { item ->
             when (item) {
                 is HKeyframeHeader -> Text(
                     modifier = Modifier.padding(start = CouiDimens.Space4, top = CouiDimens.Space4),

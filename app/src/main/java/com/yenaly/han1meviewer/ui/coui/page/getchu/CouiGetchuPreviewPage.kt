@@ -247,7 +247,10 @@ internal fun CouiGetchuRelatedRow(
             color = CouiTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = CouiDimens.Space4),
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12)) {
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+            enableItemAnimation = false,
+        ) {
             items(items, key = { it.id }) { item ->
                 Box(Modifier.width(280.dp)) {
                     CouiGetchuItemCard(

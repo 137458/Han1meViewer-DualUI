@@ -27,6 +27,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.page.settings.component.CouiSettingSliderRow
+import com.yenaly.han1meviewer.ui.navigation.Navigator
 import com.yenaly.han1meviewer.ui.navigation.navigateSettingsDestination
 import com.yenaly.han1meviewer.ui.navigation.settings.HKeyframeSettingsRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.HKeyframesRoute
@@ -43,42 +44,54 @@ import com.yenaly.han1meviewer.ui.settings.screen.HKeyframeSettingsUiState
 @Composable
 fun CouiHKeyframeSettingsScreen(key: HKeyframeSettingsRoute) {
     val navigator = rememberCouiNavigator()
-    val context = LocalContext.current
-    val settings by AppDataStore.settings.state.collectAsStateWithLifecycle()
-    val state = remember(settings, context) { couiHKeyframeSettingsState(context) }
-
     CouiScaffold(
         title = stringResource(R.string.h_keyframe_settings),
         onBack = { navigator.couiGoBack() },
     ) { padding ->
-        CouiHKeyframeSettingsContent(
-            state = state,
-            onHKeyframesEnableChange = { enabled ->
-                AppDataStore.settings.set { it.copy(hKeyframe = it.hKeyframe.copy(enabled = enabled)) }
-            },
-            onOpenHKeyframeManage = {
-                navigator?.navigateSettingsDestination(HKeyframesRoute)
-            },
-            onSharedHKeyframesEnableChange = { enabled ->
-                AppDataStore.settings.set { it.copy(hKeyframe = it.hKeyframe.copy(sharedEnabled = enabled)) }
-            },
-            onSharedHKeyframesUseFirstChange = { useFirst ->
-                AppDataStore.settings.set { it.copy(hKeyframe = it.hKeyframe.copy(sharedUseFirst = useFirst)) }
-            },
-            onOpenSharedHKeyframeManage = {
-                navigator?.navigateSettingsDestination(SharedHKeyframesRoute)
-            },
-            onShowCommentWhenCountdownChange = { enabled ->
-                AppDataStore.settings.set {
-                    it.copy(hKeyframe = it.hKeyframe.copy(showCommentWhenCountdown = enabled))
-                }
-            },
-            onWhenCountdownRemindChange = { seconds ->
-                AppDataStore.settings.set { it.copy(hKeyframe = it.hKeyframe.copy(countdownRemindSec = seconds)) }
-            },
+        CouiHKeyframeSettingsPane(
+            navigator = navigator,
             modifier = Modifier.padding(padding),
         )
     }
+}
+
+/** 关键帧设置状态装配面板：供独立路由页、分类页及双栏详情面板共用。 */
+@Composable
+internal fun CouiHKeyframeSettingsPane(
+    navigator: Navigator?,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val settings by AppDataStore.settings.state.collectAsStateWithLifecycle()
+    val state = remember(settings, context) { couiHKeyframeSettingsState(context) }
+
+    CouiHKeyframeSettingsContent(
+        state = state,
+        onHKeyframesEnableChange = { enabled ->
+            AppDataStore.settings.set { it.copy(hKeyframe = it.hKeyframe.copy(enabled = enabled)) }
+        },
+        onOpenHKeyframeManage = {
+            navigator?.navigateSettingsDestination(HKeyframesRoute)
+        },
+        onSharedHKeyframesEnableChange = { enabled ->
+            AppDataStore.settings.set { it.copy(hKeyframe = it.hKeyframe.copy(sharedEnabled = enabled)) }
+        },
+        onSharedHKeyframesUseFirstChange = { useFirst ->
+            AppDataStore.settings.set { it.copy(hKeyframe = it.hKeyframe.copy(sharedUseFirst = useFirst)) }
+        },
+        onOpenSharedHKeyframeManage = {
+            navigator?.navigateSettingsDestination(SharedHKeyframesRoute)
+        },
+        onShowCommentWhenCountdownChange = { enabled ->
+            AppDataStore.settings.set {
+                it.copy(hKeyframe = it.hKeyframe.copy(showCommentWhenCountdown = enabled))
+            }
+        },
+        onWhenCountdownRemindChange = { seconds ->
+            AppDataStore.settings.set { it.copy(hKeyframe = it.hKeyframe.copy(countdownRemindSec = seconds)) }
+        },
+        modifier = modifier,
+    )
 }
 
 /** 无状态关键帧设置内容：只吃不可变 UiState + 回调。 */

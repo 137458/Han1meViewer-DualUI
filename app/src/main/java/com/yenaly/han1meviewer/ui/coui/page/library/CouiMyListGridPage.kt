@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,9 +32,12 @@ import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.logic.state.dataOrNull
+import com.yenaly.han1meviewer.logic.state.isPullRefreshing
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
+import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.component.list.PaginationPager
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.coui.component.CouiAlertDialog
@@ -71,6 +73,7 @@ fun CouiMyFavVideoScreen(key: MyFavVideoRoute) {
         helpMessage = stringResource(R.string.long_press_to_cancel_fav),
         deleteTitle = stringResource(R.string.delete_fav),
         state = state,
+        paginationMode = Preferences.searchPagination,
         onBack = { navigator.couiGoBack() },
         onOpenVideo = { video -> navigator.openCouiVideo(video.videoCode) },
         onDeleteVideo = { video -> viewModel.deleteMyFavVideo(video.videoCode) },
@@ -93,6 +96,7 @@ fun CouiMyWatchLaterScreen(key: MyWatchLaterRoute) {
         helpMessage = stringResource(R.string.long_press_to_cancel_watch_later),
         deleteTitle = stringResource(R.string.delete_watch_later),
         state = state,
+        paginationMode = Preferences.searchPagination,
         onBack = { navigator.couiGoBack() },
         onOpenVideo = { video -> navigator.openCouiVideo(video.videoCode) },
         onDeleteVideo = { video -> viewModel.deleteMyWatchLater(video.videoCode) },
@@ -113,6 +117,7 @@ fun CouiMyFavVideoContent(
     onLoadMore: () -> Unit,
     onGoToPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    paginationMode: Boolean = false,
 ) {
     CouiMyListGridBody(
         title = stringResource(R.string.fav_video),
@@ -124,6 +129,7 @@ fun CouiMyFavVideoContent(
         onLoadMore = onLoadMore,
         onGoToPage = onGoToPage,
         modifier = modifier,
+        paginationMode = paginationMode,
     )
 }
 
@@ -138,6 +144,7 @@ fun CouiMyWatchLaterContent(
     onLoadMore: () -> Unit,
     onGoToPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    paginationMode: Boolean = false,
 ) {
     CouiMyListGridBody(
         title = stringResource(R.string.watch_later),
@@ -149,6 +156,7 @@ fun CouiMyWatchLaterContent(
         onLoadMore = onLoadMore,
         onGoToPage = onGoToPage,
         modifier = modifier,
+        paginationMode = paginationMode,
     )
 }
 
@@ -185,6 +193,7 @@ private fun CouiMyListGridScreen(
     helpMessage: String,
     deleteTitle: String,
     state: PageState<PagedList<MyListItems<HanimeInfo>>>,
+    paginationMode: Boolean,
     onBack: () -> Unit,
     onOpenVideo: (HanimeInfo) -> Unit,
     onDeleteVideo: (HanimeInfo) -> Unit,
@@ -227,6 +236,7 @@ private fun CouiMyListGridScreen(
         onRefresh = onRefresh,
         onLoadMore = onLoadMore,
         onGoToPage = onGoToPage,
+        paginationMode = paginationMode,
         showHelpAction = true,
         onHelpClick = { helpVisible = true },
     )
@@ -243,6 +253,7 @@ private fun CouiMyListGridBody(
     onLoadMore: () -> Unit,
     onGoToPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    paginationMode: Boolean = false,
     showHelpAction: Boolean = false,
     onHelpClick: () -> Unit = {},
 ) {
@@ -260,22 +271,29 @@ private fun CouiMyListGridBody(
             }
         },
     ) { paddingValues ->
-        CouiPageStateHost(
-            state = state,
+        HanimePullToRefreshBox(
+            isRefreshing = state.isPullRefreshing,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            emptyHint = stringResource(R.string.empty_content),
-            onRetry = onRefresh,
-        ) { paged ->
-            CouiMyListVideoGrid(
-                paged = paged,
-                pagingState = state,
-                onOpenVideo = onOpenVideo,
-                onDeleteVideo = onDeleteVideo,
-                onLoadMore = onLoadMore,
-                onGoToPage = onGoToPage,
-            )
+        ) {
+            CouiPageStateHost(
+                state = state,
+                modifier = Modifier.fillMaxSize(),
+                emptyHint = stringResource(R.string.empty_content),
+                onRetry = onRefresh,
+            ) { paged ->
+                CouiMyListVideoGrid(
+                    paged = paged,
+                    pagingState = state,
+                    paginationMode = paginationMode,
+                    onOpenVideo = onOpenVideo,
+                    onDeleteVideo = onDeleteVideo,
+                    onLoadMore = onLoadMore,
+                    onGoToPage = onGoToPage,
+                )
+            }
         }
     }
 }
@@ -284,6 +302,7 @@ private fun CouiMyListGridBody(
 private fun CouiMyListVideoGrid(
     paged: PagedList<MyListItems<HanimeInfo>>,
     pagingState: PageState<PagedList<MyListItems<HanimeInfo>>>,
+    paginationMode: Boolean,
     onOpenVideo: (HanimeInfo) -> Unit,
     onDeleteVideo: (HanimeInfo) -> Unit,
     onLoadMore: () -> Unit,
@@ -291,11 +310,10 @@ private fun CouiMyListVideoGrid(
 ) {
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
-    val pagination = Preferences.searchPagination
     val items = paged.items.hanimeInfo
     gridState.LoadMoreEffect(
         state = pagingState,
-        enabled = !pagination,
+        enabled = !paginationMode,
         onLoadMore = onLoadMore,
     )
     LazyVerticalGrid(
@@ -305,6 +323,7 @@ private fun CouiMyListVideoGrid(
         contentPadding = PaddingValues(CouiDimens.Space16),
         horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+        enableItemAnimation = false,
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
@@ -325,7 +344,7 @@ private fun CouiMyListVideoGrid(
         }
         if (items.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                if (pagination) {
+                if (paginationMode) {
                     PaginationPager(
                         currentPage = paged.page.coerceAtLeast(1),
                         totalPages = paged.totalPages,

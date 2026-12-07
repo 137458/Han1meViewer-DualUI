@@ -254,6 +254,8 @@ fun CouiPreviewScreen(key: PreviewRoute) {
         }
     }
 
+    val loadingHint = rememberRandomLoadingHint()
+
     CouiPreviewContent(
         uiState = uiState,
         previewInfoList = previewInfoList,
@@ -265,6 +267,7 @@ fun CouiPreviewScreen(key: PreviewRoute) {
                 previewViewModel.enrichPreview(currentMonth, videoCode)
             }
         },
+        loadingHint = loadingHint,
     )
 }
 
@@ -288,13 +291,13 @@ fun CouiPreviewContent(
     onEvent: (PreviewEvent) -> Unit,
     onPageChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    loadingHint: String? = null,
 ) {
     val pagerState = rememberPagerState(
         initialPage = uiState.routeState.selectedIndex.coerceAtLeast(0),
         pageCount = { previewInfoList.size.coerceAtLeast(1) },
     )
     val scope = rememberCoroutineScope()
-    val loadingHint = rememberRandomLoadingHint()
 
     LaunchedEffect(uiState.routeState.selectedIndex, previewInfoList.size) {
         if (previewInfoList.isEmpty()) return@LaunchedEffect

@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,7 @@ import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
+import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 
@@ -171,7 +173,7 @@ fun CouiErrorState(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = message?.takeIf { it.isNotBlank() } ?: COUI_DEFAULT_ERROR,
+            text = message?.takeIf { it.isNotBlank() } ?: stringResource(R.string.load_failed),
             kind = CouiTextKind.ItemTitle,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
@@ -204,7 +206,7 @@ private fun CouiRetryButton(onRetry: () -> Unit) {
             .padding(horizontal = CouiDimens.Space20, vertical = CouiDimens.Space8),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = "重试", kind = CouiTextKind.ItemTitle, color = scheme.onAccent)
+        Text(text = stringResource(R.string.retry), kind = CouiTextKind.ItemTitle, color = scheme.onAccent)
     }
 }
 
@@ -268,7 +270,7 @@ private fun CouiErrorBar(throwable: Throwable?, onRetry: (() -> Unit)?) {
     ) {
         Text(
             modifier = Modifier.weight(1f),
-            text = throwable?.message?.takeIf { it.isNotBlank() } ?: COUI_DEFAULT_ERROR,
+            text = throwable?.message?.takeIf { it.isNotBlank() } ?: stringResource(R.string.load_failed),
             kind = CouiTextKind.ItemSummary,
             color = scheme.onSurfaceVariant,
             maxLines = 2,
@@ -294,7 +296,7 @@ private fun CouiErrorBar(throwable: Throwable?, onRetry: (() -> Unit)?) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "重试",
+                    text = stringResource(R.string.retry),
                     kind = CouiTextKind.ItemSummary,
                     color = scheme.accent,
                 )
@@ -302,5 +304,3 @@ private fun CouiErrorBar(throwable: Throwable?, onRetry: (() -> Unit)?) {
         }
     }
 }
-
-private const val COUI_DEFAULT_ERROR = "加载失败"

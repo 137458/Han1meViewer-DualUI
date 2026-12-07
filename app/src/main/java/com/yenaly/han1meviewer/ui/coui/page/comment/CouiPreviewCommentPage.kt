@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,8 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -65,13 +64,11 @@ import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.dialog.CouiSingleChoiceItem
 import com.itos.coui.dialog.SingleChoiceDialog
 import com.itos.coui.effect.couiButtonFeedback
-import com.itos.coui.effect.couiToolbarFeedback
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
-import com.itos.coui.theme.LocalCouiContentColor
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.constant.PREVIEW_COMMENT_PREFIX
 import com.yenaly.han1meviewer.logic.model.ReportReason
@@ -100,6 +97,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.navigation.PreviewCommentRoute
 import com.yenaly.han1meviewer.ui.preview.screen.shiftMonthCode
 import com.yenaly.han1meviewer.ui.preview.screen.toNormalDateLabel
@@ -211,7 +209,7 @@ fun CouiPreviewCommentScreen(key: PreviewCommentRoute) {
             viewModel.updateComments(prefetchedComments)
         } else {
             initialPrefetchConsumed = true
-            viewModel.getComment(PREVIEW_COMMENT_PREFIX, currentDateCode)
+            viewModel.getCommentIfNeeded(PREVIEW_COMMENT_PREFIX, currentDateCode)
         }
     }
 
@@ -344,13 +342,13 @@ fun CouiPreviewCommentScreen(key: PreviewCommentRoute) {
         title = stringResource(R.string.latest_hanime_comment, currentDateLabel),
         onBack = onBack,
         actions = {
-            CouiTopBarActionButton(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+            CouiTopBarAction(
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                 contentDescription = stringResource(R.string.previous_month),
                 onClick = { shiftCommentMonth(-1) },
             )
-            CouiTopBarActionButton(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            CouiTopBarAction(
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = stringResource(R.string.next_month),
                 enabled = couiCanShiftMonth(currentDateCode, currentMonth, 1),
                 onClick = { shiftCommentMonth(1) },
@@ -781,6 +779,10 @@ private fun CouiCommentAction(
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
+            .defaultMinSize(
+                minWidth = CouiDimens.MinTouchTarget,
+                minHeight = CouiDimens.MinTouchTarget,
+            )
             .clip(CouiCapsuleShape)
             .couiButtonFeedback(CouiTheme.isDark, interaction)
             .clickable(
@@ -791,7 +793,7 @@ private fun CouiCommentAction(
             )
             .padding(horizontal = CouiDimens.Space10, vertical = CouiDimens.Space6),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space4),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space4, Alignment.CenterHorizontally),
     ) {
         Image(
             painter = painterResource(iconRes),
@@ -811,6 +813,10 @@ private fun CouiCommentTextAction(text: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
+            .defaultMinSize(
+                minWidth = CouiDimens.MinTouchTarget,
+                minHeight = CouiDimens.MinTouchTarget,
+            )
             .clip(CouiCapsuleShape)
             .couiButtonFeedback(CouiTheme.isDark, interaction)
             .clickable(
@@ -820,6 +826,7 @@ private fun CouiCommentTextAction(text: String, onClick: () -> Unit) {
                 onClick = onClick,
             )
             .padding(horizontal = CouiDimens.Space10, vertical = CouiDimens.Space6),
+        contentAlignment = Alignment.Center,
     ) {
         CouiText(text = text, kind = CouiTextKind.ItemValue, color = CouiTheme.colorScheme.accent)
     }
@@ -832,6 +839,10 @@ private fun CouiWriteCommentButton(onClick: () -> Unit) {
     val scheme = CouiTheme.colorScheme
     Row(
         modifier = Modifier
+            .defaultMinSize(
+                minWidth = CouiDimens.MinTouchTarget,
+                minHeight = CouiDimens.MinTouchTarget,
+            )
             .clip(CouiShape(CouiDimens.Space20, 3f))
             .background(scheme.accent)
             .couiButtonFeedback(CouiTheme.isDark, interaction)
@@ -843,7 +854,7 @@ private fun CouiWriteCommentButton(onClick: () -> Unit) {
             )
             .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space10),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
+        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8, Alignment.CenterHorizontally),
     ) {
         Image(
             painter = painterResource(R.drawable.ic_baseline_reply_24),
@@ -855,47 +866,6 @@ private fun CouiWriteCommentButton(onClick: () -> Unit) {
             text = stringResource(R.string.comment),
             kind = CouiTextKind.ItemTitle,
             color = scheme.onAccent,
-        )
-    }
-}
-
-/**
- * 顶栏图标按钮：COUI 的 TopAppBarButton 需 API 34，低版本统一用同尺寸胶囊 +
- * 顶栏内容色，保证跨版本几何一致。
- */
-@Composable
-private fun CouiTopBarActionButton(
-    imageVector: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CouiCapsuleShape)
-            .couiToolbarFeedback(CouiTheme.isDark, interaction, enabled = enabled)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                enabled = enabled,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = rememberVectorPainter(imageVector),
-            contentDescription = contentDescription,
-            modifier = Modifier.size(CouiDimens.Space24),
-            colorFilter = ColorFilter.tint(
-                if (enabled) {
-                    LocalCouiContentColor.current
-                } else {
-                    CouiTheme.colorScheme.onSurfaceVariant
-                }
-            ),
         )
     }
 }

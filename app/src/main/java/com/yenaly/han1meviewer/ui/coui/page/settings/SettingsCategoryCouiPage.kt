@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.prefs.HorizontalCardCountConfig
 import com.yenaly.han1meviewer.logic.prefs.SearchGridColumnsConfig
 import com.yenaly.han1meviewer.ui.activity.MainActivity
@@ -18,6 +19,7 @@ import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.navigation.navigateSettingsDestination
 import com.yenaly.han1meviewer.ui.navigation.settings.AboutAppRoute
+import com.yenaly.han1meviewer.ui.navigation.settings.HKeyframeSettingsRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.HKeyframesRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.PlayerSettingsRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategory
@@ -39,10 +41,14 @@ import com.yenaly.han1meviewer.util.ext.findActivityOrNull
  */
 @Composable
 fun CouiSettingsCategoryScreen(key: SettingsCategoryRoute) {
-    val navigator = rememberCouiNavigator()
-    val activity = LocalContext.current.findActivityOrNull<MainActivity>()
     // 与 MainNavHost:297-298 一致：未知 key 回落到 Appearance，而不是空白页。
     val category = couiSettingsCategoryOf(key.categoryKey)
+    if (category == SettingsCategory.Keyframes) {
+        CouiHKeyframeSettingsScreen(HKeyframeSettingsRoute)
+        return
+    }
+    val navigator = rememberCouiNavigator()
+    val activity = LocalContext.current.findActivityOrNull<MainActivity>()
 
     CouiScaffold(
         title = stringResource(category.titleRes),
@@ -51,7 +57,7 @@ fun CouiSettingsCategoryScreen(key: SettingsCategoryRoute) {
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (activity == null) {
                 // 分类页需要 activity.appSession（版本检查/重启）与备份导出，缺宿主时明确降级。
-                CouiErrorState(message = "设置页需要宿主 Activity")
+                CouiErrorState(message = stringResource(R.string.settings_requires_host_activity))
             } else {
                 SettingsCategoryRouteScreen(
                     category = category,

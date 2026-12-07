@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,14 +28,18 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -47,6 +52,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,7 +77,6 @@ import com.yenaly.han1meviewer.logic.state.isPullRefreshing
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
-import com.yenaly.han1meviewer.ui.component.list.LoadMoreFooter
 import com.yenaly.han1meviewer.ui.component.list.PaginationPager
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
@@ -85,6 +90,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
 import com.yenaly.han1meviewer.ui.navigation.SearchRoute
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import com.yenaly.han1meviewer.ui.search.screen.AdvancedSearchSheet
@@ -115,8 +121,9 @@ fun CouiSearchScreen(key: SearchRoute) {
     val searchState by viewModel.searchStateFlow.collectAsStateWithLifecycle()
     val hideWatched by viewModel.hideWatched.collectAsStateWithLifecycle()
 
-    var query by rememberSaveable(key.query) { mutableStateOf(key.query.orEmpty()) }
-    var submitted by rememberSaveable(key.query) { mutableStateOf(false) }
+    var query by rememberSaveable(viewModel.query) {
+        mutableStateOf(viewModel.query ?: key.query.orEmpty())
+    }
     var histories by remember { mutableStateOf<List<String>>(emptyList()) }
     var advancedSheetVisible by rememberSaveable { mutableStateOf(false) }
 
@@ -156,14 +163,26 @@ fun CouiSearchScreen(key: SearchRoute) {
                 viewModel.getSearchDate() != null || viewModel.tagMap.size() > 0 ||
                 viewModel.brandMap.size() > 0 || viewModel.broad
 
-    // 高级搜索参数（来自深链/通知）注入视图模型，与 HyperOS SearchRoute 逐键一致。
-    LaunchedEffect(key.advancedSearchJson) {
+    // 从 ViewModel 状态派生是否已提交搜索，皮肤热切换后不丢失结果态。
+    val submitted = searchState !is PageState.Loading ||
+        !viewModel.query.isNullOrBlank() ||
+        hasAdvancedCriteria()
+
+    // 统一处理深链高级参数与初始关键词自动搜索；若 ViewModel 已有结果则跳过重拉。
+    LaunchedEffect(key.query, key.advancedSearchJson) {
+        val alreadyActive = searchState !is PageState.Loading || !viewModel.query.isNullOrBlank()
+        if (alreadyActive) return@LaunchedEffect
+
         key.advancedSearchJson?.let { json ->
             runCatching { Json.decodeFromString<Map<String, String>>(json) }
                 .onSuccess { params ->
                     params.forEach { (name, value) ->
                         when (name.uppercase()) {
-                            "QUERY" -> viewModel.query = value
+                            "QUERY" -> {
+                                viewModel.query = value
+                                query = value
+                            }
+
                             "GENRE" -> viewModel.genre = value
                             "SORT" -> viewModel.sort = value
                             "YEAR" -> viewModel.year = value.toIntOrNull()
@@ -173,34 +192,31 @@ fun CouiSearchScreen(key: SearchRoute) {
                     }
                 }
         }
-    }
 
-    // 入口自带 query 时自动搜一次，并把关键词写进历史。
-    LaunchedEffect(key.query) {
         val initial = key.query?.trim().orEmpty()
-        if (initial.isNotBlank() && !submitted) {
-            submitted = true
-            query = initial
-            viewModel.query = initial
-            viewModel.insertSearchHistory(SearchHistoryEntity(query = initial))
-            runSearch(resetScroll = true)
-        }
-    }
+        when {
+            initial.isNotBlank() -> {
+                query = initial
+                viewModel.query = initial
+                viewModel.insertSearchHistory(SearchHistoryEntity(query = initial))
+                runSearch(resetScroll = true)
+            }
 
-    // 带高级条件进入（例如从详情页按类型/作者跳转）时自动搜一次。
-    LaunchedEffect(Unit) {
-        if (!submitted && hasAdvancedCriteria()) {
-            submitted = true
-            focusMgr.clearFocus()
-            keyboard?.hide()
-            runSearch(resetScroll = true)
+            !viewModel.query.isNullOrBlank() || hasAdvancedCriteria() -> {
+                val vmQuery = viewModel.query?.trim().orEmpty()
+                if (vmQuery.isNotBlank()) {
+                    query = vmQuery
+                }
+                focusMgr.clearFocus()
+                keyboard?.hide()
+                runSearch(resetScroll = true)
+            }
         }
     }
 
     // 高级弹层自身已发出请求，这里只同步页面状态并回到顶部。
     UiEffectHost(effects = viewModel.effects) { effect ->
         if (effect !is SearchViewModel.SearchEffect.NewSearchStarted) return@UiEffectHost
-        submitted = true
         query = viewModel.query.orEmpty()
         viewModel.gridFirstVisibleItemIndex = 0
         viewModel.gridFirstVisibleItemScrollOffset = 0
@@ -266,7 +282,6 @@ fun CouiSearchScreen(key: SearchRoute) {
         onSearch = {
             val keyword = query.trim()
             if (keyword.isNotBlank() || hasAdvancedCriteria()) {
-                submitted = true
                 viewModel.query = keyword.ifBlank { null }
                 focusMgr.clearFocus()
                 keyboard?.hide()
@@ -313,7 +328,6 @@ fun CouiSearchScreen(key: SearchRoute) {
         submitted = submitted,
         histories = histories,
         onHistoryClick = { history ->
-            submitted = true
             query = history
             viewModel.query = history
             focusMgr.clearFocus()
@@ -423,11 +437,16 @@ private fun CouiTextAction(text: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
+            .defaultMinSize(
+                minWidth = CouiDimens.MinTouchTarget,
+                minHeight = CouiDimens.MinTouchTarget,
+            )
             .clip(CouiCapsuleShape)
             .couiButtonFeedback(CouiTheme.isDark, interaction)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick,
             )
             .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
@@ -445,6 +464,23 @@ private fun CouiSearchField(
     onSearch: () -> Unit,
 ) {
     val scheme = CouiTheme.colorScheme
+    val queryState = rememberTextFieldState(initialText = query)
+    val latestQuery by rememberUpdatedState(query)
+    val latestOnQueryChange by rememberUpdatedState(onQueryChange)
+    val latestOnSearch by rememberUpdatedState(onSearch)
+    LaunchedEffect(query) {
+        if (queryState.text.toString() != query) {
+            queryState.setTextAndPlaceCursorAtEnd(query)
+        }
+    }
+    LaunchedEffect(queryState) {
+        snapshotFlow { queryState.text.toString() }
+            .collect { text ->
+                if (text != latestQuery) {
+                    latestOnQueryChange(text)
+                }
+            }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -461,7 +497,7 @@ private fun CouiSearchField(
                 .padding(horizontal = CouiDimens.Space16),
             contentAlignment = Alignment.CenterStart,
         ) {
-            if (query.isEmpty()) {
+            if (queryState.text.isEmpty()) {
                 CouiText(
                     text = stringResource(R.string.search_video_hint),
                     kind = CouiTextKind.Search,
@@ -471,14 +507,13 @@ private fun CouiSearchField(
                 )
             }
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
+                state = queryState,
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = CouiTheme.typography.body.copy(fontSize = 15.sp, color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                onKeyboardAction = KeyboardActionHandler { latestOnSearch() },
             )
         }
         CouiTextAction(text = stringResource(R.string.search), onClick = onSearch)
@@ -546,7 +581,7 @@ private fun CouiHistoryList(
             modifier = Modifier.padding(start = CouiDimens.Space20, top = CouiDimens.Space12, bottom = CouiDimens.Space6),
         )
         LazyColumn(Modifier.fillMaxSize(), enableItemAnimation = false) {
-            items(histories) { history ->
+            items(histories.distinct(), key = { it }) { history ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -614,6 +649,7 @@ private fun CouiSearchResults(
                 contentPadding = PaddingValues(CouiDimens.Space12),
                 horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                 verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+                enableItemAnimation = false,
             ) {
                 items(visible, key = { it.videoCode }) { video ->
                     CouiVideoTile(
@@ -634,7 +670,7 @@ private fun CouiSearchResults(
                                 modifier = Modifier.padding(vertical = CouiDimens.Space4),
                             )
                         } else {
-                            LoadMoreFooter(state = state, onRetry = onLoadMore)
+                            CouiLoadMoreFooter(state = state, onRetry = onLoadMore)
                         }
                     }
                 }

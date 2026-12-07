@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,8 +56,11 @@ import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.logic.state.dataOrNull
+import com.yenaly.han1meviewer.logic.state.isPullRefreshing
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
+import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.component.list.PaginationPager
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
@@ -124,6 +126,7 @@ fun CouiWatchHistoryScreen(key: WatchHistoryRoute) {
         onRefreshOnline = onlineViewModel::refresh,
         onLoadMoreOnline = onlineViewModel::loadNextPage,
         onGoToPageOnline = onlineViewModel::goToPage,
+        paginationMode = Preferences.searchPagination,
     )
 }
 
@@ -149,6 +152,7 @@ fun CouiWatchHistoryContent(
     onLoadMoreOnline: () -> Unit,
     onGoToPageOnline: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    paginationMode: Boolean = false,
 ) {
     var helpVisible by rememberSaveable { mutableStateOf(false) }
     var clearAllVisible by rememberSaveable { mutableStateOf(false) }
@@ -245,6 +249,7 @@ fun CouiWatchHistoryContent(
                 CouiOnlineHistoryPane(
                     state = onlineState,
                     sort = onlineSort,
+                    paginationMode = paginationMode,
                     onOpenVideo = onOpenOnlineVideo,
                     onDeleteVideo = { pendingOnlineDelete = it },
                     onRefresh = onRefreshOnline,
@@ -421,6 +426,7 @@ private fun CouiHistoryDeleteAction(onDelete: () -> Unit) {
 private fun CouiOnlineHistoryPane(
     state: PageState<PagedList<MyListItems<HanimeInfo>>>,
     sort: OnlineWatchHistorySort,
+    paginationMode: Boolean,
     onOpenVideo: (HanimeInfo) -> Unit,
     onDeleteVideo: (HanimeInfo) -> Unit,
     onRefresh: (OnlineWatchHistorySort) -> Unit,
@@ -439,22 +445,30 @@ private fun CouiOnlineHistoryPane(
             onSelect = { index -> onRefresh(couiOnlineSortAt(index)) },
             modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space4),
         )
-        CouiPageStateHost(
-            state = state,
+        HanimePullToRefreshBox(
+            isRefreshing = state.isPullRefreshing,
+            onRefresh = { onRefresh(sort) },
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .padding(top = CouiDimens.Space4),
-            emptyHint = stringResource(R.string.watch_history_empty_title),
-            onRetry = { onRefresh(sort) },
-        ) { paged ->
-            CouiOnlineHistoryGrid(
-                paged = paged,
-                pagingState = state,
-                onOpenVideo = onOpenVideo,
-                onDeleteVideo = onDeleteVideo,
-                onLoadMore = onLoadMore,
-                onGoToPage = onGoToPage,
-            )
+        ) {
+            CouiPageStateHost(
+                state = state,
+                modifier = Modifier.fillMaxSize(),
+                emptyHint = stringResource(R.string.watch_history_empty_title),
+                onRetry = { onRefresh(sort) },
+            ) { paged ->
+                CouiOnlineHistoryGrid(
+                    paged = paged,
+                    pagingState = state,
+                    paginationMode = paginationMode,
+                    onOpenVideo = onOpenVideo,
+                    onDeleteVideo = onDeleteVideo,
+                    onLoadMore = onLoadMore,
+                    onGoToPage = onGoToPage,
+                )
+            }
         }
     }
 }
@@ -463,6 +477,7 @@ private fun CouiOnlineHistoryPane(
 private fun CouiOnlineHistoryGrid(
     paged: PagedList<MyListItems<HanimeInfo>>,
     pagingState: PageState<PagedList<MyListItems<HanimeInfo>>>,
+    paginationMode: Boolean,
     onOpenVideo: (HanimeInfo) -> Unit,
     onDeleteVideo: (HanimeInfo) -> Unit,
     onLoadMore: () -> Unit,
@@ -470,11 +485,10 @@ private fun CouiOnlineHistoryGrid(
 ) {
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
-    val pagination = Preferences.searchPagination
     val items = paged.items.hanimeInfo
     gridState.LoadMoreEffect(
         state = pagingState,
-        enabled = !pagination,
+        enabled = !paginationMode,
         onLoadMore = onLoadMore,
     )
     LazyVerticalGrid(
@@ -484,6 +498,7 @@ private fun CouiOnlineHistoryGrid(
         contentPadding = PaddingValues(start = CouiDimens.Space16, end = CouiDimens.Space16, top = CouiDimens.Space8, bottom = CouiDimens.Space24),
         horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+        enableItemAnimation = false,
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
@@ -504,7 +519,7 @@ private fun CouiOnlineHistoryGrid(
         }
         if (items.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                if (pagination) {
+                if (paginationMode) {
                     PaginationPager(
                         currentPage = paged.page.coerceAtLeast(1),
                         totalPages = paged.totalPages,

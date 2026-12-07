@@ -15,6 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,8 +37,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -50,7 +55,6 @@ import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.account.viewmodel.UserAccountViewModel
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
-import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
@@ -156,6 +160,13 @@ fun CouiAccountScreen(key: AccountRoute) {
     }
 }
 
+/** 密码掩码：逐字替换为圆点，长度不变。 */
+private val CouiPasswordMask = OutputTransformation {
+    for (index in 0 until length) {
+        replace(index, index + 1, "•")
+    }
+}
+
 /**
  * 账号页无状态内容：账号卡片 + 资料编辑 + 修改密码 + 退出登录。
  *
@@ -182,12 +193,17 @@ fun CouiAccountContent(
     val scheme = CouiTheme.colorScheme
     val scrollState = rememberScrollState()
 
-    var name by rememberSaveable(account.username) { mutableStateOf(account.username) }
+    val nameState = rememberTextFieldState(initialText = account.username)
+    LaunchedEffect(account.username) {
+        if (nameState.text.toString() != account.username) {
+            nameState.setTextAndPlaceCursorAtEnd(account.username)
+        }
+    }
     var nameEditing by rememberSaveable { mutableStateOf(false) }
     var passwordOpen by rememberSaveable { mutableStateOf(false) }
-    var oldPassword by rememberSaveable { mutableStateOf("") }
-    var newPassword by rememberSaveable { mutableStateOf("") }
-    var newPasswordConfirm by rememberSaveable { mutableStateOf("") }
+    val oldPasswordState = rememberTextFieldState()
+    val newPasswordState = rememberTextFieldState()
+    val newPasswordConfirmState = rememberTextFieldState()
 
     val isUpdatingProfile = submittingState == UserAccountSubmittingState.UpdatingProfile
     val isUpdatingPassword = submittingState == UserAccountSubmittingState.UpdatingPassword
@@ -277,12 +293,11 @@ fun CouiAccountContent(
                     verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
                 ) {
                     TextField(
-                        value = name,
-                        onValueChange = { name = it },
+                        state = nameState,
                         modifier = Modifier.fillMaxWidth(),
                         label = stringResource(R.string.username),
                         useLabelAsPlaceholder = true,
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
                         CouiTag(
@@ -292,9 +307,9 @@ fun CouiAccountContent(
                                 stringResource(R.string.update_profile)
                             },
                             selected = true,
-                            onClick = if (!isSubmitting && name.isNotBlank()) {
+                            onClick = if (!isSubmitting && nameState.text.isNotBlank()) {
                                 {
-                                    onUpdateProfile(name.trim())
+                                    onUpdateProfile(nameState.text.toString().trim())
                                     nameEditing = false
                                 }
                             } else {
@@ -305,7 +320,7 @@ fun CouiAccountContent(
                             text = stringResource(R.string.cancel),
                             selected = false,
                             onClick = {
-                                name = account.username
+                                nameState.setTextAndPlaceCursorAtEnd(account.username)
                                 nameEditing = false
                             },
                         )
@@ -339,34 +354,37 @@ fun CouiAccountContent(
                         .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
                     verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
                 ) {
-                    val transformation: VisualTransformation = PasswordVisualTransformation()
+                    val passwordKeyboard = KeyboardOptions(keyboardType = KeyboardType.Password)
                     TextField(
-                        value = oldPassword,
-                        onValueChange = { oldPassword = it },
+                        state = oldPasswordState,
                         modifier = Modifier.fillMaxWidth(),
                         label = stringResource(R.string.old_password),
                         useLabelAsPlaceholder = true,
-                        singleLine = true,
-                        visualTransformation = transformation,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        outputTransformation = CouiPasswordMask,
+                        keyboardOptions = passwordKeyboard,
                     )
                     TextField(
-                        value = newPassword,
-                        onValueChange = { newPassword = it },
+                        state = newPasswordState,
                         modifier = Modifier.fillMaxWidth(),
                         label = stringResource(R.string.new_password),
                         useLabelAsPlaceholder = true,
-                        singleLine = true,
-                        visualTransformation = transformation,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        outputTransformation = CouiPasswordMask,
+                        keyboardOptions = passwordKeyboard,
                     )
                     TextField(
-                        value = newPasswordConfirm,
-                        onValueChange = { newPasswordConfirm = it },
+                        state = newPasswordConfirmState,
                         modifier = Modifier.fillMaxWidth(),
                         label = stringResource(R.string.confirm_new_password),
                         useLabelAsPlaceholder = true,
-                        singleLine = true,
-                        visualTransformation = transformation,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        outputTransformation = CouiPasswordMask,
+                        keyboardOptions = passwordKeyboard,
                     )
+                    val oldPassword = oldPasswordState.text.toString()
+                    val newPassword = newPasswordState.text.toString()
+                    val newPasswordConfirm = newPasswordConfirmState.text.toString()
                     CouiTag(
                         text = if (isUpdatingPassword) {
                             stringResource(R.string.changing)
@@ -388,9 +406,9 @@ fun CouiAccountContent(
                                     )
                                 } else {
                                     onUpdatePassword(oldPassword, newPassword, newPasswordConfirm)
-                                    oldPassword = ""
-                                    newPassword = ""
-                                    newPasswordConfirm = ""
+                                    oldPasswordState.clearText()
+                                    newPasswordState.clearText()
+                                    newPasswordConfirmState.clearText()
                                     passwordOpen = false
                                 }
                             }

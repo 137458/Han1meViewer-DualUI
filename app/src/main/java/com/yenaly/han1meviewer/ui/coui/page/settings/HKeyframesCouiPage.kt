@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,18 +17,26 @@ import androidx.compose.foundation.layout.padding
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -140,20 +149,19 @@ fun CouiHKeyframesScreen(key: HKeyframesRoute) {
         )
     }
 
-    if (importDialogVisible) {
-        CouiImportSharedDialog(
-            onDismiss = { importDialogVisible = false },
-            onConfirm = { content ->
-                val entity = couiParseSharedHKeyframe(content)
-                if (entity == null) {
-                    GlobalToasts.show(notDetected, level = GlobalToasts.ToastLevel.WARNING)
-                } else {
-                    detectedEntity = entity
-                    importDialogVisible = false
-                }
-            },
-        )
-    }
+    CouiImportSharedDialog(
+        visible = importDialogVisible,
+        onDismiss = { importDialogVisible = false },
+        onConfirm = { content ->
+            val entity = couiParseSharedHKeyframe(content)
+            if (entity == null) {
+                GlobalToasts.show(notDetected, level = GlobalToasts.ToastLevel.WARNING)
+            } else {
+                detectedEntity = entity
+                importDialogVisible = false
+            }
+        },
+    )
 
     val entity = detectedEntity
     CouiAlertDialog(
@@ -197,114 +205,99 @@ fun CouiHKeyframesContent(
         mutableStateOf<Pair<String, HKeyframeEntity.Keyframe>?>(null)
     }
 
-    selectedEntity?.let { entity ->
-        if (dialog == DIALOG_DELETE_ENTITY) {
-            CouiAlertDialog(
-                visible = true,
-                title = stringResource(R.string.sure_to_delete),
-                message = entity.title,
-                confirmText = stringResource(R.string.confirm),
-                dismissText = stringResource(R.string.cancel),
-                onConfirm = {
-                    onDeleteEntity(entity)
-                    dialog = DIALOG_NONE
-                    selectedEntity = null
-                },
-                onDismiss = {
-                    dialog = DIALOG_NONE
-                    selectedEntity = null
-                },
-            )
-        }
-        if (dialog == DIALOG_SHARE_ENTITY) {
-            val content = remember(entity) { couiEncodeShareContent(entity) }
-            CouiAlertDialog(
-                visible = true,
-                title = stringResource(R.string.share_to_others),
-                message = stringResource(R.string.share_to_others_tip, content),
-                confirmText = stringResource(R.string.copy_),
-                dismissText = stringResource(R.string.cancel),
-                onConfirm = {
-                    onCopyShareContent(content)
-                    dialog = DIALOG_NONE
-                    selectedEntity = null
-                },
-                onDismiss = {
-                    dialog = DIALOG_NONE
-                    selectedEntity = null
-                },
-            )
-        }
-        if (dialog == DIALOG_EDIT_ENTITY) {
-            var title by remember(entity) { mutableStateOf(entity.title) }
-            Dialog(
-                onDismissRequest = {
-                    dialog = DIALOG_NONE
-                    selectedEntity = null
-                },
-                title = stringResource(R.string.modify_h_keyframe),
-                message = stringResource(R.string.video_code) + "：" + entity.videoCode,
-                confirmAction = CouiDialogAction(
-                    text = stringResource(R.string.confirm),
-                    onClick = {
-                        onUpdateEntityTitle(entity, title)
-                        dialog = DIALOG_NONE
-                        selectedEntity = null
-                    },
-                    style = CouiDialogActionStyle.Primary,
-                ),
-                dismissAction = CouiDialogAction(
-                    text = stringResource(R.string.cancel),
-                    onClick = {
-                        dialog = DIALOG_NONE
-                        selectedEntity = null
-                    },
-                ),
-                content = {
-                    CouiDialogTextField(
-                        label = stringResource(R.string.title),
-                        value = title,
-                        onValueChange = { title = it },
-                    )
-                },
-            )
-        }
-    }
+    // 常驻组合并通过 visible 控制显隐，确保 COUI 弹窗退场动画完整播放。
+    val currentEntity = selectedEntity
+    CouiAlertDialog(
+        visible = dialog == DIALOG_DELETE_ENTITY && currentEntity != null,
+        title = stringResource(R.string.sure_to_delete),
+        message = currentEntity?.title.orEmpty(),
+        confirmText = stringResource(R.string.confirm),
+        dismissText = stringResource(R.string.cancel),
+        onConfirm = {
+            currentEntity?.let(onDeleteEntity)
+            dialog = DIALOG_NONE
+        },
+        onDismiss = { dialog = DIALOG_NONE },
+    )
 
-    selectedKeyframe?.let { (videoCode, keyframe) ->
-        if (dialog == DIALOG_DELETE_KEYFRAME) {
-            CouiAlertDialog(
-                visible = true,
-                title = stringResource(R.string.sure_to_delete),
-                message = PlayerUtils.stringForTime(keyframe.position),
-                confirmText = stringResource(R.string.confirm),
-                dismissText = stringResource(R.string.cancel),
-                onConfirm = {
-                    onDeleteKeyframe(videoCode, keyframe)
-                    dialog = DIALOG_NONE
-                    selectedKeyframe = null
-                },
-                onDismiss = {
-                    dialog = DIALOG_NONE
-                    selectedKeyframe = null
-                },
-            )
-        }
-        if (dialog == DIALOG_EDIT_KEYFRAME) {
-            CouiKeyframeEditDialog(
-                keyframe = keyframe,
-                onDismiss = {
-                    dialog = DIALOG_NONE
-                    selectedKeyframe = null
-                },
-                onConfirm = { newKeyframe ->
-                    onUpdateKeyframe(videoCode, keyframe, newKeyframe)
-                    dialog = DIALOG_NONE
-                    selectedKeyframe = null
-                },
-            )
+    val shareContent = remember(currentEntity) {
+        currentEntity?.let(::couiEncodeShareContent).orEmpty()
+    }
+    CouiAlertDialog(
+        visible = dialog == DIALOG_SHARE_ENTITY && currentEntity != null,
+        title = stringResource(R.string.share_to_others),
+        message = stringResource(R.string.share_to_others_tip, shareContent),
+        confirmText = stringResource(R.string.copy_),
+        dismissText = stringResource(R.string.cancel),
+        onConfirm = {
+            if (shareContent.isNotEmpty()) {
+                onCopyShareContent(shareContent)
+            }
+            dialog = DIALOG_NONE
+        },
+        onDismiss = { dialog = DIALOG_NONE },
+    )
+
+    val editEntityVisible = dialog == DIALOG_EDIT_ENTITY && currentEntity != null
+    var editingEntityTitle by remember { mutableStateOf("") }
+    LaunchedEffect(editEntityVisible, currentEntity) {
+        if (editEntityVisible) {
+            editingEntityTitle = currentEntity?.title.orEmpty()
         }
     }
+    Dialog(
+        onDismissRequest = { dialog = DIALOG_NONE },
+        title = stringResource(R.string.modify_h_keyframe),
+        message = stringResource(R.string.video_code) + "：" + currentEntity?.videoCode.orEmpty(),
+        confirmAction = CouiDialogAction(
+            text = stringResource(R.string.confirm),
+            onClick = {
+                currentEntity?.let { onUpdateEntityTitle(it, editingEntityTitle) }
+                dialog = DIALOG_NONE
+            },
+            style = CouiDialogActionStyle.Primary,
+        ),
+        dismissAction = CouiDialogAction(
+            text = stringResource(R.string.cancel),
+            onClick = { dialog = DIALOG_NONE },
+        ),
+        visible = editEntityVisible,
+        content = {
+            CouiDialogTextField(
+                label = stringResource(R.string.title),
+                value = editingEntityTitle,
+                onValueChange = { editingEntityTitle = it },
+            )
+        },
+    )
+
+    val currentKeyframe = selectedKeyframe
+    CouiAlertDialog(
+        visible = dialog == DIALOG_DELETE_KEYFRAME && currentKeyframe != null,
+        title = stringResource(R.string.sure_to_delete),
+        message = currentKeyframe?.let { PlayerUtils.stringForTime(it.second.position) }.orEmpty(),
+        confirmText = stringResource(R.string.confirm),
+        dismissText = stringResource(R.string.cancel),
+        onConfirm = {
+            currentKeyframe?.let { (videoCode, keyframe) ->
+                onDeleteKeyframe(videoCode, keyframe)
+            }
+            dialog = DIALOG_NONE
+        },
+        onDismiss = { dialog = DIALOG_NONE },
+    )
+
+    CouiKeyframeEditDialog(
+        visible = dialog == DIALOG_EDIT_KEYFRAME && currentKeyframe != null,
+        keyframe = currentKeyframe?.second,
+        onDismiss = { dialog = DIALOG_NONE },
+        onConfirm = { newKeyframe ->
+            currentKeyframe?.let { (videoCode, keyframe) ->
+                onUpdateKeyframe(videoCode, keyframe, newKeyframe)
+            }
+            dialog = DIALOG_NONE
+        },
+    )
 
     if (items.isEmpty()) {
         CouiEmptyState(modifier = modifier, hint = stringResource(R.string.here_is_empty))
@@ -322,12 +315,21 @@ fun CouiHKeyframesContent(
                 Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
                     Text(text = entity.title, kind = CouiTextKind.ItemTitle)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            modifier = Modifier.clickable { onOpenVideo(entity.videoCode) },
-                            text = stringResource(R.string.h_keyframe_title_prefix) + entity.videoCode,
-                            kind = CouiTextKind.ItemSummary,
-                            color = CouiTheme.colorScheme.accent,
-                        )
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(
+                                    minWidth = CouiDimens.MinTouchTarget,
+                                    minHeight = CouiDimens.MinTouchTarget,
+                                )
+                                .clickable(role = Role.Button) { onOpenVideo(entity.videoCode) },
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.h_keyframe_title_prefix) + entity.videoCode,
+                                kind = CouiTextKind.ItemSummary,
+                                color = CouiTheme.colorScheme.accent,
+                            )
+                        }
                     }
                     CouiSettingDivider()
                     entity.keyframes.forEachIndexed { index, keyframe ->
@@ -401,12 +403,16 @@ fun CouiHKeyframesContent(
     }
 }
 
-/** 卡片内文字操作：强调色文字 + 可点区域，替代 HyperOS 的 TextButton。 */
+/** 卡片内文字操作：强调色文字 + 48dp 最小触达区域，替代 HyperOS 的 TextButton。 */
 @Composable
 private fun CouiCardTextAction(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clickable(onClick = onClick)
+            .defaultMinSize(
+                minWidth = CouiDimens.MinTouchTarget,
+                minHeight = CouiDimens.MinTouchTarget,
+            )
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = CouiDimens.Space4, vertical = CouiDimens.Space6),
         contentAlignment = Alignment.Center,
     ) {
@@ -417,21 +423,29 @@ private fun CouiCardTextAction(text: String, onClick: () -> Unit) {
 /** 双字段编辑：COUI Dialog + 基础输入框（COUI 未提供多字段表单组件）。 */
 @Composable
 private fun CouiKeyframeEditDialog(
-    keyframe: HKeyframeEntity.Keyframe,
+    visible: Boolean,
+    keyframe: HKeyframeEntity.Keyframe?,
     onDismiss: () -> Unit,
     onConfirm: (HKeyframeEntity.Keyframe) -> Unit,
 ) {
-    var position by remember(keyframe) { mutableStateOf(keyframe.position.toString()) }
-    var prompt by remember(keyframe) { mutableStateOf(keyframe.prompt.orEmpty()) }
+    var position by remember { mutableStateOf("") }
+    var prompt by remember { mutableStateOf("") }
+    LaunchedEffect(visible, keyframe) {
+        if (visible && keyframe != null) {
+            position = keyframe.position.toString()
+            prompt = keyframe.prompt.orEmpty()
+        }
+    }
     Dialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.modify_h_keyframe),
         confirmAction = CouiDialogAction(
             text = stringResource(R.string.confirm),
             onClick = {
+                val basePosition = keyframe?.position ?: 0L
                 onConfirm(
                     HKeyframeEntity.Keyframe(
-                        position = position.toLongOrNull() ?: keyframe.position,
+                        position = position.toLongOrNull() ?: basePosition,
                         prompt = prompt,
                     ),
                 )
@@ -439,12 +453,19 @@ private fun CouiKeyframeEditDialog(
             style = CouiDialogActionStyle.Primary,
         ),
         dismissAction = CouiDialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
+        visible = visible,
         content = {
             CouiDialogTextField(
                 label = stringResource(R.string.position_ms),
                 value = position,
                 onValueChange = { input -> position = input.filter { it.isDigit() } },
                 keyboardType = KeyboardType.Number,
+                inputTransformation = InputTransformation {
+                    val digits = asCharSequence().filter { it.isDigit() }
+                    if (digits.length != length || digits.toString() != asCharSequence().toString()) {
+                        replace(0, length, digits)
+                    }
+                },
             )
             CouiDialogTextField(
                 label = stringResource(R.string.prompt),
@@ -458,10 +479,16 @@ private fun CouiKeyframeEditDialog(
 /** 分享码导入：COUI 输入弹窗。 */
 @Composable
 private fun CouiImportSharedDialog(
+    visible: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
     var content by remember { mutableStateOf("") }
+    LaunchedEffect(visible) {
+        if (visible) {
+            content = ""
+        }
+    }
     Dialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.h_keyframes_import_shared),
@@ -471,6 +498,7 @@ private fun CouiImportSharedDialog(
             style = CouiDialogActionStyle.Primary,
         ),
         dismissAction = CouiDialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
+        visible = visible,
         content = {
             CouiDialogTextField(
                 label = stringResource(R.string.h_keyframes_import_shared_hint),
@@ -481,14 +509,31 @@ private fun CouiImportSharedDialog(
     )
 }
 
-/** 弹窗内单行输入：COUI 没有公开 TextField，用 Foundation BasicTextField + 主题色下划线。 */
+/** 弹窗内单行输入：COUI 没有公开 TextField，用 Foundation BasicTextField(state) + 主题色下划线。 */
 @Composable
 private fun CouiDialogTextField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
     keyboardType: KeyboardType = KeyboardType.Text,
+    inputTransformation: InputTransformation? = null,
 ) {
+    val fieldState = rememberTextFieldState(initialText = value)
+    val latestValue by rememberUpdatedState(value)
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    LaunchedEffect(value) {
+        if (fieldState.text.toString() != value) {
+            fieldState.setTextAndPlaceCursorAtEnd(value)
+        }
+    }
+    LaunchedEffect(fieldState) {
+        snapshotFlow { fieldState.text.toString() }
+            .collect { text ->
+                if (text != latestValue) {
+                    latestOnValueChange(text)
+                }
+            }
+    }
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space6)) {
         Text(
             text = label,
@@ -496,12 +541,13 @@ private fun CouiDialogTextField(
             color = CouiTheme.colorScheme.onSurfaceVariant,
         )
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = fieldState,
             modifier = Modifier.fillMaxWidth(),
+            lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = TextStyle(color = CouiTheme.colorScheme.onSurface, fontSize = 16.sp),
             cursorBrush = SolidColor(CouiTheme.colorScheme.accent),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            inputTransformation = inputTransformation,
         )
         Box(
             modifier = Modifier

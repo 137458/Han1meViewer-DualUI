@@ -263,7 +263,10 @@ fun CouiGetchuDetailContent(
             item(key = "samples") {
                 Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
                     CouiGetchuSectionTitle(stringResource(R.string.getchu_preview_detail))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
+                        enableItemAnimation = false,
+                    ) {
                         itemsIndexed(detail.sampleImages, key = { index, url -> "$index-$url" }) { index, url ->
                             CouiGetchuCover(
                                 url = url,
@@ -312,7 +315,10 @@ private fun CouiActionCapsule(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(
+                minWidth = CouiDimens.MinTouchTarget,
+                minHeight = CouiDimens.MinTouchTarget,
+            )
             .clip(CouiCapsuleShape)
             .background(if (filled) scheme.accent else scheme.container)
             .couiButtonFeedback(CouiTheme.isDark, interaction)

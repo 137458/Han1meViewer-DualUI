@@ -32,6 +32,7 @@ import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.dialog.TripleButtonDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
+import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
@@ -210,20 +211,26 @@ fun CouiHomeContent(
             )
         },
     ) { paddingValues ->
-        CouiPageStateHost(
-            state = state,
+        HanimePullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            emptyHint = stringResource(R.string.empty_content),
-            loadingMessage = loadingMessage,
-            onRetry = onRetry,
-        ) { data ->
-            HomePageContent(
-                data = data,
-                onEvent = onEvent,
-                onCloseAnnouncement = onCloseAnnouncement,
-            )
+        ) {
+            CouiPageStateHost(
+                state = state,
+                modifier = Modifier.fillMaxSize(),
+                emptyHint = stringResource(R.string.empty_content),
+                loadingMessage = loadingMessage,
+                onRetry = onRetry,
+            ) { data ->
+                HomePageContent(
+                    data = data,
+                    onEvent = onEvent,
+                    onCloseAnnouncement = onCloseAnnouncement,
+                )
+            }
         }
     }
 }

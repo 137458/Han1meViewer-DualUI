@@ -39,7 +39,7 @@ fun CouiDownloadSettingsScreen(key: DownloadSettingsRoute) {
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (activity == null) {
-                CouiErrorState(message = "下载设置需要宿主 Activity")
+                CouiErrorState(message = stringResource(R.string.download_settings_requires_host_activity))
             } else {
                 DownloadSettingsRouteScreen(activity = activity)
             }

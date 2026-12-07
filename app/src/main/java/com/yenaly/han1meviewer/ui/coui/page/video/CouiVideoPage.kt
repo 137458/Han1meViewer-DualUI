@@ -9,7 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import com.itos.coui.theme.CouiTheme
+import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.coui.component.CouiErrorState
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
@@ -34,7 +36,7 @@ fun CouiVideoScreen(key: VideoRoute) {
     CouiVideoContent {
         if (activity == null) {
             // 宿主未就绪时给出明确降级，不抛异常
-            CouiErrorState(message = "頁面宿主未就緒")
+            CouiErrorState(message = stringResource(R.string.page_host_not_ready))
         } else {
             VideoRouteHostScreen(activity = activity, route = key)
         }

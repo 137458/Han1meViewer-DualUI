@@ -2,44 +2,35 @@
 
 package com.yenaly.han1meviewer.ui.coui.page.download
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.itos.coui.effect.couiToolbarFeedback
-import com.itos.coui.shape.CouiCapsuleShape
-import com.itos.coui.theme.CouiTheme
-import com.itos.coui.theme.LocalCouiContentColor
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.download.DownloadGroupEntity
 import com.yenaly.han1meviewer.logic.entity.download.HanimeDownloadEntity
@@ -58,6 +49,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.download.model.DownloadEvent
 import com.yenaly.han1meviewer.ui.download.model.DownloadSort
 import com.yenaly.han1meviewer.ui.download.model.DownloadUiState
@@ -107,7 +99,7 @@ fun CouiDownloadScreen(key: DownloadRoute) {
     }
 
     var dialog by remember { mutableStateOf<CouiDownloadDialog?>(null) }
-    var currentPage by remember { mutableStateOf(0) }
+    var currentPage by rememberSaveable { mutableIntStateOf(0) }
     var defaultPageApplied by rememberSaveable { mutableStateOf(false) }
     var expandedGroups by rememberSaveable(stateSaver = couiIntBooleanMapSaver()) {
         mutableStateOf(emptyMap())
@@ -301,36 +293,36 @@ fun CouiDownloadScreen(key: DownloadRoute) {
         onBack = { navigator.couiGoBack() },
         actions = {
             if (currentPage == 0) {
-                CouiTopBarIcon(
-                    drawableRes = R.drawable.ic_baseline_play_arrow_24,
+                CouiTopBarAction(
+                    iconRes = R.drawable.ic_baseline_play_arrow_24,
                     contentDescription = stringResource(R.string.start_all),
                     enabled = downloadingItems.isNotEmpty(),
                     onClick = { handleEvent(DownloadEvent.OnResumeAll(downloadingItems)) },
                 )
-                CouiTopBarIcon(
-                    drawableRes = R.drawable.ic_baseline_pause_24,
+                CouiTopBarAction(
+                    iconRes = R.drawable.ic_baseline_pause_24,
                     contentDescription = stringResource(R.string.pause_all),
                     enabled = downloadingItems.isNotEmpty(),
                     onClick = { handleEvent(DownloadEvent.OnPauseAll(downloadingItems)) },
                 )
             } else if (!multiSelect) {
-                CouiTopBarIcon(
-                    drawableRes = R.drawable.ic_baseline_search_24,
+                CouiTopBarAction(
+                    iconRes = R.drawable.ic_baseline_search_24,
                     contentDescription = stringResource(R.string.search),
                     onClick = { searchVisible = !searchVisible },
                 )
-                CouiTopBarIcon(
-                    drawableRes = R.drawable.baseline_format_list_bulleted_24,
+                CouiTopBarAction(
+                    iconRes = R.drawable.baseline_format_list_bulleted_24,
                     contentDescription = stringResource(R.string.edit),
                     onClick = { handleEvent(DownloadEvent.OnToggleMultiSelect) },
                 )
-                CouiTopBarIcon(
-                    drawableRes = R.drawable.baseline_add_24,
+                CouiTopBarAction(
+                    iconRes = R.drawable.baseline_add_24,
                     contentDescription = stringResource(R.string.create_new_group),
                     onClick = { createGroupVisible = true },
                 )
-                CouiTopBarIcon(
-                    drawableRes = R.drawable.ic_baseline_download_24,
+                CouiTopBarAction(
+                    iconRes = R.drawable.ic_baseline_download_24,
                     contentDescription = stringResource(R.string.read_download_dir_title),
                     onClick = { handleEvent(DownloadEvent.OnImportDownloaded) },
                 )
@@ -453,35 +445,37 @@ fun CouiDownloadScreen(key: DownloadRoute) {
         )
     }
 
-    (dialog as? CouiDownloadDialog.VideoNotExistConfirm)?.video?.let { video ->
-        CouiAlertDialog(
-            visible = true,
-            title = application.getString(R.string.video_not_exist),
-            message = application.getString(R.string.video_deleted_sure_to_delete_item),
-            confirmText = application.getString(R.string.delete),
-            dismissText = application.getString(R.string.cancel),
-            onConfirm = {
+    val notExistVideo = (dialog as? CouiDownloadDialog.VideoNotExistConfirm)?.video
+    CouiAlertDialog(
+        visible = notExistVideo != null,
+        title = application.getString(R.string.video_not_exist),
+        message = application.getString(R.string.video_deleted_sure_to_delete_item),
+        confirmText = application.getString(R.string.delete),
+        dismissText = application.getString(R.string.cancel),
+        onConfirm = {
+            notExistVideo?.let { video ->
                 viewModel.deleteDownloadHanimeBy(video.video.videoCode, video.video.quality)
-                dialog = null
-            },
-            onDismiss = { dialog = null },
-        )
-    }
+            }
+            dialog = null
+        },
+        onDismiss = { dialog = null },
+    )
 
-    (dialog as? CouiDownloadDialog.DeleteVideoConfirm)?.video?.let { video ->
-        CouiAlertDialog(
-            visible = true,
-            title = application.getString(R.string.sure_to_delete),
-            message = application.getString(R.string.prepare_to_delete_s, video.video.title),
-            confirmText = application.getString(R.string.confirm),
-            dismissText = application.getString(R.string.cancel),
-            onConfirm = {
-                dialog = null
+    val deleteVideo = (dialog as? CouiDownloadDialog.DeleteVideoConfirm)?.video
+    CouiAlertDialog(
+        visible = deleteVideo != null,
+        title = application.getString(R.string.sure_to_delete),
+        message = deleteVideo?.let { application.getString(R.string.prepare_to_delete_s, it.video.title) }.orEmpty(),
+        confirmText = application.getString(R.string.confirm),
+        dismissText = application.getString(R.string.cancel),
+        onConfirm = {
+            dialog = null
+            deleteVideo?.let { video ->
                 viewModel.deleteDownload(video.video.videoCode, video.video.quality)
-            },
-            onDismiss = { dialog = null },
-        )
-    }
+            }
+        },
+        onDismiss = { dialog = null },
+    )
 
     // 多选批量移动：分组选择沿用 HyperOS 弹窗，落库前用 COUI 确认框二次确认。
     if (pendingBatchMove) {
@@ -504,23 +498,28 @@ fun CouiDownloadScreen(key: DownloadRoute) {
         }
     }
 
-    pendingBatchMoveConfirm?.let { (videos, groupId) ->
-        val groupName = displayGroups.find { it.id == groupId }?.name ?: "ID:$groupId"
-        CouiAlertDialog(
-            visible = true,
-            title = stringResource(R.string.move_group),
-            message = stringResource(R.string.confirm_move_videos, videos.size, groupName),
-            confirmText = stringResource(R.string.confirm),
-            dismissText = stringResource(R.string.cancel),
-            onConfirm = {
+    val batchMoveTarget = pendingBatchMoveConfirm
+    val batchMoveGroupName = batchMoveTarget?.let { (_, groupId) ->
+        displayGroups.find { it.id == groupId }?.name ?: "ID:$groupId"
+    }.orEmpty()
+    CouiAlertDialog(
+        visible = batchMoveTarget != null,
+        title = stringResource(R.string.move_group),
+        message = batchMoveTarget?.let { (videos, _) ->
+            stringResource(R.string.confirm_move_videos, videos.size, batchMoveGroupName)
+        }.orEmpty(),
+        confirmText = stringResource(R.string.confirm),
+        dismissText = stringResource(R.string.cancel),
+        onConfirm = {
+            batchMoveTarget?.let { (videos, groupId) ->
                 handleEvent(DownloadEvent.OnBatchMoveGroup(videos, groupId))
-                pendingBatchMoveConfirm = null
-                multiSelect = false
-                selectedIds = emptySet()
-            },
-            onDismiss = { pendingBatchMoveConfirm = null },
-        )
-    }
+            }
+            pendingBatchMoveConfirm = null
+            multiSelect = false
+            selectedIds = emptySet()
+        },
+        onDismiss = { pendingBatchMoveConfirm = null },
+    )
 }
 
 /**
@@ -563,15 +562,30 @@ fun CouiDownloadContent(
         )
         if (uiState.currentPage == 1) {
             if (searchVisible) {
+                val queryState = rememberTextFieldState(initialText = query)
+                val latestQuery by rememberUpdatedState(query)
+                val latestOnQueryChange by rememberUpdatedState(onQueryChange)
+                LaunchedEffect(query) {
+                    if (queryState.text.toString() != query) {
+                        queryState.setTextAndPlaceCursorAtEnd(query)
+                    }
+                }
+                LaunchedEffect(queryState) {
+                    snapshotFlow { queryState.text.toString() }
+                        .collect { text ->
+                            if (text != latestQuery) {
+                                latestOnQueryChange(text)
+                            }
+                        }
+                }
                 TextField(
-                    value = query,
-                    onValueChange = onQueryChange,
+                    state = queryState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space4),
                     label = stringResource(R.string.search_downloaded_hint),
                     useLabelAsPlaceholder = true,
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
             }
             CouiChipRow(
@@ -616,39 +630,3 @@ private fun couiIntBooleanMapSaver(): Saver<Map<Int, Boolean>, ArrayList<String>
         }.toMap()
     },
 )
-
-/**
- * 顶栏图标按钮：40dp 胶囊热区 + COUI 工具栏按压反馈；[enabled] 为 false 时置灰且不可点。
- */
-@Composable
-private fun CouiTopBarIcon(
-    drawableRes: Int,
-    contentDescription: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val scheme = CouiTheme.colorScheme
-    val tint = if (enabled) LocalCouiContentColor.current else scheme.onSurfaceVariant
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CouiCapsuleShape)
-            .couiToolbarFeedback(CouiTheme.isDark, interaction, enabled = enabled)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                enabled = enabled,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = painterResource(drawableRes),
-            contentDescription = contentDescription,
-            modifier = Modifier.size(CouiDimens.Space24),
-            colorFilter = ColorFilter.tint(tint),
-        )
-    }
-}

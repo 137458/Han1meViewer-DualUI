@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -56,7 +58,6 @@ import com.yenaly.han1meviewer.ui.component.dialog.TextInputField
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
-import com.yenaly.han1meviewer.ui.component.list.LoadMoreFooter
 import com.yenaly.han1meviewer.ui.component.list.PaginationPager
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
@@ -68,6 +69,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
 import com.yenaly.han1meviewer.ui.navigation.MyPlaylistRoute
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import com.yenaly.han1meviewer.ui.playlist.model.PlaylistEvent
@@ -102,6 +104,7 @@ fun CouiPlaylistScreen(key: MyPlaylistRoute) {
 
     val addFailedText = stringResource(R.string.add_failed)
     val addSuccessText = stringResource(R.string.add_success)
+    val copiedToClipboardText = stringResource(R.string.copy_to_clipboard)
 
     LaunchedEffect(Unit) {
         if (state is PageState.Loading && state.dataOrNull == null) viewModel.refreshMyPlayList()
@@ -155,6 +158,7 @@ fun CouiPlaylistScreen(key: MyPlaylistRoute) {
         state = state,
         onEvent = onEvent,
         onCreatePlaylist = { createDialogVisible = true },
+        paginationMode = Preferences.searchPagination,
     )
 
     if (uiState.showSheet && !hideSheetForNavigation) {
@@ -169,7 +173,7 @@ fun CouiPlaylistScreen(key: MyPlaylistRoute) {
             onLongClickItem = { code, title ->
                 copyTextToClipboard(getHanimeShareText(title, code))
                 GlobalToasts.show(
-                    context.getString(R.string.copy_to_clipboard),
+                    copiedToClipboardText,
                     level = GlobalToasts.ToastLevel.INFO,
                 )
             },
@@ -207,9 +211,9 @@ fun CouiPlaylistContent(
     onEvent: (PlaylistEvent) -> Unit,
     modifier: Modifier = Modifier,
     onCreatePlaylist: () -> Unit = {},
+    paginationMode: Boolean = false,
 ) {
     val gridState = rememberLazyGridState()
-    val paginationMode = Preferences.searchPagination
     val scope = rememberCoroutineScope()
     val playlists = state.dataOrNull?.items?.playlists.orEmpty()
 
@@ -239,6 +243,7 @@ fun CouiPlaylistContent(
                     contentPadding = PaddingValues(CouiDimens.Space12),
                     horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                     verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+                    enableItemAnimation = false,
                 ) {
                     items(paged.items.playlists, key = { it.listCode }) { playlist ->
                         CouiPlaylistTile(
@@ -263,7 +268,7 @@ fun CouiPlaylistContent(
                                     modifier = Modifier.padding(vertical = CouiDimens.Space4),
                                 )
                             } else {
-                                LoadMoreFooter(
+                                CouiLoadMoreFooter(
                                     state = state,
                                     onRetry = { onEvent(PlaylistEvent.OnLoadMore) },
                                 )
@@ -323,15 +328,24 @@ private fun CouiPlaylistTile(
     }
 }
 
-/** 顶栏文字动作：COUI 未提供通用按钮，按胶囊几何拼一个无底色的点击热区。 */
+/** 顶栏文字动作：COUI 未提供通用按钮，按胶囊几何拼一个 48dp 最小触达区的无底色热区。 */
 @Composable
 private fun CouiTextAction(text: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
+            .defaultMinSize(
+                minWidth = CouiDimens.MinTouchTarget,
+                minHeight = CouiDimens.MinTouchTarget,
+            )
             .clip(CouiCapsuleShape)
             .couiButtonFeedback(CouiTheme.isDark, interaction)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
         contentAlignment = Alignment.Center,
     ) {

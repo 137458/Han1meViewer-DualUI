@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -162,16 +163,15 @@ fun CouiMpvPlayerSettingsContent(
         onDismissRequest = { dialog = CouiMpvDialog.None.ordinal },
     )
 
-    if (dialog == CouiMpvDialog.CustomParams.ordinal) {
-        CouiCustomParamsDialog(
-            value = state.customParams,
-            onDismiss = { dialog = CouiMpvDialog.None.ordinal },
-            onConfirm = {
-                dialog = CouiMpvDialog.None.ordinal
-                onCustomParamsChange(it)
-            },
-        )
-    }
+    CouiCustomParamsDialog(
+        visible = dialog == CouiMpvDialog.CustomParams.ordinal,
+        value = state.customParams,
+        onDismiss = { dialog = CouiMpvDialog.None.ordinal },
+        onConfirm = {
+            dialog = CouiMpvDialog.None.ordinal
+            onCustomParamsChange(it)
+        },
+    )
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -266,14 +266,20 @@ fun CouiMpvPlayerSettingsContent(
     }
 }
 
-/** 自定义参数输入：COUI [InputDialog] 单字段，确认写回、取消丢弃。 */
+/** 自定义参数输入：COUI [InputDialog] 单字段，确认写回、取消丢弃；常驻组合以保留退场动画。 */
 @Composable
 private fun CouiCustomParamsDialog(
+    visible: Boolean,
     value: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
     var field by remember { mutableStateOf(TextFieldValue(value)) }
+    LaunchedEffect(visible, value) {
+        if (visible) {
+            field = TextFieldValue(value)
+        }
+    }
     InputDialog(
         value = field,
         onValueChange = { field = it },
@@ -284,10 +290,10 @@ private fun CouiCustomParamsDialog(
             style = CouiDialogActionStyle.Primary,
         ),
         dismissAction = CouiDialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
-        clearContentDescription = "清除",
+        clearContentDescription = stringResource(R.string.clear),
         title = stringResource(R.string.custom_parameters_title),
         placeholder = stringResource(R.string.custom_parameters_example),
-        visible = true,
+        visible = visible,
     )
 }
 

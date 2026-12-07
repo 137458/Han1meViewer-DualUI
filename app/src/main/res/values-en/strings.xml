@@ -959,4 +959,9 @@ Recommendations are as follows:\n
     <string name="player_replay">Replay</string>
     <string name="not_wifi_tips">You are on a mobile network. Streaming may use cellular data.</string>
     <string name="not_wifi_confirm">Continue</string>
+    <string name="load_failed">Load failed</string>
+    <string name="clear">Clear</string>
+    <string name="page_host_not_ready">Page host is not ready</string>
+    <string name="download_settings_requires_host_activity">Download settings require a host Activity</string>
+    <string name="settings_requires_host_activity">Settings page requires a host Activity</string>
 </resources>

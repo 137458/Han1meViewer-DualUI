@@ -5,11 +5,9 @@ package com.yenaly.han1meviewer.ui.coui.page.checkin
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import android.content.Context
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,12 +15,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -36,22 +36,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.itos.coui.effect.couiToolbarFeedback
-import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
-import com.itos.coui.theme.LocalCouiContentColor
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInEvent
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInUiState
@@ -73,6 +66,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiTextCaption
 import com.yenaly.han1meviewer.ui.coui.component.CouiTextSection
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.navigation.DailyCheckInRoute
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import com.yenaly.han1meviewer.ui.widget.CheckInWidgetProvider
@@ -82,12 +76,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlin.time.Duration.Companion.milliseconds
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DateRange
 
 /** 每日最大打卡次数，与 HyperOS 页一致。 */
 private const val CouiCheckInMaxPerDay = 20
@@ -215,12 +207,14 @@ fun CouiDailyCheckInScreen(key: DailyCheckInRoute) {
         title = stringResource(R.string.has_cum),
         onBack = { navigator.couiGoBack() },
         actions = {
-            CouiTopBarIcon(
-                icon = { modifier -> CouiTopBarVector(Icons.Filled.DateRange, modifier, stringResource(R.string.checkin_report)) },
+            CouiTopBarAction(
+                icon = Icons.Filled.DateRange,
+                contentDescription = stringResource(R.string.checkin_report),
                 onClick = { reportVisible = true },
             )
-            CouiTopBarIcon(
-                icon = { modifier -> CouiTopBarVector(Icons.Filled.Add, modifier, stringResource(R.string.add_widget)) },
+            CouiTopBarAction(
+                icon = Icons.Filled.Add,
+                contentDescription = stringResource(R.string.add_widget),
                 onClick = onAddWidget,
             )
         },
@@ -244,7 +238,7 @@ fun CouiDailyCheckInScreen(key: DailyCheckInRoute) {
         message = forgotDialogDate?.let {
             stringResource(
                 R.string.forgot_message,
-                it.format(DateTimeFormatter.ofPattern("MM月dd日")),
+                formatLocalizedMonthDay(context, it),
             )
         } ?: "",
         confirmText = stringResource(R.string.forgot_confirm),
@@ -262,7 +256,7 @@ fun CouiDailyCheckInScreen(key: DailyCheckInRoute) {
         message = calendarDialogDate?.let {
             stringResource(
                 R.string.calendar_dialog_message,
-                it.format(DateTimeFormatter.ofPattern("MM月dd日")),
+                formatLocalizedMonthDay(context, it),
             )
         } ?: "",
         confirmText = stringResource(R.string.calendar_dialog_confirm),
@@ -280,7 +274,7 @@ fun CouiDailyCheckInScreen(key: DailyCheckInRoute) {
         message = suckBackDialogDate?.let {
             stringResource(
                 R.string.suck_back_message,
-                it.format(DateTimeFormatter.ofPattern("MM月dd日")),
+                formatLocalizedMonthDay(context, it),
                 uiState.records[it] ?: 0,
             )
         } ?: "",
@@ -362,6 +356,7 @@ fun CouiDailyCheckInContent(
     initialPage: Int = 0,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val scheme = CouiTheme.colorScheme
     val isMaxed = uiState.todayCount >= CouiCheckInMaxPerDay
 
@@ -376,7 +371,7 @@ fun CouiDailyCheckInContent(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = uiState.today.format(DateTimeFormatter.ofPattern("MM月dd日 EEEE")),
+                        text = formatLocalizedMonthDay(context, uiState.today, includeWeekday = true),
                         kind = CouiTextKind.ItemTitle,
                     )
                     Spacer(Modifier.height(CouiDimens.Space2))
@@ -532,41 +527,14 @@ private fun CouiCheckInStatItem(
     }
 }
 
-/** 顶栏图标按钮：40dp 胶囊热区 + COUI 工具栏按压反馈。 */
-@Composable
-private fun CouiTopBarIcon(
-    icon: @Composable (Modifier) -> Unit,
-    onClick: () -> Unit,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CouiCapsuleShape)
-            .couiToolbarFeedback(CouiTheme.isDark, interaction, enabled = true)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        icon(Modifier)
-    }
-}
-
-/** 顶栏矢量图标：颜色跟随顶栏内容色。 */
-@Composable
-private fun CouiTopBarVector(
-    image: androidx.compose.ui.graphics.vector.ImageVector,
-    modifier: Modifier,
-    contentDescription: String,
-) {
-    Image(
-        painter = rememberVectorPainter(image),
-        contentDescription = contentDescription,
-        modifier = modifier.size(CouiDimens.Space24),
-        colorFilter = ColorFilter.tint(LocalCouiContentColor.current),
-    )
+/** 按系统本地化格式输出月日（可选带星期），避免硬编码中文格式串。 */
+private fun formatLocalizedMonthDay(
+    context: Context,
+    date: LocalDate,
+    includeWeekday: Boolean = false,
+): String {
+    val millis = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR or
+        if (includeWeekday) DateUtils.FORMAT_SHOW_WEEKDAY else 0
+    return DateUtils.formatDateTime(context, millis, flags)
 }

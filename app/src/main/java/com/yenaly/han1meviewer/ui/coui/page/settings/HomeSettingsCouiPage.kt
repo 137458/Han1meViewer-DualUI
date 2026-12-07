@@ -10,18 +10,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -30,19 +36,34 @@ import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.activity.MainActivity
+import com.yenaly.han1meviewer.ui.component.layout.WindowWidthExpandedLowerBound
+import com.yenaly.han1meviewer.ui.component.layout.rememberIsWidthAtLeast
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
+import com.yenaly.han1meviewer.ui.coui.component.CouiEmptyState
+import com.yenaly.han1meviewer.ui.coui.component.CouiErrorState
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.navigation.navigateSettingsCategoryDestination
+import com.yenaly.han1meviewer.ui.navigation.navigateSettingsDestination
+import com.yenaly.han1meviewer.ui.navigation.settings.AboutAppRoute
+import com.yenaly.han1meviewer.ui.navigation.settings.HKeyframesRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.HomeSettingsRoute
+import com.yenaly.han1meviewer.ui.navigation.settings.PlayerSettingsRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategory
+import com.yenaly.han1meviewer.ui.navigation.settings.SharedHKeyframesRoute
+import com.yenaly.han1meviewer.ui.settings.SettingsCategoryRouteScreen
+import com.yenaly.han1meviewer.util.ext.findActivityOrNull
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 
+/** 双栏设置左栏宽度：与 HyperOS SettingsNavHost 保持一致。 */
+private val CouiSettingsListPaneWidth = 320.dp
+
 /**
- * 设置首页（ColorOS 版）：一级分类卡片列表。
+ * 设置首页（ColorOS 版）：一级分类卡片列表；宽屏（>= 840dp）展开为左右双栏。
  *
  * 走 A 路线：分类项只是「图标 + 标题 + 描述 + 箭头」，COUI 卡片即可完整表达，
  * 不必沿用 HyperOS 的 Material3 列表（那会把 M3 排版带进 ColorOS 页面）。
@@ -50,18 +71,85 @@ import top.yukonga.miuix.kmp.icon.extended.Back
 @Composable
 fun CouiHomeSettingsScreen(key: HomeSettingsRoute) {
     val navigator = rememberCouiNavigator()
+    val useTwoPane = rememberIsWidthAtLeast(WindowWidthExpandedLowerBound)
+    val activity = LocalContext.current.findActivityOrNull<MainActivity>()
+    var selectedCategoryKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedCategory = selectedCategoryKey?.let { SettingsCategory.fromKey(it) }
+
     CouiScaffold(
-        title = stringResource(R.string.settings),
+        title = if (useTwoPane && selectedCategory != null) {
+            stringResource(selectedCategory.titleRes)
+        } else {
+            stringResource(R.string.settings)
+        },
         onBack = { navigator.couiGoBack() },
     ) { padding ->
-        CouiHomeSettingsContent(
-            modifier = Modifier.padding(padding),
-            onOpenCategory = { category ->
-                // 与 MainNavHost:289 一致：分类切换走 navigateSettingsCategoryDestination，
-                // 复制 HyperOS 分支的导航语义（保留设置首页、替换其上分类页）。
-                navigator?.navigateSettingsCategoryDestination(category)
-            },
-        )
+        if (useTwoPane) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            ) {
+                CouiHomeSettingsContent(
+                    modifier = Modifier
+                        .width(CouiSettingsListPaneWidth)
+                        .fillMaxHeight(),
+                    onOpenCategory = { category -> selectedCategoryKey = category.key },
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .fillMaxHeight()
+                        .background(CouiTheme.colorScheme.outlineVariant),
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                ) {
+                    when {
+                        selectedCategory == null -> CouiEmptyState(
+                            hint = stringResource(R.string.settings_select_category_hint),
+                            subHint = stringResource(R.string.settings_pane_subtitle),
+                        )
+
+                        selectedCategory == SettingsCategory.Keyframes -> CouiHKeyframeSettingsPane(
+                            navigator = navigator,
+                        )
+
+                        activity == null -> CouiErrorState(
+                            message = stringResource(R.string.settings_requires_host_activity),
+                        )
+
+                        else -> SettingsCategoryRouteScreen(
+                            category = selectedCategory,
+                            activity = activity,
+                            onNavigateToPlayerSettings = {
+                                navigator?.navigateSettingsDestination(PlayerSettingsRoute)
+                            },
+                            onNavigateToHKeyframes = {
+                                navigator?.navigateSettingsDestination(HKeyframesRoute)
+                            },
+                            onNavigateToSharedHKeyframes = {
+                                navigator?.navigateSettingsDestination(SharedHKeyframesRoute)
+                            },
+                            onNavigateToAboutPage = {
+                                navigator?.navigateSettingsDestination(AboutAppRoute)
+                            },
+                        )
+                    }
+                }
+            }
+        } else {
+            CouiHomeSettingsContent(
+                modifier = Modifier.padding(padding),
+                onOpenCategory = { category ->
+                    // 与 MainNavHost:289 一致：分类切换走 navigateSettingsCategoryDestination，
+                    // 复制 HyperOS 分支的导航语义（保留设置首页、替换其上分类页）。
+                    navigator?.navigateSettingsCategoryDestination(category)
+                },
+            )
+        }
     }
 }
 

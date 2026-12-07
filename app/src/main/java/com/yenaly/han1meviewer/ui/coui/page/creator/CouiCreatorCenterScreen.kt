@@ -4,45 +4,27 @@ package com.yenaly.han1meviewer.ui.coui.page.creator
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.itos.coui.effect.couiToolbarFeedback
-import com.itos.coui.shape.CouiCapsuleShape
-import com.itos.coui.theme.CouiTheme
-import com.itos.coui.theme.LocalCouiContentColor
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.CreatorSort
 import com.yenaly.han1meviewer.logic.model.CreatorTab
@@ -52,8 +34,8 @@ import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
-import com.yenaly.han1meviewer.ui.component.list.LoadMoreFooter
 import com.yenaly.han1meviewer.ui.component.list.PaginationPager
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
@@ -64,6 +46,8 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
+import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterEvent
 import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterUiState
 import com.yenaly.han1meviewer.ui.creatorcenter.screen.CreatorUploadingCard
@@ -167,8 +151,8 @@ fun CouiCreatorCenterScreen(key: CreatorCenterRoute) {
         title = stringResource(R.string.creator_center),
         onBack = { navigator.couiGoBack() },
         actions = {
-            CouiTopBarIcon(
-                drawableRes = R.drawable.ic_baseline_help_24,
+            CouiTopBarAction(
+                iconRes = R.drawable.ic_baseline_help_24,
                 contentDescription = stringResource(R.string.help),
                 onClick = { helpVisible = true },
             )
@@ -178,6 +162,7 @@ fun CouiCreatorCenterScreen(key: CreatorCenterRoute) {
             modifier = Modifier.padding(padding),
             uiState = uiState,
             onEvent = handleEvent,
+            searchPagination = Preferences.searchPagination,
         )
     }
 
@@ -203,6 +188,7 @@ fun CouiCreatorCenterContent(
     uiState: CreatorCenterUiState,
     onEvent: (CreatorCenterEvent) -> Unit,
     modifier: Modifier = Modifier,
+    searchPagination: Boolean = false,
 ) {
     val tabs = listOf(
         stringResource(R.string.uploaded_videos),
@@ -220,6 +206,7 @@ fun CouiCreatorCenterContent(
                 state = uiState.uploadedState,
                 sort = uiState.uploadedSort,
                 tab = CreatorTab.Uploaded,
+                searchPagination = searchPagination,
                 emptyHint = stringResource(R.string.creator_uploaded_empty_title) + "\n" +
                     stringResource(R.string.creator_uploaded_empty_description),
                 onEvent = onEvent,
@@ -236,6 +223,7 @@ fun CouiCreatorCenterContent(
                 state = uiState.uploadingState,
                 sort = uiState.uploadingSort,
                 tab = CreatorTab.Uploading,
+                searchPagination = searchPagination,
                 emptyHint = stringResource(R.string.creator_uploading_empty_title) + "\n" +
                     stringResource(R.string.creator_uploading_empty_description),
                 onEvent = onEvent,
@@ -257,6 +245,7 @@ private fun <I> CouiCreatorTabPage(
     state: PageState<PagedList<MyListItems<I>>>,
     sort: CreatorSort,
     tab: CreatorTab,
+    searchPagination: Boolean,
     emptyHint: String,
     onEvent: (CreatorCenterEvent) -> Unit,
     key: (I) -> Any,
@@ -264,7 +253,6 @@ private fun <I> CouiCreatorTabPage(
 ) {
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
-    val searchPagination = Preferences.searchPagination
     val sortLabels = CouiCreatorSorts.map { stringResource(couiCreatorSortLabelRes(it)) }
 
     gridState.LoadMoreEffect(state, enabled = !searchPagination) {
@@ -327,6 +315,7 @@ private fun <I> CouiCreatorGrid(
         contentPadding = PaddingValues(CouiDimens.Space16),
         horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
+        enableItemAnimation = false,
     ) {
         items(paged.items.hanimeInfo, key = key) { item -> itemContent(item) }
         if (paged.items.hanimeInfo.isNotEmpty()) {
@@ -339,42 +328,12 @@ private fun <I> CouiCreatorGrid(
                         modifier = Modifier.padding(vertical = CouiDimens.Space4),
                     )
                 } else {
-                    LoadMoreFooter(
+                    CouiLoadMoreFooter(
                         state = state,
                         onRetry = { onEvent(CreatorCenterEvent.OnLoadMore(tab)) },
                     )
                 }
             }
         }
-    }
-}
-
-/** 顶栏图标按钮：40dp 胶囊热区 + COUI 工具栏按压反馈。 */
-@Composable
-private fun CouiTopBarIcon(
-    drawableRes: Int,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CouiCapsuleShape)
-            .couiToolbarFeedback(CouiTheme.isDark, interaction, enabled = true)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = painterResource(drawableRes),
-            contentDescription = contentDescription,
-            modifier = Modifier.size(CouiDimens.Space24),
-            colorFilter = ColorFilter.tint(LocalCouiContentColor.current),
-        )
     }
 }

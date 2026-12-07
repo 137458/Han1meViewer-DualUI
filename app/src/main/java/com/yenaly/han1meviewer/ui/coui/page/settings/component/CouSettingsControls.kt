@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.itos.coui.effect.couiToolbarFeedback
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.slider.Slider
@@ -48,7 +47,7 @@ fun CouiTopBarTextAction(
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
+            .defaultMinSize(minWidth = CouiDimens.MinTouchTarget, minHeight = CouiDimens.MinTouchTarget)
             .clip(CouiCapsuleShape)
             .couiToolbarFeedback(CouiTheme.isDark, interaction, enabled = true)
             .clickable(

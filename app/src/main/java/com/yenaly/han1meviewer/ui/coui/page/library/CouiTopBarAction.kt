@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -112,11 +113,14 @@ private fun CouiFloatingTopBarAction(
     badgeCount: Int,
 ) {
     TopAppBarButton(
-        modifier = modifier,
+        modifier = modifier.defaultMinSize(
+            minWidth = CouiDimens.MinTouchTarget,
+            minHeight = CouiDimens.MinTouchTarget,
+        ),
         onClick = onClick,
         enabled = enabled,
     ) {
-        CouiTopBarActionIcon(painter, contentDescription, badgeCount)
+        CouiTopBarActionIcon(painter, contentDescription, enabled, badgeCount)
     }
 }
 
@@ -133,7 +137,10 @@ private fun CouiFlatTopBarAction(
     val dark = CouiTheme.isDark
     Box(
         modifier = modifier
-            .size(40.dp)
+            .defaultMinSize(
+                minWidth = CouiDimens.MinTouchTarget,
+                minHeight = CouiDimens.MinTouchTarget,
+            )
             .clip(CouiCapsuleShape)
             .couiToolbarFeedback(dark, interaction, enabled)
             .clickable(
@@ -145,19 +152,24 @@ private fun CouiFlatTopBarAction(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        CouiTopBarActionIcon(painter, contentDescription, badgeCount)
+        CouiTopBarActionIcon(painter, contentDescription, enabled, badgeCount)
     }
 }
 
-/** 图标颜色跟随顶栏内容色（顶栏内容槽由 LocalCouiContentColor 提供）。 */
+/** 图标颜色跟随顶栏内容色（禁用态降为次要内容色）。 */
 @Composable
 private fun CouiTopBarActionIcon(
     painter: Painter,
     contentDescription: String,
+    enabled: Boolean,
     badgeCount: Int,
 ) {
     val scheme = CouiTheme.colorScheme
-    val tint = LocalCouiContentColor.current.takeOrElse { scheme.onSurface }
+    val tint = if (enabled) {
+        LocalCouiContentColor.current.takeOrElse { scheme.onSurface }
+    } else {
+        scheme.onSurfaceVariant
+    }
     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
         Image(
             painter = painter,

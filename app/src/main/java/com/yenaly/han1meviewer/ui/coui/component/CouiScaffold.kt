@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,11 +32,9 @@ import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiContentColor
 import com.itos.coui.topappbar.TopAppBar
 import com.itos.coui.topappbar.TopAppBarButton
+import com.yenaly.han1meviewer.R
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
-
-/** 返回按钮的默认无障碍标签：调用方未提供时使用。 */
-private const val DEFAULT_BACK_CONTENT_DESCRIPTION = "返回"
 
 /**
  * ColorOS 页面基座：COUI [Scaffold] + 紧凑 [TopAppBar]。
@@ -44,7 +43,7 @@ private const val DEFAULT_BACK_CONTENT_DESCRIPTION = "返回"
  * （分类栏、玻璃卡片等）必须自己按需提供，本组件不替正文建立 backdrop。
  * [content] 必须应用返回的 [PaddingValues] 并消费它，否则会与顶栏/底栏重叠。
  *
- * [backContentDescription] 是返回按钮报读给 TalkBack 的标签，默认「返回」；
+ * [backContentDescription] 是返回按钮报读给 TalkBack 的标签，默认取本地化 [R.string.back]；
  * 页面若处于搜索、多选等语境可传入更具体的描述（如「退出搜索」）。
  */
 @Composable
@@ -52,12 +51,13 @@ fun CouiScaffold(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
-    backContentDescription: String = DEFAULT_BACK_CONTENT_DESCRIPTION,
+    backContentDescription: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     floatingActionButton: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val resolvedBackDescription = backContentDescription ?: stringResource(R.string.back)
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -76,7 +76,7 @@ fun CouiScaffold(
                     if (onBack != null) {
                         CouiTopBarBackButton(
                             onBack = onBack,
-                            contentDescription = backContentDescription,
+                            contentDescription = resolvedBackDescription,
                         )
                     }
                 },

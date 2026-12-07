@@ -996,4 +996,9 @@
     <string name="player_replay">重播</string>
     <string name="not_wifi_tips">當前使用行動網路，繼續播放將消耗流量</string>
     <string name="not_wifi_confirm">繼續播放</string>
+    <string name="load_failed">載入失敗</string>
+    <string name="clear">清除</string>
+    <string name="page_host_not_ready">頁面宿主未就緒</string>
+    <string name="download_settings_requires_host_activity">下載設定需要宿主 Activity</string>
+    <string name="settings_requires_host_activity">設定頁需要宿主 Activity</string>
 </resources>
