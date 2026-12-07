@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -36,6 +37,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.Firebase
 import com.google.firebase.analytics.analytics
+import com.yenaly.han1meviewer.util.analytics.FirebaseGuard
 import com.yenaly.han1meviewer.BuildConfig
 import com.yenaly.han1meviewer.constant.HA1_GITHUB_FORUM_URL
 import com.yenaly.han1meviewer.constant.HA1_GITHUB_ISSUE_URL
@@ -120,6 +122,7 @@ fun SettingsCategoryRouteScreen(
     }
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     val coroutineScope = rememberCoroutineScope()
     val versionState by activity.appSession.versionFlow.collectAsStateWithLifecycle()
     val settings by AppDataStore.settings.state.collectAsStateWithLifecycle()
@@ -181,28 +184,33 @@ fun SettingsCategoryRouteScreen(
         if (effect is HomeSettingsViewModel.Effect.BackupImported) activity.recreate()
     }
 
-    val updateSummary = remember(versionState, context) {
+    val checkUpdateFailedText = stringResource(R.string.check_update_failed)
+    val checkingUpdateText = stringResource(R.string.checking_update)
+    val alreadyLatestUpdateText = stringResource(R.string.already_latest_update)
+    val checkUpdateSuccessText = (versionState as? PageState.Success)?.info?.let { info ->
+        stringResource(R.string.check_update_success, info.version)
+    }
+    val updateSummary = remember(
+        versionState,
+        checkUpdateFailedText,
+        checkingUpdateText,
+        alreadyLatestUpdateText,
+        checkUpdateSuccessText,
+    ) {
         // 注意：versionState 是委托属性，只能在这里取一次快照，无法智能转换
         when (val state = versionState) {
             is PageState.Error -> {
                 // 更新模块会把「限额耗尽 / 密钥失效 / 网络异常」等具体原因带在异常里，
                 // 优先展示具体原因，拿不到才回退到笼统的「检查更新失败，点击重试」
                 state.throwable.message?.takeIf { it.isNotBlank() }
-                    ?: context.getString(R.string.check_update_failed)
+                    ?: checkUpdateFailedText
             }
 
-            is PageState.Loading -> context.getString(R.string.checking_update)
+            is PageState.Loading -> checkingUpdateText
 
-            is PageState.Success -> {
-                val info = state.info
-                if (info == null) {
-                    context.getString(R.string.already_latest_update)
-                } else {
-                    context.getString(R.string.check_update_success, info.version)
-                }
-            }
+            is PageState.Success -> checkUpdateSuccessText ?: alreadyLatestUpdateText
 
-            else -> context.getString(R.string.check_update_failed)
+            else -> checkUpdateFailedText
         }
     }
     val uiState = remember(settings, updateSummary, cacheSummary, launcherItems, context) {
@@ -226,7 +234,7 @@ fun SettingsCategoryRouteScreen(
         },
         onVideoQualityChange = { value ->
             AppDataStore.settings.set { it.copy(player = it.player.copy(videoQuality = value)) }
-            GlobalToasts.show(context.getString(R.string.success_value, value), level = GlobalToasts.ToastLevel.SUCCESS)
+            GlobalToasts.show(resources.getString(R.string.success_value, value), level = GlobalToasts.ToastLevel.SUCCESS)
         },
         onDarkModeChange = { value ->
             if (value != Preferences.useDarkMode) {
@@ -304,7 +312,9 @@ fun SettingsCategoryRouteScreen(
                 return@HomeSettingsScreen
             }
             AppDataStore.settings.set { it.copy(misc = it.misc.copy(analyticsEnabled = true)) }
-            Firebase.analytics.setAnalyticsCollectionEnabled(true)
+            FirebaseGuard.runIfAvailable("analytics_collection_enable") {
+                Firebase.analytics.setAnalyticsCollectionEnabled(true)
+            }
         },
         onUseLockScreenChange = { value ->
             if (value && !isDeviceSecureCompat(context)) {
@@ -362,6 +372,7 @@ fun SettingsCategoryRouteScreen(
         },
         onSubmitBug = { context.browse(HA1_GITHUB_ISSUE_URL) },
         onOpenForum = { context.browse(HA1_GITHUB_FORUM_URL) },
+        onUiSkinColorOsChange = ::applyUiSkinPreference,
     )
 
     ConfirmDialog(
@@ -414,7 +425,9 @@ fun SettingsCategoryRouteScreen(
             onConfirm = { dialog = null },
             onDismiss = {
                 AppDataStore.settings.set { it.copy(misc = it.misc.copy(analyticsEnabled = false)) }
-                Firebase.analytics.setAnalyticsCollectionEnabled(false)
+                FirebaseGuard.runIfAvailable("analytics_collection_disable") {
+                    Firebase.analytics.setAnalyticsCollectionEnabled(false)
+                }
                 dialog = null
             },
         )

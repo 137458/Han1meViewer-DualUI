@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -19,6 +20,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.ReportReason
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -56,7 +59,6 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  *
  */
 
-@Suppress("DEPRECATION")
 @Composable
 internal fun CommentReplyBar(
     text: TextFieldValue,
@@ -67,6 +69,9 @@ internal fun CommentReplyBar(
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val replyState = rememberSyncedTextFieldState(text.text) { updated ->
+        onTextChange(TextFieldValue(updated))
+    }
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -93,8 +98,7 @@ internal fun CommentReplyBar(
                 // Miuix 的 TextField 没有 placeholder 插槽，用 label + useLabelAsPlaceholder
                 // 让 hint 以「框内占位」的形式出现（与 TextInputDialog 保持同一写法）。
                 MiuixTextField(
-                    value = text,
-                    onValueChange = onTextChange,
+                    state = replyState,
                     modifier = Modifier
                         .weight(1f)
                         .focusRequester(focusRequester)
@@ -113,8 +117,7 @@ internal fun CommentReplyBar(
                         lineHeight = 24.sp,
                         letterSpacing = 0.5.sp,
                     ),
-                    minLines = 1,
-                    maxLines = 5,
+                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 5),
                     cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
                 )
                 MiuixIconButton(
@@ -146,55 +149,58 @@ internal fun CommentReportDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
     WindowDialog(
         show = true,
         title = stringResource(R.string.whats_wrong_with_him),
         onDismissRequest = onDismiss,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            reportReasons.forEachIndexed { index, reason ->
-                val isSelected = selectedReasonIndex == index
-                // 选项卡片用 Miuix Card 以与 HyperOS 对话框统一，选中态只换配色与图标
-                MiuixCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { selected = isSelected },
-                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                    colors = MiuixCardDefaults.defaultColors(
-                        color = if (isSelected) {
-                            MiuixTheme.colorScheme.secondaryContainer
-                        } else {
-                            MiuixTheme.colorScheme.surfaceContainer
-                        },
-                        contentColor = if (isSelected) {
-                            MiuixTheme.colorScheme.onSecondaryContainer
-                        } else {
-                            MiuixTheme.colorScheme.onSurfaceContainer
-                        },
-                    ),
-                    onClick = { onSelectReason(index) },
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        MiuixIcon(
-                            painter = painterResource(
-                                if (isSelected) {
-                                    R.drawable.ic_baseline_check_circle_24
-                                } else {
-                                    R.drawable.baseline_remove_circle_24
-                                }
-                            ),
-                            contentDescription = null,
-                            tint = if (isSelected) {
-                                MiuixTheme.colorScheme.primary
+        DialogBody(windowHeightPx = windowHeightPx) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                reportReasons.forEachIndexed { index, reason ->
+                    val isSelected = selectedReasonIndex == index
+                    // 选项卡片用 Miuix Card 以与 HyperOS 对话框统一，选中态只换配色与图标
+                    MiuixCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { selected = isSelected },
+                        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        colors = MiuixCardDefaults.defaultColors(
+                            color = if (isSelected) {
+                                MiuixTheme.colorScheme.secondaryContainer
                             } else {
-                                MiuixTheme.colorScheme.onSurfaceSecondary
+                                MiuixTheme.colorScheme.surfaceContainer
                             },
-                        )
-                        MiuixText(text = reason.value)
+                            contentColor = if (isSelected) {
+                                MiuixTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MiuixTheme.colorScheme.onSurfaceContainer
+                            },
+                        ),
+                        onClick = { onSelectReason(index) },
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            MiuixIcon(
+                                painter = painterResource(
+                                    if (isSelected) {
+                                        R.drawable.ic_baseline_check_circle_24
+                                    } else {
+                                        R.drawable.baseline_remove_circle_24
+                                    }
+                                ),
+                                contentDescription = null,
+                                tint = if (isSelected) {
+                                    MiuixTheme.colorScheme.primary
+                                } else {
+                                    MiuixTheme.colorScheme.onSurfaceSecondary
+                                },
+                            )
+                            MiuixText(text = reason.value)
+                        }
                     }
                 }
             }

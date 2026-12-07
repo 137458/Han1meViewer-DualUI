@@ -10,8 +10,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -33,8 +37,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -72,7 +76,7 @@ fun PaginationPager(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(
+        HanimeIconButton(
             onClick = { if (currentPage > 1) onPageSelected(currentPage - 1) },
             enabled = currentPage > 1
         ) {
@@ -106,7 +110,7 @@ fun PaginationPager(
             }
         }
 
-        IconButton(
+        HanimeIconButton(
             onClick = { if (currentPage < totalPages) onPageSelected(currentPage + 1) },
             enabled = currentPage < totalPages
         ) {
@@ -131,7 +135,8 @@ private fun JumpEllipsisItem(
     onJump: (Int) -> Unit
 ) {
     var isEditing by remember { mutableStateOf(false) }
-    var jumpText by remember { mutableStateOf("") }
+    val jumpState = rememberTextFieldState()
+    val maxDigits = remember(totalPages) { totalPages.toString().length }
 
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -149,10 +154,12 @@ private fun JumpEllipsisItem(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 BasicTextField(
-                    value = jumpText,
-                    onValueChange = { input ->
-                        if (input.length <= totalPages.toString().length) {
-                            jumpText = input.filter { it.isDigit() }
+                    state = jumpState,
+                    inputTransformation = InputTransformation {
+                        val digits = asCharSequence().filter { it.isDigit() }
+                        val clipped = if (digits.length > maxDigits) digits.take(maxDigits) else digits
+                        if (clipped.length != length || clipped.toString() != asCharSequence().toString()) {
+                            replace(0, length, clipped)
                         }
                     },
                     modifier = Modifier
@@ -164,31 +171,29 @@ private fun JumpEllipsisItem(
                             } else if (hasFocused) {
                                 isEditing = false
                                 hasFocused = false
-                                jumpText = ""
+                                jumpState.clearText()
                             }
                         },
                     textStyle = MiuixTheme.textStyles.main.copy(
                         textAlign = TextAlign.Center,
                         color = MiuixTheme.colorScheme.onSurface
                     ),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Go
                     ),
-                    keyboardActions = KeyboardActions(
-                        onGo = {
-                            val targetPage = jumpText.toIntOrNull()
-                            if (targetPage != null && targetPage in 1..totalPages) {
-                                onJump(targetPage)
-                            }
-                            isEditing = false
-                            hasFocused = false
-                            jumpText = ""
-                            focusManager.clearFocus()
+                    onKeyboardAction = KeyboardActionHandler {
+                        val targetPage = jumpState.text.toString().toIntOrNull()
+                        if (targetPage != null && targetPage in 1..totalPages) {
+                            onJump(targetPage)
                         }
-                    )
+                        isEditing = false
+                        hasFocused = false
+                        jumpState.clearText()
+                        focusManager.clearFocus()
+                    }
                 )
             }
         }

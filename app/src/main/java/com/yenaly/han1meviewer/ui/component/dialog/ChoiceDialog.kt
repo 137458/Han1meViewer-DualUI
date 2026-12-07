@@ -8,6 +8,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,6 +34,13 @@ fun ChoiceDialog(
 ) {
     if (!visible) return
 
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+    val maxListHeight = if (windowHeightPx <= 0) {
+        420.dp
+    } else {
+        with(LocalDensity.current) { (windowHeightPx * 0.55f).toDp() }
+    }
+
     WindowDialog(
         show = true,
         title = title,
@@ -40,7 +49,7 @@ fun ChoiceDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 420.dp)
+                .heightIn(max = maxListHeight)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

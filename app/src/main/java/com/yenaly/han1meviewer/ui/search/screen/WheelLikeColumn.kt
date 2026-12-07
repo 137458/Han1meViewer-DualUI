@@ -53,7 +53,10 @@ fun <T> WheelLikeColumn(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             contentPadding = PaddingValues(vertical = 12.dp),
         ) {
-            items(values, key = { label(it) }) { value ->
+            itemsIndexed(
+                items = values,
+                key = { index, value -> "$index-${label(value)}" },
+            ) { _, value ->
                 val isSelected = value == selectedValue
                 Surface(
                     modifier = Modifier.fillMaxWidth(),

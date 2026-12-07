@@ -26,18 +26,22 @@ fun RetryableImage(
     contentScale: ContentScale? = ContentScale.Fit
 ) {
     val context = LocalContext.current
-    var retryCount by remember { mutableIntStateOf(0) }
-    var currentModel by remember { mutableStateOf(model) }
-
-    AsyncImage(
-        model = ImageRequest.Builder(context)
+    var retryCount by remember(model) { mutableIntStateOf(0) }
+    var currentModel by remember(model) { mutableStateOf(model) }
+    val request = remember(context, currentModel) {
+        ImageRequest.Builder(context)
             .data(currentModel)
             .crossfade(true)
             .listener(
                 onError = { _, result ->
                     Log.e("CoilError", "Image load failed", result.throwable)
                 }
-            ).build(),
+            )
+            .build()
+    }
+
+    AsyncImage(
+        model = request,
         contentDescription = contentDescription,
         placeholder = placeholder,
         error = error,

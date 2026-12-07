@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
@@ -35,6 +37,7 @@ import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
 import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
 import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.settings.model.GridRangeOption
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -233,18 +236,23 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
                         )
                     }
 
+                    val optionState = rememberSyncedTextFieldState(option.value) { input ->
+                        option.onValueChange(input)
+                    }
                     BasicTextField(
-                        value = option.value,
-                        onValueChange = { input ->
+                        state = optionState,
+                        inputTransformation = InputTransformation {
+                            val current = asCharSequence().toString()
                             val isValid = if (isDecimal) {
-                                input.isEmpty() || input.matches(Regex("^\\d*(\\.\\d*)?$"))
+                                current.isEmpty() || current.matches(Regex("^\\d*(\\.\\d*)?$"))
                             } else {
-                                input.isEmpty() || input.all(Char::isDigit)
+                                current.isEmpty() || current.all(Char::isDigit)
                             }
-                            if (isValid) option.onValueChange(input)
+                            if (!isValid) {
+                                revertAllChanges()
+                            }
                         },
-                        singleLine = true,
-                        maxLines = 1,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         textStyle = MiuixTheme.textStyles.body2.copy(
                             textAlign = TextAlign.Center,
                             color = MiuixTheme.colorScheme.onSurface
@@ -252,7 +260,7 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
                         keyboardOptions = KeyboardOptions(
                             keyboardType = if (isDecimal) KeyboardType.Decimal else KeyboardType.Number
                         ),
-                        decorationBox = { innerTextField ->
+                        decorator = { innerTextField ->
                             Box(
                                 modifier = Modifier
                                     .width(40.dp)

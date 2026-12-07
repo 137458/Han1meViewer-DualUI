@@ -12,8 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -35,12 +36,14 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.download.DownloadGroupEntity
 import com.yenaly.han1meviewer.logic.entity.download.VideoWithCategories
 import com.yenaly.han1meviewer.logic.model.DownloadHeaderNode
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
 import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
 import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.list.verticalScrollbar
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -127,7 +130,7 @@ fun CreateGroupDialog(
                                 )
                                 val isDefaultGroup =
                                     group.id == DownloadGroupEntity.DEFAULT_GROUP_ID
-                                IconButton(
+                                HanimeIconButton(
                                     onClick = { pendingDeleteGroup = group },
                                     modifier = Modifier.size(30.dp),
                                     enabled = !isDefaultGroup,
@@ -145,17 +148,17 @@ fun CreateGroupDialog(
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 }
+                val nameState = rememberSyncedTextFieldState(name) { name = it }
                 TextField(
-                    value = name,
-                    onValueChange = { name = it },
+                    state = nameState,
                     label = stringResource(R.string.new_group_name),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
+                    onKeyboardAction = KeyboardActionHandler {
                         val trimmed = name.trim()
                         if (trimmed.isNotBlank()) onConfirm(trimmed)
-                    }),
+                    },
                 )
             }
         }
@@ -212,11 +215,11 @@ fun GroupRenameDialog(
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
+                val renameState = rememberSyncedTextFieldState(name) { name = it }
                 TextField(
-                    value = name,
-                    onValueChange = { name = it },
+                    state = renameState,
                     label = stringResource(R.string.new_group_name),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

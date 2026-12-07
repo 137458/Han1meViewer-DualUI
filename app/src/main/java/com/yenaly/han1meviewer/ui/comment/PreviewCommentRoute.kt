@@ -31,6 +31,7 @@ import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import com.yenaly.han1meviewer.ui.preview.screen.shiftMonthCode
 import com.yenaly.han1meviewer.ui.preview.screen.toNormalDateLabel
 import com.yenaly.han1meviewer.ui.comment.screen.ChildCommentScreen
@@ -258,7 +259,7 @@ fun PreviewCommentRouteScreen(
                     contentDescription = stringResource(R.string.previous_month),
                 )
             }
-            MiuixIconButton(
+            HanimeIconButton(
                 onClick = { shiftCommentMonth(1) },
                 enabled = currentDateCode < currentMonth,
                 backgroundColor = MiuixTheme.colorScheme.secondaryContainer,

@@ -23,7 +23,6 @@ import com.yenaly.han1meviewer.ui.component.settings.SettingSwitchItem
 import com.yenaly.han1meviewer.ui.component.settings.SettingsGroupTitle
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategory
-import com.yenaly.han1meviewer.ui.settings.applyUiSkinPreference
 import com.yenaly.han1meviewer.ui.settings.model.HomeSettingsUiState
 import com.yenaly.han1meviewer.ui.theme.ThemeColorPreset
 import kotlinx.parcelize.Parcelize
@@ -90,6 +89,7 @@ fun HomeSettingsScreen(
     onImportBackup: () -> Unit,
     onSubmitBug: () -> Unit,
     onOpenForum: () -> Unit,
+    onUiSkinColorOsChange: (Boolean) -> Unit = {},
 ) {
     var activeDialog by rememberSaveable { mutableStateOf<HomeSettingsChoiceDialog?>(null) }
     // 首页外观设置的编辑对话框互斥，可随配置变更保存
@@ -248,14 +248,14 @@ fun HomeSettingsScreen(
                         onCheckedChange = onPureBlackDarkModeChange,
                     )
                 }
-                // P1-06：界面风格开关。写入入口收敛在 applyUiSkinPreference，P3-B1 重构外观区时沿用。
+                // P1-06：界面风格开关。由 Route 层注入写入回调，保持 Screen 无状态。
                 item {
                     SettingSwitchItem(
                         title = stringResource(R.string.ui_skin_coloros),
                         summary = stringResource(R.string.ui_skin_coloros_summary),
                         checked = state.uiSkinColorOs,
                         iconRes = R.drawable.ic_baseline_theme_24,
-                        onCheckedChange = { applyUiSkinPreference(it) },
+                        onCheckedChange = onUiSkinColorOsChange,
                     )
                 }
 

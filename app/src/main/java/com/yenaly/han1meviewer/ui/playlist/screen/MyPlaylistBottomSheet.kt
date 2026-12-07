@@ -35,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,7 +88,7 @@ import kotlinx.coroutines.launch
 /** 播放清单面板的对话框状态；同一时刻只会出现一个。 */
 private sealed interface PlaylistSheetDialog {
     data object DeletePlaylistConfirm : PlaylistSheetDialog
-    data class DeleteItemConfirm(val itemId: String, val title: String, val index: Int) : PlaylistSheetDialog
+    data class DeleteItemConfirm(val itemId: String, val title: String) : PlaylistSheetDialog
     data object EditPlaylist : PlaylistSheetDialog
 }
 
@@ -185,6 +187,7 @@ fun PlaylistBottomSheet(
                     onLongClickItem = onLongClickItem,
                     vm = vm,
                     context = context,
+                    searchPagination = Preferences.searchPagination,
                 )
                 if (playlist.isEmpty()) {
                     EmptyContent(stringResource(R.string.empty_content))
@@ -243,21 +246,30 @@ private fun PlaylistSheetContent(
     onLongClickItem: (String, String) -> Unit,
     vm: MyPlayListViewModel,
     context: Context,
+    searchPagination: Boolean,
 ) {
     // 播放清单面板的对话框互斥，用一个 sealed 状态代替一组布尔
     var dialog by remember { mutableStateOf<PlaylistSheetDialog?>(null) }
     val desc by playlistDesc.collectAsState()
-    val searchPagination = Preferences.searchPagination
     val scope = rememberCoroutineScope()
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+    val sheetMaxHeight = if (windowHeightPx <= 0) {
+        560.dp
+    } else {
+        with(LocalDensity.current) { (windowHeightPx * 0.85f).toDp() }
+    }
+    val headerHeight = (sheetMaxHeight * 0.36f).coerceIn(140.dp, 240.dp)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(max = 560.dp),
+            .heightIn(max = sheetMaxHeight),
     ) {
-        Box(Modifier
-            .fillMaxWidth()
-            .height(240.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(headerHeight),
+        ) {
             BottomSheetHandler()
 
             if (playlist.isNotEmpty()) {
@@ -357,14 +369,17 @@ private fun PlaylistSheetContent(
                 horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
                 verticalArrangement = Arrangement.spacedBy(SpacingNormal)
             ) {
-                itemsIndexed(playlist) { index, item ->
+                itemsIndexed(
+                    items = playlist,
+                    key = { _, item -> item.playlistItemId ?: item.videoCode },
+                ) { _, item ->
                     VideoCardItem(
                         videoItem = item,
                         isHorizontalCard = true,
                         onClickVideosItem = onClickItem
                     ) { _, _ ->
                         item.playlistItemId?.let { itemId ->
-                            dialog = PlaylistSheetDialog.DeleteItemConfirm(itemId, item.title, index)
+                            dialog = PlaylistSheetDialog.DeleteItemConfirm(itemId, item.title)
                         }
                     }
                 }
@@ -402,7 +417,7 @@ private fun PlaylistSheetContent(
                 vm.loadMorePlaylistItems(listCode)
             }
 
-            (dialog as? PlaylistSheetDialog.DeleteItemConfirm)?.let { (itemId, title, index) ->
+            (dialog as? PlaylistSheetDialog.DeleteItemConfirm)?.let { (itemId, title) ->
                 ConfirmDialog(
                     visible = true,
                     title = context.getString(R.string.delete_playlist),
@@ -410,10 +425,12 @@ private fun PlaylistSheetContent(
                     confirmText = context.getString(R.string.confirm),
                     dismissText = context.getString(R.string.cancel),
                     onConfirm = {
-                        vm.deleteFromPlaylist(
-                            itemId,
-                            index
-                        ); dialog = null
+                        // 点击确认时按 itemId 实时反查索引，防止异步列表变更导致错删。
+                        val currentIndex = playlist.indexOfFirst { it.playlistItemId == itemId }
+                        if (currentIndex >= 0) {
+                            vm.deleteFromPlaylist(itemId, currentIndex)
+                        }
+                        dialog = null
                     },
                     onDismiss = { dialog = null },
                 )

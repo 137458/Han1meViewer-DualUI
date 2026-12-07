@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.PullToRefreshState
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -31,6 +32,7 @@ fun HanimePullToRefreshBox(
     state: PullToRefreshState = rememberPullToRefreshState(),
     enabled: Boolean = true,
     indicatorTopPadding: Dp = 0.dp,
+    scrollBehavior: ScrollBehavior? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     if (!enabled) {
@@ -44,6 +46,7 @@ fun HanimePullToRefreshBox(
         pullToRefreshState = state,
         // 只让位指示器，不缩进内容：与 CollapsingHeaderBox 的顶栏让位配合
         contentPadding = PaddingValues(top = indicatorTopPadding),
+        topAppBarScrollBehavior = scrollBehavior,
         color = MiuixTheme.colorScheme.primary,
         // Miuix 的指示器自带一行状态文案；本项目的下拉刷新一直是无文案的纯指示器，
         // 这里把文案字号收为 0，保持与既有页面一致的观感。

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -48,6 +49,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.CheckInRecordEntity
 import com.yenaly.han1meviewer.logic.entity.CheckInType
 import com.yenaly.han1meviewer.logic.entity.WatchHistoryEntity
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.component.video.SelectableTag
 import java.time.LocalDate
 import java.time.LocalTime
@@ -309,13 +311,13 @@ fun AddCheckInForm(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
+                val sideDishState = rememberSyncedTextFieldState(sideDishInput) { sideDishInput = it }
                 TextField(
-                    value = sideDishInput,
-                    onValueChange = { sideDishInput = it },
+                    state = sideDishState,
                     modifier = Modifier.weight(1f),
                     label = stringResource(R.string.dialog_sidedish_hint),
                     useLabelAsPlaceholder = true,
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
                 Button(
                     onClick = {
@@ -366,15 +368,15 @@ fun AddCheckInForm(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 4.dp),
         )
+        val feelingState = rememberSyncedTextFieldState(feeling) { feeling = it }
         TextField(
-            value = feeling,
-            onValueChange = { feeling = it },
+            state = feelingState,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(80.dp),
             label = stringResource(R.string.dialog_feeling_hint),
             useLabelAsPlaceholder = true,
-            maxLines = 3,
+            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
         )
 
         Spacer(modifier = Modifier.height(12.dp))

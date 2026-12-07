@@ -32,6 +32,7 @@ import com.yenaly.han1meviewer.ui.component.list.PageContent
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.content.ErrorContent
+import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
@@ -73,6 +74,7 @@ fun VideoGridScreen(
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     onGoToPage: (Int) -> Unit,
+    loadingMessage: String = rememberRandomLoadingHint(),
 ) {
     val gridState = rememberLazyGridState()
     var pendingDelete by remember { mutableStateOf<HanimeInfo?>(null) }
@@ -157,6 +159,7 @@ fun VideoGridScreen(
         ) {
             PageContent(
                 state = state,
+                loadingMessage = loadingMessage,
                 onRetry = onRefresh,
                 isEmpty = { it.items.hanimeInfo.isEmpty() },
                 error = {
@@ -177,6 +180,7 @@ fun VideoGridScreen(
                     onDeleteItem = { pendingDelete = it },
                     onGoToPage = onGoToPage,
                     onLoadMore = onLoadMore,
+                    searchPagination = searchPagination,
                 )
             }
         }

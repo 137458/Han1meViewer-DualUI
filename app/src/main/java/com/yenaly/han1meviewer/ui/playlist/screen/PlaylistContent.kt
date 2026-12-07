@@ -12,12 +12,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.Playlists
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.logic.state.dataOrNull
+import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.list.LoadMoreFooter
 import com.yenaly.han1meviewer.ui.component.list.PageContent
 import com.yenaly.han1meviewer.ui.component.list.PaginationPager
@@ -39,16 +39,18 @@ import kotlinx.coroutines.launch
 fun PlaylistContent(
     state: PageState<PagedList<Playlists>>,
     onEvent: (PlaylistEvent) -> Unit,
+    searchPagination: Boolean = false,
+    loadingMessage: String = rememberRandomLoadingHint(),
 ) {
     val gridState = rememberLazyGridState()
     val playlists = state.dataOrNull?.items?.playlists.orEmpty()
-    val searchPagination = Preferences.searchPagination
     val scope = rememberCoroutineScope()
 
     gridState.LoadMoreEffect(state, enabled = !searchPagination) { onEvent(PlaylistEvent.OnLoadMore) }
 
     PageContent(
         state = state,
+        loadingMessage = loadingMessage,
         emptyHint = stringResource(R.string.empty_content),
         onRetry = { onEvent(PlaylistEvent.OnRefresh) },
         isEmpty = { it.items.playlists.isEmpty() },
@@ -61,7 +63,10 @@ fun PlaylistContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(paged.items.playlists) { playlist ->
+            items(
+                items = paged.items.playlists,
+                key = { it.listCode },
+            ) { playlist ->
                 PlaylistItem(
                     playlist = playlist,
                     modifier = Modifier.height(140.dp)

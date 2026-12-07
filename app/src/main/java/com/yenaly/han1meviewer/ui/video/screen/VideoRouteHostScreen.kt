@@ -3,11 +3,13 @@ package com.yenaly.han1meviewer.ui.video.screen
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.os.Build
+import android.os.PowerManager
 import android.util.Rational
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -89,6 +91,8 @@ import com.yenaly.han1meviewer.logic.entity.WatchHistoryEntity
 import com.yenaly.han1meviewer.logic.exception.ParseException
 import com.yenaly.han1meviewer.logic.model.HanimeVideo
 import com.yenaly.han1meviewer.logic.model.SearchOption
+import com.yenaly.han1meviewer.logic.player.PlaybackLifecycleAction
+import com.yenaly.han1meviewer.logic.player.PlaybackLifecyclePolicy
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.player.VideoPageHost
@@ -107,6 +111,7 @@ import com.yenaly.han1meviewer.ui.player.surface.rememberMovablePlayerSurface
 import com.yenaly.han1meviewer.ui.player.video.HanimeVideoPlayer
 import com.yenaly.han1meviewer.ui.comment.viewmodel.CommentViewModel
 import com.yenaly.han1meviewer.ui.video.viewmodel.VideoViewModel
+import com.yenaly.han1meviewer.util.analytics.FirebaseGuard
 import com.yenaly.han1meviewer.util.ui.OrientationManager
 import com.yenaly.han1meviewer.util.ui.OrientationManager.ScreenOrientation
 import com.yenaly.han1meviewer.util.ext.appScreenHeight
@@ -602,9 +607,13 @@ fun VideoRouteHostScreen(
         }
     }
 
-    // ---------------- 生命周期（进度保存 / 后台暂停） ----------------
+    // ---------------- 生命周期（进度保存 / 后台暂停与回前台恢复） ----------------
 
-    DisposableEffect(lifecycleOwner, activity, controller, route.videoCode) {
+    val lifecyclePolicy = remember(controller, route.videoCode) {
+        PlaybackLifecyclePolicy()
+    }
+
+    DisposableEffect(lifecycleOwner, activity, controller, route.videoCode, lifecyclePolicy) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> {
@@ -616,10 +625,47 @@ fun VideoRouteHostScreen(
                 }
 
                 Lifecycle.Event.ON_STOP -> {
-                    // 息屏/切后台：只暂停播放，保持全屏状态——
-                    // 解锁/回前台后仍处于全屏，不退回小窗
-                    if (!activity.isInPictureInPictureMode) {
-                        controller.pause()
+                    // 息屏/切后台：按 PlaybackLifecyclePolicy 决策停播并保留全屏状态，
+                    // PiP 小窗期间不停播。
+                    val powerManager =
+                        activity.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                    val screenOff = powerManager?.isInteractive == false
+                    val isPlaying = controller.uiState.value.state == PlayerState.PLAYING ||
+                        controller.uiState.value.state == PlayerState.BUFFERING
+                    when (
+                        lifecyclePolicy.onLeaveForeground(
+                            playing = isPlaying,
+                            positionMs = controller.currentPositionMs,
+                            inPip = activity.isInPictureInPictureMode,
+                            screenOff = screenOff,
+                        )
+                    ) {
+                        is PlaybackLifecycleAction.Pause -> controller.pause()
+                        else -> Unit
+                    }
+                }
+
+                Lifecycle.Event.ON_START -> {
+                    val isPlaying = controller.uiState.value.state == PlayerState.PLAYING ||
+                        controller.uiState.value.state == PlayerState.BUFFERING
+                    when (
+                        val action = lifecyclePolicy.onEnterForeground(
+                            kernelPositionMs = controller.currentPositionMs,
+                            playing = isPlaying,
+                        )
+                    ) {
+                        is PlaybackLifecycleAction.RestorePosition ->
+                            controller.seekTo(action.positionMs)
+
+                        is PlaybackLifecycleAction.Resume -> {
+                            if (action.seekRequired) {
+                                controller.seekTo(action.positionMs)
+                            }
+                            controller.play()
+                        }
+
+                        is PlaybackLifecycleAction.Pause,
+                        PlaybackLifecycleAction.None -> Unit
                     }
                 }
 
@@ -629,6 +675,7 @@ fun VideoRouteHostScreen(
         lifecycleOwner.lifecycle.addObserver(orientationManager)
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            lifecyclePolicy.reset()
             lifecycleOwner.lifecycle.removeObserver(orientationManager)
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
@@ -930,19 +977,14 @@ fun VideoRouteHostScreen(
                                         }
                                     },
                                     content = {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .verticalScroll(rememberScrollState()),
-                                        ) {
-                                            if (relatedItems.isNotEmpty()) {
-                                                RelatedVideosSection(
-                                                    videos = relatedItems,
-                                                    onOpenVideo = { item ->
-                                                        activity.navigateToVideoDetail(item.videoCode)
-                                                    },
-                                                )
-                                            }
+                                        if (relatedItems.isNotEmpty()) {
+                                            RelatedVideosSection(
+                                                videos = relatedItems,
+                                                onOpenVideo = { item ->
+                                                    activity.navigateToVideoDetail(item.videoCode)
+                                                },
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
                                         }
                                     },
                                 )
@@ -1114,9 +1156,11 @@ fun VideoRouteHostScreen(
                     title,
                     HKeyframeEntity.Keyframe(position = currentPosition, prompt = null),
                 )
-                Firebase.analytics.logEvent(FirebaseAnalytics.Event.SELECT_CONTENT) {
-                    param(FirebaseAnalytics.Param.ITEM_ID, FirebaseConstants.H_KEYFRAMES)
-                    param(FirebaseAnalytics.Param.CONTENT_TYPE, FirebaseConstants.H_KEYFRAMES)
+                FirebaseGuard.runIfAvailable("select_content_h_keyframes") {
+                    Firebase.analytics.logEvent(FirebaseAnalytics.Event.SELECT_CONTENT) {
+                        param(FirebaseAnalytics.Param.ITEM_ID, FirebaseConstants.H_KEYFRAMES)
+                        param(FirebaseAnalytics.Param.CONTENT_TYPE, FirebaseConstants.H_KEYFRAMES)
+                    }
                 }
                 dialog = null
             },

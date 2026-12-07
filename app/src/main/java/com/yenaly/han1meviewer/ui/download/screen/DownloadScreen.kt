@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -36,7 +37,9 @@ import com.yenaly.han1meviewer.logic.model.DownloadItemNode
 import com.yenaly.han1meviewer.ui.component.dialog.ChoiceDialog
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.download.model.DownloadEvent
 import com.yenaly.han1meviewer.ui.download.model.DownloadSort
 import com.yenaly.han1meviewer.ui.download.model.DownloadUiState
@@ -229,7 +232,7 @@ fun DownloadScreen(
         onBack = onBack,
         actions = {
             if (uiState.currentPage == 0) {
-                IconButton(
+                HanimeIconButton(
                     onClick = { handleEvent(DownloadEvent.OnResumeAll(uiState.downloadingItems)) },
                     enabled = uiState.downloadingItems.isNotEmpty(),
                     backgroundColor = MiuixTheme.colorScheme.primary,
@@ -240,7 +243,7 @@ fun DownloadScreen(
                         tint = MiuixTheme.colorScheme.onPrimary,
                     )
                 }
-                IconButton(
+                HanimeIconButton(
                     onClick = { handleEvent(DownloadEvent.OnPauseAll(uiState.downloadingItems)) },
                     enabled = uiState.downloadingItems.isNotEmpty(),
                     backgroundColor = MiuixTheme.colorScheme.primary,
@@ -323,15 +326,15 @@ fun DownloadScreen(
             )
 
             AnimatedVisibility(visible = searchBarVisible && uiState.currentPage == 1) {
+                val searchState = rememberSyncedTextFieldState(searchQuery) { searchQuery = it }
                 TextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
+                    state = searchState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     label = stringResource(R.string.search_downloaded_hint),
                     useLabelAsPlaceholder = true,
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     leadingIcon = {
                         Icon(
                             painter = painterResource(R.drawable.ic_baseline_search_24),

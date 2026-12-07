@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.model.HanimeInfo
 import com.yenaly.han1meviewer.logic.model.MyListItems
 import com.yenaly.han1meviewer.logic.state.PageState
@@ -46,11 +45,11 @@ fun VideoGridContent(
     onGoToPage: (Int) -> Unit,
     onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
+    searchPagination: Boolean = false,
 ) {
     val paged = state.dataOrNull ?: return
     val videoColumns = rememberVideoGridColumns()
     val scope = rememberCoroutineScope()
-    val searchPagination = Preferences.searchPagination
     LazyVerticalGrid(
         columns = GridCells.Fixed(videoColumns),
         state = gridState,

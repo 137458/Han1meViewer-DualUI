@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +41,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import androidx.compose.foundation.layout.PaddingValues
 import com.yenaly.han1meviewer.ui.checkin.viewmodel.MonthlyStats
 import java.time.LocalDate
@@ -319,7 +320,7 @@ fun YearContributionView(
                 style = MiuixTheme.textStyles.title3,
                 fontWeight = FontWeight.Bold
             )
-            IconButton(
+            HanimeIconButton(
                 onClick = { onYearChange(year + 1) },
                 enabled = year < today.year
             ) {
@@ -445,7 +446,7 @@ fun MonthContributionView(
                 style = MiuixTheme.textStyles.title3,
                 fontWeight = FontWeight.Bold
             )
-            IconButton(
+            HanimeIconButton(
                 onClick = {
                     val now = YearMonth.now()
                     val current = YearMonth.of(year, month)
@@ -486,14 +487,15 @@ fun MonthContributionView(
         LazyVerticalGrid(
             columns = GridCells.Fixed(7),
             userScrollEnabled = false,
+            enableItemAnimation = false,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(((firstDayOfWeek - 1 + daysInMonth + 6) / 7 * 52).dp)
         ) {
-            items(firstDayOfWeek - 1) {
+            items(firstDayOfWeek - 1, key = { "empty-$it" }) {
                 Spacer(modifier = Modifier.size(48.dp))
             }
-            items(daysInMonth) { day ->
+            items(daysInMonth, key = { "day-${yearMonth.atDay(it + 1)}" }) { day ->
                 val date = yearMonth.atDay(day + 1)
                 val count = records[date] ?: 0
                 val level = getContributionLevel(count)

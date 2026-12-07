@@ -1,13 +1,7 @@
 package com.yenaly.han1meviewer.ui.subscription.screen
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -32,28 +26,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.MySubscriptions
 import com.yenaly.han1meviewer.logic.model.SubscriptionItem
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.logic.state.dataOrNull
-import com.yenaly.han1meviewer.ui.component.video.ArtistItem
 import com.yenaly.han1meviewer.ui.component.list.LoadMoreFooter
 import com.yenaly.han1meviewer.ui.component.list.PaginationPager
-import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeArtists
 import com.yenaly.han1meviewer.ui.component.preview.fakeVideos
+import com.yenaly.han1meviewer.ui.component.video.ArtistItem
+import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.theme.ArtistIconSize
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
@@ -78,21 +70,13 @@ fun SubscriptionContent(
     onEvent: (SubscriptionEvent) -> Unit,
     gridState: LazyGridState,
     modifier: Modifier = Modifier,
+    searchPagination: Boolean = false,
 ) {
     val paged = state.dataOrNull ?: return
     val artists = paged.items.subscriptions
     val videos = paged.items.subscriptionsVideos
-    val density = LocalDensity.current
-    val windowInfo = LocalWindowInfo.current
-    val screenWidthPx = windowInfo.containerSize.width
-    val screenWidthDp = with(density) { screenWidthPx.toDp() }
     val videoColumns = rememberVideoGridColumns()
     val artistRows = 3
-    val artistColumns = maxOf(
-        3,
-        ((screenWidthDp + SpacingNormal) / (ArtistIconSize + SpacingNormal)).toInt()
-    )
-    val searchPagination = Preferences.searchPagination
     val scope = rememberCoroutineScope()
     gridState.LoadMoreEffect(state, enabled = !searchPagination) { onEvent(SubscriptionEvent.OnLoadMore) }
 
@@ -108,25 +92,16 @@ fun SubscriptionContent(
             verticalArrangement = Arrangement.spacedBy(SpacingNormal)
         ) {
             item(span = { GridItemSpan(videoColumns) }) {
-                AnimatedContent(
-                    targetState = artists,
-                    label = "artist-animation",
-                    transitionSpec = {
-                        fadeIn(tween(300)) togetherWith fadeOut(tween(200))
-                    }
-                ) { artists ->
-                    ArtistListSection(
-                        artists = artists,
-                        artistRows = artistRows,
-                        artistColumns = artistColumns,
-                        onClickArtist = {
-                            onEvent(SubscriptionEvent.OnClickArtist(it))
-                        },
-                        onLongClickArtist = {
-                            onEvent(SubscriptionEvent.OnLongClickArtist(it))
-                        },
-                    )
-                }
+                ArtistListSection(
+                    artists = artists,
+                    artistRows = artistRows,
+                    onClickArtist = {
+                        onEvent(SubscriptionEvent.OnClickArtist(it))
+                    },
+                    onLongClickArtist = {
+                        onEvent(SubscriptionEvent.OnLongClickArtist(it))
+                    },
+                )
             }
 
             item(span = { GridItemSpan(videoColumns) }) {
@@ -188,16 +163,13 @@ fun SubscriptionContent(
 private fun ArtistListSection(
     artists: List<SubscriptionItem>,
     artistRows: Int,
-    artistColumns: Int,
     onClickArtist: (String) -> Unit,
     onLongClickArtist: (String) -> Unit,
 ) {
-    val scrollState = rememberScrollState()
+    val listState = rememberLazyListState()
     val artistColumnCount = maxOf(1, (artists.size + artistRows - 1) / artistRows)
-    val showArtistOverflowHint by remember(scrollState, artistColumnCount, artistColumns) {
-        derivedStateOf {
-            artistColumnCount > artistColumns && scrollState.value < scrollState.maxValue
-        }
+    val showArtistOverflowHint by remember(listState) {
+        derivedStateOf { listState.canScrollForward }
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
@@ -232,14 +204,22 @@ private fun ArtistListSection(
             }
         }
         Box(modifier = Modifier.fillMaxWidth()) {
-            Row(
+            LazyRow(
+                state = listState,
+                enableItemAnimation = false,
+                contentPadding = PaddingValues(end = 28.dp),
                 horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(scrollState)
-                    .padding(end = 28.dp, bottom = 8.dp)
+                    .padding(bottom = 8.dp),
             ) {
-                repeat(artistColumnCount) { columnIndex ->
+                items(
+                    count = artistColumnCount,
+                    key = { columnIndex ->
+                        val firstArtist = artists.getOrNull(columnIndex * artistRows)?.artistName
+                        "artist-col-$columnIndex-${firstArtist.orEmpty()}"
+                    },
+                ) { columnIndex ->
                     Column(
                         modifier = Modifier.width(ArtistIconSize),
                         verticalArrangement = Arrangement.spacedBy(SpacingNormal)

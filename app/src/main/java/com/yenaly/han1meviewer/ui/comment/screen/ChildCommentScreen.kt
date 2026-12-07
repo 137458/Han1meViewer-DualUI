@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
@@ -74,7 +75,7 @@ fun ChildCommentScreen(
     val state by commentStateFlow.collectAsStateWithLifecycle()
     val comments = (state as? PageState.Success)?.info.orEmpty()
     val containerSize = LocalWindowInfo.current.containerSize
-    val maxScreenWidth = containerSize.width.dp
+    val maxScreenWidth = with(LocalDensity.current) { containerSize.width.toDp() }
 
     var replyingComment by remember { mutableStateOf<VideoComments.VideoComment?>(null) }
     var replyText by remember { mutableStateOf(TextFieldValue("")) }
@@ -100,10 +101,8 @@ fun ChildCommentScreen(
                 PageState.NoMoreData, PageState.Empty -> Unit
                 is PageState.Error -> GlobalToasts.show(sendFailedText, level = GlobalToasts.ToastLevel.ERROR)
                 PageState.Loading -> GlobalToasts.show(sendingReplyText)
-                // 成功提示由外層統一以 GlobalToasts 展示；這裡刷新子評論列表
-                is PageState.Success -> {
-                    onRefresh()
-                }
+                // 成功提示与子回复追加均由 CommentViewModel.appendReply 处理，不再立即全量刷新制造竞态。
+                is PageState.Success -> Unit
             }
         }
     }

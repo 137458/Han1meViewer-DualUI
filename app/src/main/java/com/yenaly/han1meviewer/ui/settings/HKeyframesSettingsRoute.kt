@@ -22,6 +22,7 @@ import com.yenaly.han1meviewer.logic.prefs.AppDataStore
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.navigation.settings.toPrettyCountdownRemindString
 import com.yenaly.han1meviewer.ui.settings.screen.HKeyframeSettingsScreen
 import com.yenaly.han1meviewer.ui.settings.screen.HKeyframeSettingsUiState
@@ -149,9 +150,9 @@ private fun ImportSharedHKeyframeDialog(
         onDismiss = { onDismiss() },
         cancelable = true,
         content = {
+            val contentState = rememberSyncedTextFieldState(content) { content = it }
             MiuixTextField(
-                value = content,
-                onValueChange = { content = it },
+                state = contentState,
                 modifier = Modifier.fillMaxWidth(),
                 label = stringResource(R.string.h_keyframes_import_shared_hint),
             )

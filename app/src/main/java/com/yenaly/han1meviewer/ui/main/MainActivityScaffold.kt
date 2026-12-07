@@ -4,10 +4,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,22 +20,26 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.layout.WindowWidthExpandedLowerBound
 import com.yenaly.han1meviewer.ui.component.layout.WindowWidthMediumLowerBound
 import com.yenaly.han1meviewer.ui.component.layout.rememberWindowWidthDp
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.coui.component.CouiBarItem
+import com.yenaly.han1meviewer.ui.coui.component.CouiFloatingBar
 import com.yenaly.han1meviewer.ui.navigation.MainTopLevelDestination
+import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
+import com.yenaly.han1meviewer.ui.skin.UiSkin
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
@@ -50,9 +56,13 @@ private val BottomBarHideThreshold = 4.dp
 /**
  * 主界面外壳：手机使用可自动隐藏的底部导航，平板/折叠屏使用导航轨。
  *
- * 双皮肤共用同一套 Miuix 壳层（[Scaffold] + [FloatingNavigationBar] + [NavigationRail]）：
- * HyperOS 与 ColorOS 的差异只体现在色板，壳层结构不再分叉。窄宽度（< 600dp）用底部导航，
- * 中等宽度起换成侧边导航轨，展开宽度（≥ 840dp）下导航轨自动展开标签。
+ * 窄宽度（< 600dp）下按 [LocalUiSkin] 切换底栏：HyperOS 使用 Miuix [FloatingNavigationBar]，
+ * ColorOS 使用包装层 [CouiFloatingBar]。中等宽度起换成侧边 Miuix [NavigationRail]，
+ * 展开宽度（≥ 840dp）下导航轨自动展开标签。
+ *
+ * 外层 [Scaffold] 显式置 `contentWindowInsets = WindowInsets(0)`，状态栏等系统栏内边距
+ * 交给内层页面顶栏各自处理，防止与主壳产生双重留白；底栏隐藏时同步裁剪占位高度，
+ * 避免底部残留空白死区。
  *
  * 详情页通过 [showNavigationSuite] 控制导航组件显示或隐藏。
  */
@@ -112,32 +122,64 @@ fun MainActivityScaffold(
         }
     }
 
-    // 1f = 完全移出屏幕。乘实际测量高度，底栏整体（含底部 inset 补偿）一起滑出。
+    // 1f = 完全隐藏。通过同步压缩测量高度与裁剪边界，避免仅做 offset 移出后留下底部死区。
     val slideFraction by animateFloatAsState(
         targetValue = if (isBottomNavigation && !bottomBarVisible) 1f else 0f,
         label = "bottomBarSlide",
     )
-    var bottomBarHeight by remember { mutableStateOf(0) }
+    val isColorOs = LocalUiSkin.current == UiSkin.COLOROS
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MiuixTheme.colorScheme.background,
+        // 内层页面顶栏与脚手架各自处理系统栏 Insets，主壳清零以避免双重留白。
+        contentWindowInsets = WindowInsets(0),
         bottomBar = {
             if (isBottomNavigation && showNavigationSuite) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset { IntOffset(0, (slideFraction * bottomBarHeight).roundToInt()) }
-                        .onSizeChanged { bottomBarHeight = it.height },
+                        .clipToBounds()
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            val visibleHeight = ((1f - slideFraction) * placeable.height)
+                                .roundToInt()
+                                .coerceIn(0, placeable.height)
+                            if (visibleHeight == 0) {
+                                layout(0, 0) {}
+                            } else {
+                                layout(placeable.width, visibleHeight) {
+                                    placeable.placeRelative(0, 0)
+                                }
+                            }
+                        },
                 ) {
-                    FloatingNavigationBar {
-                        MainTopLevelDestination.entries.forEach { destination ->
-                            FloatingNavigationBarItem(
-                                selected = selectedDestination == destination,
-                                onClick = { onDestinationSelected(destination) },
-                                icon = destination.icon,
+                    if (isColorOs) {
+                        val couiItems = MainTopLevelDestination.entries.map { destination ->
+                            CouiBarItem(
+                                key = destination,
                                 label = stringResource(destination.titleRes),
+                                icon = destination.icon,
                             )
+                        }
+                        CouiFloatingBar(
+                            items = couiItems,
+                            selectedKey = selectedDestination,
+                            onSelect = { key ->
+                                (key as? MainTopLevelDestination)?.let(onDestinationSelected)
+                            },
+                            modifier = Modifier.navigationBarsPadding(),
+                        )
+                    } else {
+                        FloatingNavigationBar {
+                            MainTopLevelDestination.entries.forEach { destination ->
+                                FloatingNavigationBarItem(
+                                    selected = selectedDestination == destination,
+                                    onClick = { onDestinationSelected(destination) },
+                                    icon = destination.icon,
+                                    label = stringResource(destination.titleRes),
+                                )
+                            }
                         }
                     }
                 }
@@ -147,15 +189,15 @@ fun MainActivityScaffold(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
         ) {
             if (!isBottomNavigation && showNavigationSuite) {
                 NavigationRail(
                     state = railState,
                     modifier = Modifier.fillMaxHeight(),
-                    // 外层 Row 已应用 Scaffold 的系统栏 padding，轨道内部不再叠一层，
-                    // 否则状态栏底下会多出一条背景带。
-                    defaultWindowInsetsPadding = false,
+                    // 外层 Scaffold 已清零 contentWindowInsets，侧轨保留默认系统栏与挖孔避让。
+                    defaultWindowInsetsPadding = true,
                     expandContentDescription = stringResource(R.string.expand_navigation),
                     collapseContentDescription = stringResource(R.string.collapse_navigation),
                 ) {

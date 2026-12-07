@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,12 +26,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -58,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,6 +83,7 @@ import com.yenaly.han1meviewer.logic.prefs.AppDataStore
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.text.ExpandableRichText
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.component.settings.PawSwitch
 import com.yenaly.han1meviewer.ui.component.dialog.PermissionSettingsDialog
 import com.yenaly.han1meviewer.ui.component.video.TagChipGroup
@@ -93,8 +97,10 @@ import com.yenaly.han1meviewer.ui.component.content.LoadingContent
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
+import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeVideoIntroduction
+import com.yenaly.han1meviewer.ui.component.video.LocalVideoGridAvailableWidth
 import com.yenaly.han1meviewer.ui.component.video.rememberCardResponsiveWidth
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import com.yenaly.han1meviewer.ui.theme.VideoNormalCardMinWidth
@@ -197,7 +203,9 @@ fun VideoIntroductionScreen(
      */
     recommendedGroupId: Int? = null,
 ) {
-    val maxScreenWidth = LocalWindowInfo.current.containerSize.width.dp
+    val maxScreenWidth = with(LocalDensity.current) {
+        LocalWindowInfo.current.containerSize.width.toDp()
+    }
 
     Box(
         modifier = Modifier
@@ -261,7 +269,6 @@ fun VideoIntroductionScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun VideoIntroductionContent(
     video: HanimeVideo,
@@ -385,6 +392,24 @@ private fun VideoIntroductionContent(
         }
     }
 
+    val showRelatedInIntro = !fromDownload && !hideRelatedInIntro && video.relatedHanimes.isNotEmpty()
+    val relatedColumns = if (showRelatedInIntro) {
+        val availableWidthDp = LocalVideoGridAvailableWidth.current
+            ?: with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+        val isNormal = video.relatedHanimes.firstOrNull()?.itemType == HanimeInfo.NORMAL
+        val minCardWidth =
+            if (isNormal) VideoNormalCardMinWidth else VideoSimplifiedCardMinWidth
+        maxOf(
+            2,
+            ((availableWidthDp - 12.dp + SpacingNormal) / (minCardWidth + SpacingNormal)).toInt(),
+        )
+    } else {
+        2
+    }
+    val relatedRows = remember(showRelatedInIntro, video.relatedHanimes, relatedColumns) {
+        if (showRelatedInIntro) video.relatedHanimes.chunked(relatedColumns) else emptyList()
+    }
+
     LazyColumn(
         state = listState,
         enableItemAnimation = false,
@@ -468,12 +493,34 @@ private fun VideoIntroductionContent(
             }
         }
 
-        if (!fromDownload && !hideRelatedInIntro && video.relatedHanimes.isNotEmpty()) {
-            item(key = "related") {
-                RelatedVideosSection(
-                    videos = video.relatedHanimes,
-                    onOpenVideo = onOpenVideo,
-                )
+        if (relatedRows.isNotEmpty()) {
+            item(key = "related_header") {
+                SectionHeader(title = stringResource(R.string.related_video))
+            }
+            itemsIndexed(
+                items = relatedRows,
+                key = { rowIndex, row ->
+                    "related-row-$rowIndex-${row.firstOrNull()?.videoCode.orEmpty()}"
+                },
+            ) { _, row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
+                ) {
+                    row.forEach { item ->
+                        Box(modifier = Modifier.weight(1f)) {
+                            VideoCardItem(
+                                videoItem = item,
+                                isHorizontalCard = item.itemType == HanimeInfo.NORMAL,
+                                onClickVideosItem = { onOpenVideo(item) },
+                                onLongClickVideosItem = { _, _ -> },
+                            )
+                        }
+                    }
+                    repeat(relatedColumns - row.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
@@ -713,15 +760,15 @@ private fun DownloadConfirmDialog(
                     }
                     if (autoGroup) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            val groupNameState = rememberSyncedTextFieldState(groupName) { value ->
+                                groupName = value.replace("\n", "")
+                                groupNameEdited = true
+                                groupNameExpanded = true
+                            }
                             TextField(
-                                value = groupName,
-                                onValueChange = { value ->
-                                    groupName = value.replace("\n", "")
-                                    groupNameEdited = true
-                                    groupNameExpanded = true
-                                },
+                                state = groupNameState,
                                 label = stringResource(R.string.group_name),
-                                maxLines = GROUP_NAME_MAX_LINES,
+                                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = GROUP_NAME_MAX_LINES),
                                 trailingIcon = {
                                     if (groupName.isNotEmpty()) {
                                         IconButton(
@@ -924,8 +971,10 @@ private fun MyListDialog(
                 modifier = Modifier.heightIn(max = 320.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(myList.myListInfo.indices.toList()) { index ->
-                    val info = myList.myListInfo[index]
+                itemsIndexed(
+                    items = myList.myListInfo,
+                    key = { _, info -> info.code },
+                ) { index, info ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1600,39 +1649,42 @@ private fun PlaylistSection(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RelatedVideosSection(
     videos: List<HanimeInfo>,
     onOpenVideo: (HanimeInfo) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(SpacingNormal),
-    ) {
-        SectionHeader(title = stringResource(R.string.related_video))
-
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val isNormal = videos.firstOrNull()?.itemType == HanimeInfo.NORMAL
-            val minCardWidth =
-                if (isNormal) VideoNormalCardMinWidth else VideoSimplifiedCardMinWidth
-            val spacing = SpacingNormal
-            val columns = maxOf(2, ((maxWidth + spacing) / (minCardWidth + spacing)).toInt())
-            val itemWidth = ((maxWidth - (spacing * (columns - 1))) / columns) - 0.5.dp
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                maxItemsInEachRow = columns,
-                horizontalArrangement = Arrangement.spacedBy(spacing),
-                verticalArrangement = Arrangement.spacedBy(spacing)
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isNormal = videos.firstOrNull()?.itemType == HanimeInfo.NORMAL
+        val minCardWidth =
+            if (isNormal) VideoNormalCardMinWidth else VideoSimplifiedCardMinWidth
+        val spacing = SpacingNormal
+        val columns = maxOf(2, ((maxWidth + spacing) / (minCardWidth + spacing)).toInt())
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            enableItemAnimation = false,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+        ) {
+            item(
+                key = "related_header",
+                span = { GridItemSpan(columns) },
             ) {
-                videos.forEach { item ->
-                    VideoCardItem(
-                        modifier = Modifier.width(itemWidth),
-                        videoItem = item,
-                        isHorizontalCard = item.itemType == HanimeInfo.NORMAL,
-                        onClickVideosItem = { onOpenVideo(item) },
-                        onLongClickVideosItem = { _, _ -> },
-                    )
-                }
+                SectionHeader(title = stringResource(R.string.related_video))
+            }
+            itemsIndexed(
+                items = videos,
+                key = { index, item -> "related-${item.videoCode}-$index" },
+            ) { _, item ->
+                VideoCardItem(
+                    videoItem = item,
+                    isHorizontalCard = item.itemType == HanimeInfo.NORMAL,
+                    onClickVideosItem = { onOpenVideo(item) },
+                    onLongClickVideosItem = { _, _ -> },
+                )
             }
         }
     }

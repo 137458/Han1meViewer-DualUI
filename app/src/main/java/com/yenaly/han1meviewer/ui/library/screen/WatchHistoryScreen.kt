@@ -61,6 +61,7 @@ import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.logic.state.isPullRefreshing
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import com.yenaly.han1meviewer.ui.component.layout.CollapsingHeaderBox
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
@@ -189,7 +190,7 @@ fun WatchHistoryTabScreen(
                 )
             }
             if (pagerState.currentPage == 0) {
-                IconButton(
+                HanimeIconButton(
                     onClick = { dialog = WatchHistoryDialog.DeleteAllLocal },
                     enabled = localHistories.isNotEmpty(),
                     backgroundColor = MiuixTheme.colorScheme.primary,
@@ -387,7 +388,7 @@ private fun WatchHistoryScreen(
                     }
                 }
                 if (showDeleteAllAction) {
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { dialog = HistoryListDialog.DeleteAll },
                         enabled = histories.isNotEmpty(),
                         backgroundColor = MiuixTheme.colorScheme.primary,

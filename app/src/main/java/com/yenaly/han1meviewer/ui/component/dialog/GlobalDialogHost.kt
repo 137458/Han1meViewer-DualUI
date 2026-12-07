@@ -3,11 +3,14 @@ package com.yenaly.han1meviewer.ui.component.dialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.yenaly.han1meviewer.ui.component.dialog.GlobalDialogs.dismiss
 import com.yenaly.han1meviewer.ui.component.dialog.GlobalDialogs.show
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.window.WindowDialog
 
@@ -47,7 +50,7 @@ object GlobalDialogs {
         val request: Request,
     )
 
-    private var nextId = 0L
+    private val nextId = AtomicLong(0L)
     private val _queue = MutableStateFlow<List<QueuedRequest>>(emptyList())
     val queue: StateFlow<List<QueuedRequest>> = _queue.asStateFlow()
 
@@ -55,13 +58,13 @@ object GlobalDialogs {
      * 入队一个弹窗，返回其唯一 id，可用 [dismiss] 按 id 移除。
      */
     fun show(request: Request): Long {
-        val id = ++nextId
-        _queue.value += QueuedRequest(id, request)
+        val id = nextId.incrementAndGet()
+        _queue.update { it + QueuedRequest(id, request) }
         return id
     }
 
     fun dismiss(id: Long) {
-        _queue.value = _queue.value.filterNot { it.id == id }
+        _queue.update { queue -> queue.filterNot { it.id == id } }
     }
 }
 
@@ -70,6 +73,7 @@ fun GlobalDialogHost() {
     val queue by GlobalDialogs.queue.collectAsState()
     // 串行展示：只渲染队首，关闭（出队）后才轮到下一个
     val head = queue.firstOrNull() ?: return
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
     when (val req = head.request) {
         is GlobalDialogs.ConfirmRequest -> {
             WindowDialog(
@@ -80,7 +84,11 @@ fun GlobalDialogHost() {
                     req.onDismissRequest()
                 },
             ) {
-                req.message?.let { Text(it) }
+                req.message?.let { message ->
+                    DialogBody(windowHeightPx = windowHeightPx) {
+                        Text(message)
+                    }
+                }
                 DialogActions(
                     buildList {
                         req.dismissText?.let { dismissText ->

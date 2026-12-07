@@ -21,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.logic.state.isPullRefreshing
@@ -140,7 +141,11 @@ fun PlaylistScreen(
             onRefresh = { handleEvent(PlaylistEvent.OnRefresh) },
         ) {
             // 加载 / 错误 / 空态由 PlaylistContent 内部的 PageContent 统一处理
-            PlaylistContent(state = state, onEvent = handleEvent)
+            PlaylistContent(
+                state = state,
+                onEvent = handleEvent,
+                searchPagination = Preferences.searchPagination,
+            )
 
             if (uiState.showSheet && !temporarilyHideSheetForNavigation) {
                 PlaylistBottomSheet(

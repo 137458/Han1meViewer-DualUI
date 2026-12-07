@@ -36,7 +36,16 @@ fun SharedHKeyframesScreen(
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(items) { item ->
+        itemsIndexed(
+            items = items,
+            key = { index, item ->
+                when (item) {
+                    is HKeyframeHeader -> "header-$index-${item.title}"
+                    is HKeyframeEntity -> "entity-$index-${item.videoCode}-${item.author}"
+                    else -> "other-$index"
+                }
+            },
+        ) { _, item ->
             when (item) {
                 is HKeyframeHeader -> SharedHeader(item)
                 is HKeyframeEntity -> SharedEntityCard(

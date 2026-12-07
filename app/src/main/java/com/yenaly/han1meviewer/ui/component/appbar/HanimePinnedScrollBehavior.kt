@@ -40,9 +40,14 @@ class PinnedAppBarScrollBehavior(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                state.contentOffset =
-                    if (available.y > 0f) 0f
-                    else (state.contentOffset + consumed.y).coerceAtMost(0f)
+                val updated = (state.contentOffset + consumed.y).coerceAtMost(0f)
+                // 按已消费位移平滑钳制：仅当列表真正回到顶部附近且未发生逆向消费时才清零浮点残差，
+                // 避免嵌套可滚区域轻微向上溢出时瞬间抹掉顶栏染色。
+                state.contentOffset = if (available.y > 0f && consumed.y >= 0f && updated > -50f) {
+                    0f
+                } else {
+                    updated
+                }
                 return Offset.Zero
             }
 

@@ -7,12 +7,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,8 +22,10 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,12 +38,8 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.settings.ExpressiveEntryCard
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
-import com.yenaly.han1meviewer.ui.download.DownloadRouteScreen
-import com.yenaly.han1meviewer.ui.library.FavVideoRouteScreen
-import com.yenaly.han1meviewer.ui.playlist.MyPlaylistRouteScreen
-import com.yenaly.han1meviewer.ui.library.WatchHistoryRouteScreen
-import com.yenaly.han1meviewer.ui.library.WatchLaterRouteScreen
 import com.yenaly.han1meviewer.ui.component.video.LocalVideoGridAvailableWidth
+import com.yenaly.han1meviewer.ui.library.ContentLibraryDetailRoutePane
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -47,9 +47,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 private val ContentLibraryExpandedWidthBreakpoint = 840.dp
 
 /**
- * 内容库一级页面。
+ * 内容库一级页面（导航宿主入口）。
  *
- * 手机使用单栏，平板/折叠屏展开宽度使用列表-详情双栏。
+ * 保留对外导航签名不变，默认装配 [ContentLibraryDetailRoutePane]；无状态双栏布局逻辑
+ * 由 [ContentLibraryContent] 承载，并允许外部传入自定义 [detailContent] 进行隔离测试。
  */
 @Composable
 fun ContentLibraryScreen(
@@ -58,71 +59,115 @@ fun ContentLibraryScreen(
     onNavigateToVideo: (String) -> Unit,
     onNavigateToLocalVideo: (String, String?) -> Unit,
     modifier: Modifier = Modifier,
+    detailContent: (@Composable (entry: ContentLibraryEntry, onBack: () -> Unit) -> Unit)? = null,
+) {
+    ContentLibraryContent(
+        isLoggedIn = isLoggedIn,
+        onRequireLogin = onRequireLogin,
+        modifier = modifier,
+        detailContent = detailContent ?: { entry, onBack ->
+            ContentLibraryDetailRoutePane(
+                entry = entry,
+                onBack = onBack,
+                onNavigateToVideo = onNavigateToVideo,
+                onNavigateToLocalVideo = onNavigateToLocalVideo,
+            )
+        },
+    )
+}
+
+/**
+ * 内容库无状态双栏布局容器。
+ *
+ * 手机使用单栏，平板/折叠屏展开宽度使用列表-详情双栏。
+ * 通过 [movableContentOf] 保活左右两栏组合实例，确保窗口宽度跨越 840dp 时不销毁重建状态；
+ * 统一以 `selectedEntry` 记录显式选中的入口（单栏返回后清空；双栏未显式选中时展示 `defaultEntry`）。
+ */
+@Composable
+fun ContentLibraryContent(
+    isLoggedIn: Boolean,
+    onRequireLogin: () -> Unit,
+    modifier: Modifier = Modifier,
+    detailContent: @Composable (entry: ContentLibraryEntry, onBack: () -> Unit) -> Unit,
 ) {
     val defaultEntry = remember(isLoggedIn) {
         ContentLibraryEntry.entries.firstOrNull { !it.requiresLogin || isLoggedIn }
             ?: ContentLibraryEntry.entries.first()
     }
-    // 双栏模式下切换分类只替换详情内容，不再叠加新的详情层。
+    // 统一状态语义：null 代表单栏处于一级网格页；进入双栏或选中具体入口后派生为有效详情项。
     var selectedEntryName by rememberSaveable { mutableStateOf<String?>(null) }
-    val detailEntry = selectedEntryName
-        ?.let { name -> ContentLibraryEntry.entries.firstOrNull { it.name == name } }
-        ?: defaultEntry
+    val selectedEntry = selectedEntryName?.let { name ->
+        ContentLibraryEntry.entries.firstOrNull { it.name == name }
+    }?.takeIf { !it.requiresLogin || isLoggedIn }
+    val activeEntry = selectedEntry ?: defaultEntry
+
+    val currentIsLoggedIn by rememberUpdatedState(isLoggedIn)
+    val currentOnRequireLogin by rememberUpdatedState(onRequireLogin)
+    val currentDetailContent by rememberUpdatedState(detailContent)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val useTwoPane = maxWidth >= ContentLibraryExpandedWidthBreakpoint
 
-        val closeDetail: () -> Unit = { selectedEntryName = null }
+        val closeDetail: () -> Unit = {
+            if (!useTwoPane) {
+                selectedEntryName = null
+            }
+        }
         val onEntryClick: (ContentLibraryEntry) -> Unit = { entry ->
-            if (entry.requiresLogin && !isLoggedIn) {
-                onRequireLogin()
+            if (entry.requiresLogin && !currentIsLoggedIn) {
+                currentOnRequireLogin()
             } else {
                 selectedEntryName = entry.name
             }
         }
+        val currentCloseDetail by rememberUpdatedState(closeDetail)
+        val currentOnEntryClick by rememberUpdatedState(onEntryClick)
 
-        BackHandler(enabled = !useTwoPane && selectedEntryName != null) {
+        // 保活左右两栏，跨 840dp 仅移动挂载槽位而不重建内部状态。
+        val listPane = remember {
+            movableContentOf { twoPane: Boolean ->
+                ContentLibraryListPane(
+                    isLoggedIn = currentIsLoggedIn,
+                    useTwoPane = twoPane,
+                    onEntryClick = currentOnEntryClick,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        val detailPane = remember {
+            movableContentOf { entry: ContentLibraryEntry ->
+                ContentLibraryDetailPaneHost(
+                    entry = entry,
+                    onBack = currentCloseDetail,
+                    detailContent = currentDetailContent,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        BackHandler(enabled = !useTwoPane && selectedEntry != null) {
             closeDetail()
         }
 
         if (useTwoPane) {
             Row(modifier = Modifier.fillMaxSize()) {
-                ContentLibraryListPane(
-                    isLoggedIn = isLoggedIn,
-                    useTwoPane = true,
-                    onEntryClick = onEntryClick,
-                    modifier = Modifier.weight(1f),
-                )
-                ContentLibraryDetailPaneHost(
-                    entry = detailEntry,
-                    onBack = closeDetail,
-                    onNavigateToVideo = onNavigateToVideo,
-                    onNavigateToLocalVideo = onNavigateToLocalVideo,
-                    modifier = Modifier.weight(1f),
-                )
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    listPane(true)
+                }
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    detailPane(activeEntry)
+                }
             }
         } else {
             AnimatedContent(
-                targetState = selectedEntryName,
+                targetState = selectedEntry,
                 transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
                 label = "ContentLibraryPaneAnimation",
-            ) { entryName ->
-                if (entryName == null) {
-                    ContentLibraryListPane(
-                        isLoggedIn = isLoggedIn,
-                        useTwoPane = false,
-                        onEntryClick = onEntryClick,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+            ) { currentEntry ->
+                if (currentEntry == null) {
+                    listPane(false)
                 } else {
-                    ContentLibraryDetailPaneHost(
-                        entry = ContentLibraryEntry.entries
-                            .firstOrNull { it.name == entryName } ?: defaultEntry,
-                        onBack = closeDetail,
-                        onNavigateToVideo = onNavigateToVideo,
-                        onNavigateToLocalVideo = onNavigateToLocalVideo,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    detailPane(currentEntry)
                 }
             }
         }
@@ -243,8 +288,7 @@ private fun ContentLibraryEntryList(
 private fun ContentLibraryDetailPaneHost(
     entry: ContentLibraryEntry,
     onBack: () -> Unit,
-    onNavigateToVideo: (String) -> Unit,
-    onNavigateToLocalVideo: (String, String?) -> Unit,
+    detailContent: @Composable (entry: ContentLibraryEntry, onBack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -252,48 +296,7 @@ private fun ContentLibraryDetailPaneHost(
         CompositionLocalProvider(
             LocalVideoGridAvailableWidth provides maxWidth,
         ) {
-            ContentLibraryDetailPane(
-                entry = entry,
-                onBack = onBack,
-                onNavigateToVideo = onNavigateToVideo,
-                onNavigateToLocalVideo = onNavigateToLocalVideo,
-            )
+            detailContent(entry, onBack)
         }
-    }
-}
-
-@Composable
-private fun ContentLibraryDetailPane(
-    entry: ContentLibraryEntry,
-    onBack: () -> Unit,
-    onNavigateToVideo: (String) -> Unit,
-    onNavigateToLocalVideo: (String, String?) -> Unit,
-) {
-    when (entry) {
-        ContentLibraryEntry.Favorite -> FavVideoRouteScreen(
-            onBack = onBack,
-            onNavigateToVideo = onNavigateToVideo,
-        )
-
-        ContentLibraryEntry.WatchLater -> WatchLaterRouteScreen(
-            onBack = onBack,
-            onNavigateToVideo = onNavigateToVideo,
-        )
-
-        ContentLibraryEntry.Playlist -> MyPlaylistRouteScreen(
-            onBack = onBack,
-            onNavigateToVideo = onNavigateToVideo,
-        )
-
-        ContentLibraryEntry.History -> WatchHistoryRouteScreen(
-            onBack = onBack,
-            onNavigateToVideo = onNavigateToVideo,
-        )
-
-        ContentLibraryEntry.Download -> DownloadRouteScreen(
-            onBack = onBack,
-            onNavigateToVideo = onNavigateToVideo,
-            onNavigateToLocalVideo = onNavigateToLocalVideo,
-        )
     }
 }

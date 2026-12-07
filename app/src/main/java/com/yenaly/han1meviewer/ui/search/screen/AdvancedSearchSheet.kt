@@ -135,6 +135,13 @@ fun AdvancedSearchSheet(
         updateSelection = ::updateSelection,
     )
 
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+    val sheetMaxHeight = if (windowHeightPx <= 0) {
+        560.dp
+    } else {
+        with(LocalDensity.current) { (windowHeightPx * 0.85f).toDp() }
+    }
+
     WindowBottomSheet(
         show = sheetVisible,
         onDismissRequest = {
@@ -151,7 +158,7 @@ fun AdvancedSearchSheet(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 560.dp)
+                    .heightIn(max = sheetMaxHeight)
                     .padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

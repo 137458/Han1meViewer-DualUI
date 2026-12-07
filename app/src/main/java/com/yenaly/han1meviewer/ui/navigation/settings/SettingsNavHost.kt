@@ -1,5 +1,6 @@
 package com.yenaly.han1meviewer.ui.navigation.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +26,7 @@ import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBeh
 import com.yenaly.han1meviewer.ui.component.layout.WindowWidthExpandedLowerBound
 import com.yenaly.han1meviewer.ui.component.layout.rememberIsWidthAtLeast
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.navigation.HomeRoute
 import com.yenaly.han1meviewer.ui.navigation.navigateSettingsCategoryDestination
 import com.yenaly.han1meviewer.ui.settings.screen.SettingsCategoryItem
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
@@ -44,10 +47,29 @@ fun SettingsScaffold(
 ) {
     val context = LocalContext.current
     val activity = context.findActivityOrNull<MainActivity>()
-        ?: error("No MainActivity found")
     val currentScreen = navigator.state.currentKey.resolveSettingsScreenDestination()
+    val useTwoPane = rememberIsWidthAtLeast(WindowWidthExpandedLowerBound)
 
     fun navigateBack() {
+        // 双栏模式下 HomeSettingsRoute 只是右栏空占位页；从一级分类返回时跳过该占位页直接退出设置。
+        if (useTwoPane && currentScreen is SettingsScreenDestination.Category) {
+            val stack = navigator.state.currentStack
+            if (stack.size >= 2 &&
+                stack[stack.lastIndex] is SettingsCategoryRoute &&
+                stack[stack.lastIndex - 1] == HomeSettingsRoute
+            ) {
+                stack.removeAt(stack.lastIndex)
+                if (!navigator.goBack()) {
+                    val target = if (fallbackDestination == HomeSettingsRoute) {
+                        HomeRoute
+                    } else {
+                        fallbackDestination
+                    }
+                    navigator.navigate(target)
+                }
+                return
+            }
+        }
         // 返回手势/转场进行中时直接跳过：此时若 pop 失败去走 fallback 导航，
         // 会以另一种方式并发修改返回栈，重新引入与 NavDisplay 返回事件处理器的竞态。
         if (!navigator.goBack()) {
@@ -55,27 +77,38 @@ fun SettingsScaffold(
         }
     }
 
-    LaunchedEffect(currentScreen) {
-        activity.logScreenViewEvent(currentScreen.screenClassName)
+    // 拦截平板双栏下选中一级分类后的系统返回，确保与顶栏返回按钮一样跳过空占位死页。
+    BackHandler(enabled = useTwoPane && currentScreen is SettingsScreenDestination.Category) {
+        navigateBack()
     }
 
-    val useTwoPane = rememberIsWidthAtLeast(WindowWidthExpandedLowerBound)
+    LaunchedEffect(currentScreen, activity) {
+        activity?.logScreenViewEvent(currentScreen.screenClassName)
+    }
 
-    if (useTwoPane) {
-        SettingsTwoPaneScaffold(
-            appNavigator = navigator,
-            currentScreen = currentScreen,
-            actions = actions,
-            onBack = ::navigateBack,
-            content = content,
-        )
-    } else {
-        SettingsSinglePaneScaffold(
-            currentScreen = currentScreen,
-            actions = actions,
-            onBack = ::navigateBack,
-            content = content,
-        )
+    // 单一稳定 Row 容器：窄屏时隐藏左栏与分隔线，右栏保持同组合位置，跨 840dp 不断裂状态。
+    Row(modifier = Modifier.fillMaxSize()) {
+        if (useTwoPane) {
+            Box(modifier = Modifier.width(SettingsListPaneWidth).fillMaxHeight()) {
+                SettingsListPane(
+                    selectedCategory = currentScreen.category,
+                    onSelect = { category ->
+                        navigator.navigateSettingsCategoryDestination(category)
+                    },
+                )
+            }
+            VerticalDivider(modifier = Modifier.fillMaxHeight())
+        }
+        key("settings_detail_pane") {
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                SettingsSinglePaneScaffold(
+                    currentScreen = currentScreen,
+                    actions = actions,
+                    onBack = ::navigateBack,
+                    content = content,
+                )
+            }
+        }
     }
 }
 
@@ -108,41 +141,6 @@ private fun SettingsSinglePaneScaffold(
                 .padding(innerPadding),
         ) {
             content()
-        }
-    }
-}
-
-/**
- * 双栏设置：左栏固定宽度放分类列表，右栏放当前分类的内容。
- *
- * 与单栏共用同一个 [SettingsSinglePaneScaffold]（含顶栏与返回逻辑），因此两种宽度下
- * 页面的导航语义完全一致；两侧之间用一条分隔线区分。
- */
-@Composable
-private fun SettingsTwoPaneScaffold(
-    appNavigator: com.yenaly.han1meviewer.ui.navigation.Navigator,
-    currentScreen: SettingsScreenDestination,
-    actions: @Composable () -> Unit,
-    onBack: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Row(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.width(SettingsListPaneWidth).fillMaxHeight()) {
-            SettingsListPane(
-                selectedCategory = currentScreen.category,
-                onSelect = { category ->
-                    appNavigator.navigateSettingsCategoryDestination(category)
-                },
-            )
-        }
-        VerticalDivider(modifier = Modifier.fillMaxHeight())
-        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-            SettingsSinglePaneScaffold(
-                currentScreen = currentScreen,
-                actions = actions,
-                onBack = onBack,
-                content = content,
-            )
         }
     }
 }

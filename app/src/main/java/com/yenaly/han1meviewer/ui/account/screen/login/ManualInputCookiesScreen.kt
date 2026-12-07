@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.dialog.InfoDialog
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
@@ -62,15 +64,14 @@ private fun ScanCookieContent(
         }
 
         Column(modifier = Modifier.padding(16.dp)) {
+            val cookieState = rememberSyncedTextFieldState(scannedText.value) { scannedText.value = it }
             TextField(
-                value = scannedText.value,
-                onValueChange = { scannedText.value = it },
+                state = cookieState,
                 label = stringResource(R.string.cookies_label),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 100.dp, max = 300.dp),
-                maxLines = 20,
-                singleLine = false,
+                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 20),
             )
             Spacer(modifier = Modifier.height(8.dp))
             Button(

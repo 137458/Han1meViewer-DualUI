@@ -130,6 +130,8 @@ fun NetworkSettingsRouteScreen() {
     val networkTimeoutText = stringResource(R.string.network_timeout_text)
     val invalidIpOrPort = stringResource(R.string.invalid_ip_or_port)
     val actionNotSupport = stringResource(R.string.action_app_open_by_default_settings_not_support)
+    val customMirrorSiteInvalid = stringResource(R.string.custom_mirror_site_invalid)
+    val customMirrorSiteTesting = stringResource(R.string.custom_mirror_site_testing)
     fun stopDelayTest() {
         isDelayTesting = false
         delayHandler.removeCallbacksAndMessages(null)
@@ -270,12 +272,12 @@ fun NetworkSettingsRouteScreen() {
         onTestCustomMirrorSite = { url, appendPath ->
             val normalizedUrl = normalizeCustomMirrorSite(url)
             if (normalizedUrl == null) {
-                customMirrorTestResult = context.getString(R.string.custom_mirror_site_invalid)
+                customMirrorTestResult = customMirrorSiteInvalid
                 return@NetworkSettingsScreen
             }
             if (isCustomMirrorTesting) return@NetworkSettingsScreen
             isCustomMirrorTesting = true
-            customMirrorTestResult = context.getString(R.string.custom_mirror_site_testing)
+            customMirrorTestResult = customMirrorSiteTesting
             executor.execute {
                 val result = testCustomMirrorSite(context, normalizedUrl, appendPath)
                 Handler(Looper.getMainLooper()).post {

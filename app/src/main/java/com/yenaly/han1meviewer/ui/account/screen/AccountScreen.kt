@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
@@ -44,8 +45,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,6 +61,8 @@ import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.content.ErrorContent
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.component.text.PasswordOutputMask
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.account.viewmodel.UserAccountViewModel
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -207,6 +208,13 @@ private fun AccountContent(
     val isSubmitting = submittingState != UserAccountSubmittingState.Idle
     val passwordNotMatch = stringResource(R.string.password_not_match)
 
+    val nameState = rememberSyncedTextFieldState(name) { name = it }
+    val emailState = rememberSyncedTextFieldState(email) { email = it }
+    val oldPasswordState = rememberSyncedTextFieldState(oldPassword) { oldPassword = it }
+    val newPasswordState = rememberSyncedTextFieldState(newPassword) { newPassword = it }
+    val newPasswordConfirmState =
+        rememberSyncedTextFieldState(newPasswordConfirm) { newPasswordConfirm = it }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -324,8 +332,7 @@ private fun AccountContent(
                 )
 
                 TextField(
-                    value = name,
-                    onValueChange = { name = it },
+                    state = nameState,
                     label = stringResource(R.string.username),
                     useLabelAsPlaceholder = true,
                     leadingIcon = {
@@ -336,13 +343,12 @@ private fun AccountContent(
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
 
                 // 2026-11 網站改版後 email 為唯讀欄位，編輯狀態與網站同步
                 TextField(
-                    value = email,
-                    onValueChange = { email = it },
+                    state = emailState,
                     label = stringResource(R.string.email),
                     useLabelAsPlaceholder = true,
                     leadingIcon = {
@@ -353,7 +359,7 @@ private fun AccountContent(
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     enabled = account.emailEditable,
                 )
 
@@ -400,8 +406,7 @@ private fun AccountContent(
                 )
 
                 TextField(
-                    value = oldPassword,
-                    onValueChange = { oldPassword = it },
+                    state = oldPasswordState,
                     label = stringResource(R.string.old_password),
                     useLabelAsPlaceholder = true,
                     leadingIcon = {
@@ -421,13 +426,12 @@ private fun AccountContent(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    visualTransformation = if (oldPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                    singleLine = true,
+                    outputTransformation = if (oldPasswordVisible) null else PasswordOutputMask,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
 
                 TextField(
-                    value = newPassword,
-                    onValueChange = { newPassword = it },
+                    state = newPasswordState,
                     label = stringResource(R.string.new_password),
                     useLabelAsPlaceholder = true,
                     leadingIcon = {
@@ -447,13 +451,12 @@ private fun AccountContent(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    visualTransformation = if (newPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                    singleLine = true,
+                    outputTransformation = if (newPasswordVisible) null else PasswordOutputMask,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
 
                 TextField(
-                    value = newPasswordConfirm,
-                    onValueChange = { newPasswordConfirm = it },
+                    state = newPasswordConfirmState,
                     label = stringResource(R.string.confirm_new_password),
                     useLabelAsPlaceholder = true,
                     leadingIcon = {
@@ -473,8 +476,8 @@ private fun AccountContent(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                    singleLine = true,
+                    outputTransformation = if (confirmPasswordVisible) null else PasswordOutputMask,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
 
                 Row(

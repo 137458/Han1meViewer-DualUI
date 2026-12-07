@@ -27,8 +27,9 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -83,6 +84,7 @@ import com.yenaly.han1meviewer.ui.component.content.ErrorContent
 import com.yenaly.han1meviewer.ui.component.content.LoadingContent
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
@@ -480,9 +482,9 @@ fun SearchAppBar(
                 )
             }
             // 搜索框：M3 BasicTextField + 手写 placeholder → Miuix TextField（内建 label 占位）
+            val queryState = rememberSyncedTextFieldState(query, onQueryChange)
             TextField(
-                value = query,
-                onValueChange = onQueryChange,
+                state = queryState,
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focusRequester)
@@ -492,9 +494,9 @@ fun SearchAppBar(
                 label = stringResource(R.string.search_video_hint),
                 useLabelAsPlaceholder = true,
                 textStyle = MiuixTheme.textStyles.body1.copy(color = MiuixTheme.colorScheme.onSurface),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { kb?.hide(); onSearch() }),
+                onKeyboardAction = KeyboardActionHandler { kb?.hide(); onSearch() },
                 cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
             )
             if (query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {

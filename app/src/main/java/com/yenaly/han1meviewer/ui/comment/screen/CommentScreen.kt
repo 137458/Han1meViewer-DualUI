@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -109,7 +110,7 @@ fun CommentScreen(
     val canLoadMore = state.canLoadMore
     val sortType by currentSortType.collectAsStateWithLifecycle()
     val containerSize = LocalWindowInfo.current.containerSize
-    val maxScreenWidth = containerSize.width.dp
+    val maxScreenWidth = with(LocalDensity.current) { containerSize.width.toDp() }
 
     var sortSheetVisible by rememberSaveable { mutableStateOf(false) }
     var replyingComment by remember { mutableStateOf<VideoComments.VideoComment?>(null) }

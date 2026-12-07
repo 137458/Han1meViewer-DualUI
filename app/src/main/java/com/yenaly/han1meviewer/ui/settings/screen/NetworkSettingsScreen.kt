@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +35,7 @@ import com.yenaly.han1meviewer.ui.component.settings.SettingSwitchItem
 import com.yenaly.han1meviewer.ui.component.settings.SettingsGroupTitle
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import kotlinx.parcelize.Parcelize
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Checkbox
@@ -775,7 +777,6 @@ private fun CustomMirrorPathModeOption(
     }
 }
 
-@Suppress("DEPRECATION")
 @Composable
 private fun SettingsTextField(
     value: String,
@@ -786,14 +787,18 @@ private fun SettingsTextField(
     singleLine: Boolean = false,
     supportingText: String? = null,
 ) {
+    val textState = rememberSyncedTextFieldState(value, onValueChange)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         MiuixTextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = textState,
             modifier = Modifier.fillMaxWidth(),
             label = label,
             enabled = enabled,
-            singleLine = singleLine,
+            lineLimits = if (singleLine) {
+                TextFieldLineLimits.SingleLine
+            } else {
+                TextFieldLineLimits.Default
+            },
         )
         supportingText?.let {
             Text(

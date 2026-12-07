@@ -87,7 +87,10 @@ fun HomePageContent(
     val sidePanelWidth = (heroSpec as? HomeHeroSpec.Constrained)?.panelWidth
     val showAnnouncementInSidePanel = sidePanelWidth != null && announcements.isNotEmpty()
 
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        enableItemAnimation = true,
+    ) {
         item(key = "banner") {
             when (heroSpec) {
                 HomeHeroSpec.Default -> BannerCarousel(

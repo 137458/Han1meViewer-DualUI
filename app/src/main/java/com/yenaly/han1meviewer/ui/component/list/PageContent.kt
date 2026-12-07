@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.content.ErrorContent
 import com.yenaly.han1meviewer.ui.component.content.LoadingContent
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
+import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
 
 /**
  * 页面三态视图：加载中 / 出错 / 空时各自渲染默认内容，否则渲染 [content]。
@@ -76,8 +78,10 @@ fun <T> PageContent(
         }
     },
     error: @Composable (Throwable) -> Unit = {
+        val mapped = stringResource(it.toNetworkErrorMessageRes())
+        val fallback = it.message?.takeIf { msg -> msg.isNotBlank() }
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            ErrorContent(message = it.message, onRetry = onRetry)
+            ErrorContent(message = mapped.ifBlank { fallback.orEmpty() }, onRetry = onRetry)
         }
     },
     empty: @Composable () -> Unit = {

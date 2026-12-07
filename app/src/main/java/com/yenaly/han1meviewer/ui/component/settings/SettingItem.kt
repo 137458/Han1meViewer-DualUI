@@ -7,10 +7,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -62,6 +64,7 @@ private val SettingIconSize = 22.dp
 /** 猫爪开关的轨道与拇指尺寸，与 M3 Switch 的默认几何一致。 */
 private val PawSwitchWidth = 52.dp
 private val PawSwitchHeight = 32.dp
+private val PawSwitchMinTouchTarget = 48.dp
 private val PawSwitchThumbSize = 20.dp
 private val PawSwitchInset = 6.dp
 private val PawSwitchThumbTravel = PawSwitchWidth - PawSwitchThumbSize - PawSwitchInset * 2
@@ -125,37 +128,50 @@ fun PawSwitch(
         targetValue = if (checked) PawSwitchThumbTravel else 0.dp,
         label = "pawSwitchThumbOffset",
     )
+    val interactionSource = remember { MutableInteractionSource() }
+    // 外层容器承载 48dp 最小点击热区与禁用态透明度；视觉轨道与拇指包裹在内部保持 52×32dp。
     Box(
         modifier = modifier
-            .size(width = PawSwitchWidth, height = PawSwitchHeight)
-            .clip(CircleShape)
-            .background(trackColor)
+            .defaultMinSize(minWidth = PawSwitchWidth, minHeight = PawSwitchMinTouchTarget)
             .alpha(if (enabled) 1f else DisabledAlpha)
             .toggleable(
                 value = checked,
-                enabled = enabled,
+                enabled = enabled && onCheckedChange != null,
                 role = Role.Switch,
+                interactionSource = interactionSource,
+                indication = null,
                 onValueChange = { onCheckedChange?.invoke(it) },
-            )
-            .padding(horizontal = PawSwitchInset, vertical = (PawSwitchHeight - PawSwitchThumbSize) / 2),
-        contentAlignment = Alignment.CenterStart,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .offset(x = thumbOffset)
-                .size(PawSwitchThumbSize)
+                .size(width = PawSwitchWidth, height = PawSwitchHeight)
                 .clip(CircleShape)
-                .background(thumbColor),
-            contentAlignment = Alignment.Center,
+                .background(trackColor)
+                .padding(
+                    horizontal = PawSwitchInset,
+                    vertical = (PawSwitchHeight - PawSwitchThumbSize) / 2,
+                ),
+            contentAlignment = Alignment.CenterStart,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_baseline_paw_24),
-                contentDescription = null,
-                tint = if (checked) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surface,
+            Box(
                 modifier = Modifier
-                    .size(PawSwitchIconSize)
-                    .graphicsLayer { rotationZ = pawRotation.value },
-            )
+                    .offset(x = thumbOffset)
+                    .size(PawSwitchThumbSize)
+                    .clip(CircleShape)
+                    .background(thumbColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_baseline_paw_24),
+                    contentDescription = null,
+                    tint = if (checked) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surface,
+                    modifier = Modifier
+                        .size(PawSwitchIconSize)
+                        .graphicsLayer { rotationZ = pawRotation.value },
+                )
+            }
         }
     }
 }
