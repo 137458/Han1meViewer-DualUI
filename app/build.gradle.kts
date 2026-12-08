@@ -107,16 +107,13 @@ android {
 
         debug {
             isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
-            )
             applicationIdSuffix = ".debug"
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_debug"
         }
     }
     buildFeatures {
         buildConfig = true
-        compose  =  true
+        compose = true
     }
     androidResources {
         // 只打包应用自身支持的语言（默认繁中在无修饰符的 values/ 中，始终保留）。
@@ -280,8 +277,6 @@ dependencies {
     // mpv 精简版（ffmpeg n7.1.1 + mpv v0.42.0 按需裁剪，四架构，
     implementation(files("libs/mpv-android-lite-0.1.7.aar"))
 
-    // firebase
-
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
@@ -313,7 +308,6 @@ dependencies {
         // CrashX 崩溃页只使用 AppCompat + CardView，Material Components 是其未使用的传递依赖。
         exclude(group = "com.google.android.material", module = "material")
     }
-    // debugImplementation(libs.leak.canary)
 }
 
 /**

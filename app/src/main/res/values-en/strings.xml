@@ -370,7 +370,6 @@ Some mirrors may not support login, may not share cookies, may fail verification
     <string name="load_reply_failed">Failed to load replies</string>
     <string name="send_failed">Send Failed!</string>
     <string name="sending_reply">Sending Reply</string>
-    <string name="send_success">Send Successful!</string>
     <string name="there_is_a_small_issue">There is a small issue…</string>
     <string name="already_in_queue">In Queue</string>
     <string name="added_to_download_queue">Added to download queue</string>
@@ -426,7 +425,6 @@ Recommendations are as follows:\n
     <string name="download_error_connect">Unable to connect to the download server. Switch networks or try again later.</string>
     <string name="download_error_cancelled">Download paused.</string>
     <string name="download_error_storage">Unable to write the downloaded file. Check storage space, folder permission, or choose the download folder again.</string>
-    <string name="download_error_range_not_supported">The server cannot resume from the saved position. Delete this task and download it again.</string>
     <string name="download_error_link_invalid">The download link has expired or was rejected by the server. Delete this task and download it again.</string>
     <string name="download_error_file_info">Unable to get file size or download information. Try again later.</string>
     <string name="custom">Custom</string>
@@ -810,7 +808,6 @@ Recommendations are as follows:\n
     <string name="disable_predictive_back_title">Disable Predictive Back Animation</string>
     <string name="disable_predictive_back_summary">When disabled, dragging the back gesture no longer previews pages; releasing still navigates back normally</string>
     <string name="play_trailer">Play Trailer</string>
-    <string name="load_complete">Load complete !</string>
     <string name="search_video_hint">Search videos…</string>
     <string name="recent_searches">Recent Searches</string>
     <string name="search_no_results">No results found</string>
@@ -818,7 +815,6 @@ Recommendations are as follows:\n
     <string name="show_watched">Show watched</string>
     <string name="search_all_results_watched_hidden">All current results are watched and hidden</string>
     <string name="search_load_failed_with_reason">Load failed: %1$s</string>
-    <string name="load_failed_with_reason">Load failed: %1$s</string>
     <string name="more">More</string>
     <string name="announcement">Announcement</string>
     <string name="announcement_list">Announcement List</string>

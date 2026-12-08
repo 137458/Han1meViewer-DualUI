@@ -5,8 +5,6 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.download.VideoWithCategories
 import java.text.Collator
 import java.util.Locale
-import kotlin.collections.iterator
-import kotlin.text.iterator
 
 /**
  * 已下载列表的排序方式。

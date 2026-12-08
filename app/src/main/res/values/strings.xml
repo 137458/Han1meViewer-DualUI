@@ -382,7 +382,6 @@
     <string name="load_reply_failed">載入回覆失敗捏</string>
     <string name="send_failed">發送失敗！</string>
     <string name="sending_reply">發表回覆中</string>
-    <string name="send_success">發送成功！</string>
     <string name="there_is_a_small_issue">出了點小問題…</string>
     <string name="already_in_queue">在佇列中</string>
     <string name="added_to_download_queue">已加入下載佇列</string>
@@ -443,7 +442,6 @@
     <string name="download_error_connect">無法連線到下載伺服器，請切換網路或稍後重試。</string>
     <string name="download_error_cancelled">下載已暫停。</string>
     <string name="download_error_storage">無法寫入下載檔案，請檢查儲存空間、目錄權限或重新選擇下載目錄。</string>
-    <string name="download_error_range_not_supported">伺服器不支援從斷點位置繼續下載，請刪除該任務後重新下載。</string>
     <string name="download_error_link_invalid">下載連結已失效或被伺服器拒絕，請刪除該任務後重新下載。</string>
     <string name="download_error_file_info">無法取得檔案大小或下載資訊，請稍後重試。</string>
     <string name="custom">自訂</string>
@@ -842,7 +840,6 @@
     <string name="disable_predictive_back_title">關閉預測性返回動畫</string>
     <string name="disable_predictive_back_summary">關閉後，返回手勢拖動過程中不再播放頁面預覽動畫，放開後仍會正常返回</string>
     <string name="play_trailer">播放預告</string>
-    <string name="load_complete">載入完畢！</string>
     <string name="search_video_hint">搜尋影片…</string>
     <string name="recent_searches">最近搜尋</string>
     <string name="search_no_results">沒有搜尋到結果</string>
@@ -850,7 +847,6 @@
     <string name="show_watched">顯示已觀看</string>
     <string name="search_all_results_watched_hidden">目前結果均已觀看，已被隱藏</string>
     <string name="search_load_failed_with_reason">載入失敗：%1$s</string>
-    <string name="load_failed_with_reason">載入失敗：%1$s</string>
     <string name="more">更多</string>
     <string name="announcement">公告</string>
     <string name="announcement_list">公告列表</string>

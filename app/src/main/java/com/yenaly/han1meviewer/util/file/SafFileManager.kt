@@ -573,18 +573,19 @@ object SafFileManager {
     }
 
     /**
-     * 升级缺少的元数据文件info.json
+     * 升级缺少的元数据文件 info.json。
+     *
+     * 当前为空实现，直接返回成功；调用方不应依赖其真正写入文件。
      * @param context context
      * @param videoCode 视频id
      * @param uri 视频目录
-     * @return true 表示创建成功
+     * @return 恒为 true
      */
     fun updateMetadata(
         context: Context,
         videoCode: String,
         uri: Uri
     ): Boolean {
-        //TODO 在做了在做了
         return true
     }
 

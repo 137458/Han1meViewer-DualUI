@@ -9,7 +9,6 @@ import com.yenaly.han1meviewer.logic.model.DownloadHeaderNode
 import com.yenaly.han1meviewer.logic.model.DownloadItemNode
 import com.yenaly.han1meviewer.logic.model.DownloadedNode
 import com.yenaly.han1meviewer.logic.state.DownloadState
-import kotlin.collections.iterator
 
 /**
  * 将已下载视频列表按分组 ID 转换为 [DownloadHeaderNode] 列表。

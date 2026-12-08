@@ -3,7 +3,6 @@ package com.yenaly.han1meviewer.util.text
 import android.icu.text.Transliterator
 import android.os.Build
 import androidx.annotation.RequiresApi
-import kotlin.text.iterator
 
 /**
  * 将文本归一化为简体中文，用于让搜索同时匹配简体、繁体与日文汉字。

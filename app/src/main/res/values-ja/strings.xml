@@ -374,7 +374,6 @@
     <string name="load_reply_failed">返信の読み込みに失敗</string>
     <string name="send_failed">送信失敗！</string>
     <string name="sending_reply">返信送信中</string>
-    <string name="send_success">送信成功！</string>
     <string name="there_is_a_small_issue">問題が発生しました…</string>
     <string name="already_in_queue">キューに存在</string>
     <string name="added_to_download_queue">ダウンロードキューに追加しました</string>
@@ -434,7 +433,6 @@ hanime1.me以外のドメインは、特定の時間帯にhanime1.meにリダイ
     <string name="download_error_connect">ダウンロードサーバーに接続できません。ネットワークを切り替えるか、後でもう一度お試しください。</string>
     <string name="download_error_cancelled">ダウンロードを一時停止しました。</string>
     <string name="download_error_storage">ダウンロードファイルを書き込めません。空き容量、フォルダ権限、またはダウンロード先を確認してください。</string>
-    <string name="download_error_range_not_supported">サーバーが保存位置からの再開に対応していません。このタスクを削除して再ダウンロードしてください。</string>
     <string name="download_error_link_invalid">ダウンロードリンクの有効期限が切れたか、サーバーに拒否されました。このタスクを削除して再ダウンロードしてください。</string>
     <string name="download_error_file_info">ファイルサイズまたはダウンロード情報を取得できません。後でもう一度お試しください。</string>
     <string name="custom">カスタム</string>
@@ -803,7 +801,6 @@ hanime1.me以外のドメインは、特定の時間帯にhanime1.meにリダイ
     <string name="disable_predictive_back_title">予測型バックアニメーションを無効化</string>
     <string name="disable_predictive_back_summary">無効にすると、バックジェスチャーのドラッグ中にページプレビューが表示されなくなります（指を離すと通常どおり戻ります）</string>
     <string name="play_trailer">予告編を再生</string>
-    <string name="load_complete">読み込み完了！</string>
     <string name="search_video_hint">動画を検索…</string>
     <string name="recent_searches">最近の検索</string>
     <string name="search_no_results">検索結果が見つかりません</string>
@@ -811,7 +808,6 @@ hanime1.me以外のドメインは、特定の時間帯にhanime1.meにリダイ
     <string name="show_watched">視聴済みを表示</string>
     <string name="search_all_results_watched_hidden">現在の検索結果はすべて視聴済みのため非表示にしました</string>
     <string name="search_load_failed_with_reason">読み込み失敗：%1$s</string>
-    <string name="load_failed_with_reason">読み込み失敗：%1$s</string>
     <string name="more">もっと見る</string>
     <string name="announcement">お知らせ</string>
     <string name="announcement_list">お知らせ一覧</string>
