@@ -42,10 +42,7 @@ internal object ScreenshotTestHelper {
      */
     private val loadingStateOptions = RoborazziOptions()
 
-    private const val MAX_SETTLE_ROUNDS = 6
-
-    @Volatile
-    private var imageLoaderInitialized = false
+    private const val MAX_SETTLE_ROUNDS = 20
 
     fun initTestEnvironment() {
         Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
@@ -53,38 +50,39 @@ internal object ScreenshotTestHelper {
         GlobalDialogs.queue.value.map { it.id }.forEach(GlobalDialogs::dismiss)
         val context: Context = ApplicationProvider.getApplicationContext<Application>()
         AppDataStore.init(context)
-        if (!imageLoaderInitialized) {
-            imageLoaderInitialized = true
-            SingletonImageLoader.setSafe { ctx ->
-                ImageLoader.Builder(ctx)
-                    // 手动虚拟时钟下，默认调度器会让「拦截器结果落到 painter」与 advanceTimeBy 抢跑，
-                    // 截图可能停在 crossfade 的极小进度上。Unconfined 让加载在同一条调用栈上直接完成，
-                    // 使淡入的起点落在一个确定的帧上。
-                    .coroutineContext(Dispatchers.Unconfined)
-                    .interceptorCoroutineContext(Dispatchers.Unconfined)
-                    .components {
-                        add(
-                            Interceptor { chain ->
-                                val req = chain.request
-                                val data = req.data.toString()
-                                if (data.startsWith("http")) {
-                                    SuccessResult(
-                                        image = ColorImage(
-                                            color = 0xFFDAD5DD.toInt(),
-                                            width = 320,
-                                            height = 180,
-                                        ),
-                                        request = req,
-                                        dataSource = DataSource.MEMORY,
-                                    )
-                                } else {
-                                    chain.proceed()
-                                }
-                            },
-                        )
-                    }
-                    .build()
-            }
+        // 每个 Robolectric 用例都会重建 Application/Looper；复用上一次用例的
+        // SingletonImageLoader 会让 Coil 的异步结果落在已失效的调度器上，
+        // 截图稳定化探针因此永远无法收敛（D-004/D-031 的根因）。
+        SingletonImageLoader.reset()
+        SingletonImageLoader.setSafe { ctx ->
+            ImageLoader.Builder(ctx)
+                // 手动虚拟时钟下，默认调度器会让「拦截器结果落到 painter」与 advanceTimeBy 抢跑，
+                // 截图可能停在 crossfade 的极小进度上。Unconfined 让加载在同一条调用栈上直接完成，
+                // 使淡入的起点落在一个确定的帧上。
+                .coroutineContext(Dispatchers.Unconfined)
+                .interceptorCoroutineContext(Dispatchers.Unconfined)
+                .components {
+                    add(
+                        Interceptor { chain ->
+                            val req = chain.request
+                            val data = req.data.toString()
+                            if (data.startsWith("http")) {
+                                SuccessResult(
+                                    image = ColorImage(
+                                        color = 0xFFDAD5DD.toInt(),
+                                        width = 320,
+                                        height = 180,
+                                    ),
+                                    request = req,
+                                    dataSource = DataSource.MEMORY,
+                                )
+                            } else {
+                                chain.proceed()
+                            }
+                        },
+                    )
+                }
+                .build()
         }
     }
 
