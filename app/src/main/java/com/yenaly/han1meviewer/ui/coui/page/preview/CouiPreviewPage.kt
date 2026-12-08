@@ -64,7 +64,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
-import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.navigation.GetchuPreviewRoute
 import com.yenaly.han1meviewer.ui.navigation.Navigator
 import com.yenaly.han1meviewer.ui.navigation.PreviewCommentRoute

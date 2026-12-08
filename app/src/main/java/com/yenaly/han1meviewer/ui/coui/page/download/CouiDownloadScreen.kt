@@ -3,17 +3,14 @@
 package com.yenaly.han1meviewer.ui.coui.page.download
 
 import android.content.Context
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,7 +25,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.R
@@ -39,7 +35,6 @@ import com.yenaly.han1meviewer.logic.model.DownloadHeaderNode
 import com.yenaly.han1meviewer.logic.model.DownloadItemNode
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.state.PageState
-import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiAlertDialog
@@ -49,10 +44,12 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
-import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.download.model.DownloadEvent
 import com.yenaly.han1meviewer.ui.download.model.DownloadSort
 import com.yenaly.han1meviewer.ui.download.model.DownloadUiState
+import com.yenaly.han1meviewer.ui.download.screen.DownloadImportProgressDialog
+import com.yenaly.han1meviewer.ui.download.screen.DownloadImportResultDialog
 import com.yenaly.han1meviewer.ui.download.screen.DownloadedScreen
 import com.yenaly.han1meviewer.ui.download.screen.DownloadingScreen
 import com.yenaly.han1meviewer.ui.download.screen.MoveGroupDialog
@@ -378,71 +375,10 @@ fun CouiDownloadScreen(key: DownloadRoute) {
         viewModel.consumeImportResult()
     }
 
-    (importState as? DownloadViewModel.ImportState.Running)?.let { progress ->
-        // 不可交互的进度弹窗（无按钮、不可取消），COUI Dialog 均带按钮，故沿用 HyperOS 的窗口弹窗。
-        WindowDialog(
-            show = true,
-            title = stringResource(R.string.read_download_dir_title),
-            onDismissRequest = {},
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
-                MiuixText(text = stringResource(R.string.reading_download_dir))
-                progress.currentName?.let { name ->
-                    MiuixText(text = name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                LinearProgressIndicator(
-                    progress = {
-                        if (progress.total > 0) progress.imported.toFloat() / progress.total else 0f
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val percent = if (progress.total > 0) progress.imported * 100 / progress.total else 0
-                MiuixText(
-                    text = stringResource(R.string.import_progress_format)
-                        .format(progress.imported, progress.total, percent),
-                )
-            }
-        }
-    }
+    (importState as? DownloadViewModel.ImportState.Running)?.let { DownloadImportProgressDialog(it) }
 
     (dialog as? CouiDownloadDialog.ImportResult)?.let { state ->
-        val result = state.result
-        // 失败项逐条列出，COUI 确认框无自定义内容槽，沿用 HyperOS 的带内容确认框。
-        ConfirmDialog(
-            visible = true,
-            title = stringResource(R.string.import_result_title),
-            message = null,
-            confirmText = stringResource(R.string.ok),
-            dismissText = null,
-            onConfirm = { dialog = null },
-            onDismiss = { dialog = null },
-            cancelable = true,
-            content = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                ) {
-                    MiuixText(stringResource(R.string.import_success_count, result.successCount))
-                    if (result.failureCount > 0) {
-                        MiuixText(stringResource(R.string.import_fail_count, result.failureCount))
-                        for (failure in result.failures) {
-                            val reasonText = when (failure.reason) {
-                                SafFileManager.ImportFailureReason.INVALID_FOLDER_NAME ->
-                                    stringResource(R.string.import_fail_reason_invalid_name)
-
-                                SafFileManager.ImportFailureReason.MISSING_INFO_JSON ->
-                                    stringResource(R.string.import_fail_reason_missing_info)
-
-                                SafFileManager.ImportFailureReason.IMPORT_EXCEPTION ->
-                                    stringResource(R.string.import_fail_reason_exception)
-                            }
-                            MiuixText("• ${failure.name}（$reasonText）")
-                        }
-                        MiuixText(stringResource(R.string.import_fail_suggestion))
-                    }
-                }
-            },
-        )
+        DownloadImportResultDialog(result = state.result, onDismiss = { dialog = null })
     }
 
     val notExistVideo = (dialog as? CouiDownloadDialog.VideoNotExistConfirm)?.video

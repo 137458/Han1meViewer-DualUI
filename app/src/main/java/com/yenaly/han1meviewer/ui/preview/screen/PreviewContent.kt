@@ -56,7 +56,7 @@ import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -106,7 +106,7 @@ fun PreviewContent(
             }
         },
         actions = {
-            IconButton(
+            HanimeIconButton(
                 onClick = { onEvent(PreviewEvent.OnOpenGetchuPreview) },
                 backgroundColor = MiuixTheme.colorScheme.secondaryVariant,
             ) {
@@ -116,7 +116,7 @@ fun PreviewContent(
                     tint = MiuixTheme.colorScheme.onSecondaryVariant,
                 )
             }
-            IconButton(
+            HanimeIconButton(
                 onClick = {
                     onEvent(
                         PreviewEvent.OnOpenComment(

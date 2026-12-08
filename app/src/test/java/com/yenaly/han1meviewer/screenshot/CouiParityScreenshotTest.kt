@@ -77,7 +77,7 @@ import com.yenaly.han1meviewer.ui.coui.page.home.CouiHomeContent
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiContentLibraryContent
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiMyFavVideoContent
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiMyWatchLaterContent
-import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiWatchHistoryContent
 import com.yenaly.han1meviewer.ui.coui.page.playlist.CouiPlaylistContent
 import com.yenaly.han1meviewer.ui.coui.page.preview.CouiPreviewContent
@@ -92,7 +92,7 @@ import com.yenaly.han1meviewer.ui.coui.page.settings.CouiNetworkSettingsContent
 import com.yenaly.han1meviewer.ui.coui.page.settings.CouiPlayerSettingsContent
 import com.yenaly.han1meviewer.ui.coui.page.settings.CouiSettingsCategoryContent
 import com.yenaly.han1meviewer.ui.coui.page.settings.CouiSharedHKeyframesContent
-import com.yenaly.han1meviewer.ui.coui.page.settings.component.CouiTopBarTextAction
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarTextAction
 import com.yenaly.han1meviewer.ui.coui.page.subscription.CouiSubscriptionContent
 import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterUiState
 import com.yenaly.han1meviewer.ui.download.model.DownloadSort

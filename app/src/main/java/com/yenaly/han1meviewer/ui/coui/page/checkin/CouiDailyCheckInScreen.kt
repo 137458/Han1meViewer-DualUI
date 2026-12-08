@@ -65,7 +65,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiTextCaption
 import com.yenaly.han1meviewer.ui.coui.component.CouiTextSection
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
-import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.navigation.DailyCheckInRoute
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import com.yenaly.han1meviewer.ui.widget.CheckInWidgetProvider

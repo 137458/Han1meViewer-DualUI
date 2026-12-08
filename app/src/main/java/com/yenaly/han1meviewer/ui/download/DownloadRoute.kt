@@ -1,21 +1,13 @@
 package com.yenaly.han1meviewer.ui.download
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.logic.prefs.Preferences
@@ -25,17 +17,15 @@ import com.yenaly.han1meviewer.logic.entity.download.VideoWithCategories
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
+import com.yenaly.han1meviewer.ui.download.screen.DownloadImportProgressDialog
+import com.yenaly.han1meviewer.ui.download.screen.DownloadImportResultDialog
 import com.yenaly.han1meviewer.ui.download.screen.DownloadScreen
 import com.yenaly.han1meviewer.ui.download.model.DownloadEvent
 import com.yenaly.han1meviewer.ui.download.viewmodel.DownloadViewModel
 import com.yenaly.han1meviewer.util.file.SafFileManager
-import com.yenaly.han1meviewer.util.file.SafFileManager.ImportFailureReason
 import com.yenaly.han1meviewer.util.ext.application
 import com.yenaly.han1meviewer.util.file.openDownloadedHanimeVideoLocally
 import com.yenaly.han1meviewer.worker.HanimeDownloadManager
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** 下载页的对话框状态；同一时刻只会出现一个。 */
 private sealed interface DownloadDialog {
@@ -182,68 +172,10 @@ fun DownloadRouteScreen(
         viewModel.consumeImportResult()
     }
 
-    (importState as? DownloadViewModel.ImportState.Running)?.let { progress ->
-        // 不可交互的进度弹窗（无按钮、不可取消），对话框原语均带确认按钮，故直接用 Miuix WindowDialog
-        WindowDialog(
-            show = true,
-            title = stringResource(R.string.read_download_dir_title),
-            onDismissRequest = {},
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = stringResource(R.string.reading_download_dir))
-                progress.currentName?.let { name ->
-                    Text(text = name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                LinearProgressIndicator(
-                    progress = {
-                        if (progress.total > 0) progress.imported.toFloat() / progress.total else 0f
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val percent = if (progress.total > 0) progress.imported * 100 / progress.total else 0
-                Text(
-                    text = stringResource(R.string.import_progress_format)
-                        .format(progress.imported, progress.total, percent),
-                )
-            }
-        }
-    }
+    (importState as? DownloadViewModel.ImportState.Running)?.let { DownloadImportProgressDialog(it) }
 
     (dialog as? DownloadDialog.ImportResult)?.let { state ->
-        val result = state.result
-        ConfirmDialog(
-            visible = true,
-        title = stringResource(R.string.import_result_title),
-        message = null,
-        confirmText = stringResource(R.string.ok),
-        dismissText = null,
-        onConfirm = { dialog = null },
-        onDismiss = { dialog = null },
-        cancelable = true,
-        content = {
-            Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                ) {
-                    Text(stringResource(R.string.import_success_count, result.successCount))
-                    if (result.failureCount > 0) {
-                        Text(stringResource(R.string.import_fail_count, result.failureCount))
-                        for (failure in result.failures) {
-                            val reasonText = when (failure.reason) {
-                                ImportFailureReason.INVALID_FOLDER_NAME ->
-                                    stringResource(R.string.import_fail_reason_invalid_name)
-                                ImportFailureReason.MISSING_INFO_JSON ->
-                                    stringResource(R.string.import_fail_reason_missing_info)
-                                ImportFailureReason.IMPORT_EXCEPTION ->
-                                    stringResource(R.string.import_fail_reason_exception)
-                            }
-                            Text("• ${failure.name}（$reasonText）")
-                        }
-                        Text(stringResource(R.string.import_fail_suggestion))
-                    }
-                }
-        },
-    )
+        DownloadImportResultDialog(result = state.result, onDismiss = { dialog = null })
     }
 
     (dialog as? DownloadDialog.VideoNotExistConfirm)?.video?.let { video ->

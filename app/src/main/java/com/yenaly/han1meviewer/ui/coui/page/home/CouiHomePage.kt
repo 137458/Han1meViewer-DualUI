@@ -36,7 +36,7 @@ import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
-import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.home.model.HomeData
 import com.yenaly.han1meviewer.ui.home.model.HomeUiEvent
 import com.yenaly.han1meviewer.ui.home.model.LocalSearchHistoryQuery

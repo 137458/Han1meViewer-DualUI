@@ -56,7 +56,7 @@ import com.yenaly.han1meviewer.ui.search.model.SearchScopeSection
 import com.yenaly.han1meviewer.ui.search.viewmodel.SearchViewModel
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
@@ -700,7 +700,7 @@ private fun AdvancedSearchActionSection(
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
-        IconButton(
+        HanimeIconButton(
             onClick = onSearch,
             modifier = Modifier.size(60.dp),
             backgroundColor = MiuixTheme.colorScheme.primary,

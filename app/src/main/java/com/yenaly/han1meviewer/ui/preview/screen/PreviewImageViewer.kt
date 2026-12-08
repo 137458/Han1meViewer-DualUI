@@ -43,7 +43,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.yenaly.han1meviewer.R
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -139,7 +139,7 @@ fun PreviewImageViewerDialog(
                     isCurrentImageZoomed = false
                 }
 
-                IconButton(
+                HanimeIconButton(
                     onClick = onDismiss,
                     modifier = Modifier
                         .align(Alignment.TopStart)

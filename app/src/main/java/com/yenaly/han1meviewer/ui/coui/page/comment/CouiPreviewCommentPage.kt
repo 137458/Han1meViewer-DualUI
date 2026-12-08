@@ -97,7 +97,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
-import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.navigation.PreviewCommentRoute
 import com.yenaly.han1meviewer.ui.preview.screen.shiftMonthCode
 import com.yenaly.han1meviewer.ui.preview.screen.toNormalDateLabel

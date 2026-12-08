@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.R
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -328,7 +328,7 @@ private fun PlaylistSheetContent(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { dialog = PlaylistSheetDialog.DeletePlaylistConfirm },
                         modifier = Modifier.size(40.dp),
                         backgroundColor = Color.Red,
@@ -340,7 +340,7 @@ private fun PlaylistSheetContent(
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { dialog = PlaylistSheetDialog.EditPlaylist },
                         modifier = Modifier.size(40.dp),
                         backgroundColor = Color.White.copy(alpha = 0.7f),

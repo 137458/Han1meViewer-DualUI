@@ -63,7 +63,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -174,7 +174,7 @@ fun CheckInDialog(
                             fontWeight = FontWeight.Bold,
                         )
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                    HanimeIconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.close),
@@ -320,7 +320,7 @@ fun AddCheckInForm(
                             selected = true,
                             onClick = { sideDishes.removeAt(dishIdx) },
                         )
-                        IconButton(
+                        HanimeIconButton(
                             onClick = { sideDishes.removeAt(dishIdx) },
                             modifier = Modifier.size(28.dp),
                         ) {
@@ -540,7 +540,7 @@ fun ExistingRecordItem(
                         }
                     }
                 }
-                IconButton(
+                HanimeIconButton(
                     onClick = onDelete,
                     modifier = Modifier.size(28.dp)
                 ) {

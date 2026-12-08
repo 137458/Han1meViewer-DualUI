@@ -10,7 +10,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
@@ -74,13 +74,13 @@ private fun HanimeScaffoldPreview() {
             },
             onBack = {},
             actions = {
-                IconButton(onClick = { }) {
+                HanimeIconButton(onClick = { }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_play_arrow_24),
                         contentDescription = stringResource(R.string.start_all),
                     )
                 }
-                IconButton(onClick = { }) {
+                HanimeIconButton(onClick = { }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_pause_24),
                         contentDescription = stringResource(R.string.pause_all),

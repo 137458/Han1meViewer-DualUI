@@ -4,14 +4,12 @@ package com.yenaly.han1meviewer.ui.coui.page.playlist
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,7 +21,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -34,14 +31,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
@@ -67,6 +62,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageCardShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarTextAction
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
@@ -223,7 +219,13 @@ fun CouiPlaylistContent(
         modifier = modifier,
         title = stringResource(R.string.my_list),
         onBack = { onEvent(PlaylistEvent.OnBack) },
-        actions = { CouiTextAction(stringResource(R.string.add), onCreatePlaylist) },
+        actions = {
+            CouiTopBarTextAction(
+                text = stringResource(R.string.add),
+                onClick = onCreatePlaylist,
+                color = CouiTheme.colorScheme.accent,
+            )
+        },
     ) { padding ->
         HanimePullToRefreshBox(
             isRefreshing = state.isPullRefreshing,
@@ -325,30 +327,5 @@ private fun CouiPlaylistTile(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
-
-/** 顶栏文字动作：COUI 未提供通用按钮，按胶囊几何拼一个 48dp 最小触达区的无底色热区。 */
-@Composable
-private fun CouiTextAction(text: String, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = Modifier
-            .defaultMinSize(
-                minWidth = CouiDimens.MinTouchTarget,
-                minHeight = CouiDimens.MinTouchTarget,
-            )
-            .clip(CouiCapsuleShape)
-            .couiButtonFeedback(CouiTheme.isDark, interaction)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
-        contentAlignment = Alignment.Center,
-    ) {
-        CouiText(text = text, kind = CouiTextKind.ItemTitle, color = CouiTheme.colorScheme.accent)
     }
 }

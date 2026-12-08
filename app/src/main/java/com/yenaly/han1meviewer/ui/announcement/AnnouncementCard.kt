@@ -41,7 +41,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
 import com.yenaly.han1meviewer.ui.home.formatTimestamp
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.time.Duration.Companion.seconds
@@ -146,7 +146,7 @@ fun AnnouncementCard(
                     .padding(bottom = 6.dp)
             )
 
-            IconButton(
+            HanimeIconButton(
                 onClick = onClose,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)

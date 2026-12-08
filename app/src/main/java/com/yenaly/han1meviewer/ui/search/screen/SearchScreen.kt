@@ -95,7 +95,7 @@ import com.yenaly.han1meviewer.ui.theme.VideoSimplifiedCardMinWidth
 import com.yenaly.han1meviewer.ui.search.viewmodel.SearchViewModel
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
@@ -474,7 +474,7 @@ fun SearchAppBar(
                 .statusBarsPadding()
                 .padding(horizontal = 4.dp, vertical = 4.dp)
         ) {
-            IconButton(onClick = onBack) {
+            HanimeIconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.back),
@@ -499,7 +499,7 @@ fun SearchAppBar(
                 onKeyboardAction = KeyboardActionHandler { kb?.hide(); onSearch() },
                 cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
             )
-            if (query.isNotEmpty()) IconButton(onClick = { onQueryChange("") }) {
+            if (query.isNotEmpty()) HanimeIconButton(onClick = { onQueryChange("") }) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(R.string.clear_checkin),
@@ -508,7 +508,7 @@ fun SearchAppBar(
             }
             // 右侧按钮：隐藏/显示已观看的搜索结果
             if (showWatchedFilter) {
-                IconButton(onClick = onToggleHideWatched) {
+                HanimeIconButton(onClick = onToggleHideWatched) {
                     Icon(
                         imageVector = if (hideWatched) Icons.Filled.VisibilityOff else Icons.Outlined.VisibilityOff,
                         contentDescription = stringResource(
@@ -576,7 +576,7 @@ fun SearchHistoryList(
                         overflow = TextOverflow.Ellipsis,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { onDeleteHistory(h) },
                         modifier = Modifier.size(48.dp)
                     ) {

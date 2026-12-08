@@ -31,7 +31,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -154,7 +154,7 @@ fun VideoCommentCard(
                     )
                 }
 
-                IconButton(onClick = onReport, modifier = Modifier.size(48.dp)) {
+                HanimeIconButton(onClick = onReport, modifier = Modifier.size(48.dp)) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_report_24),
                         contentDescription = stringResource(R.string.report_reason_hint),

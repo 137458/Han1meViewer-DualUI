@@ -65,7 +65,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -479,7 +479,7 @@ fun HanimeVideoPlayer(
                     (if (uiState.isGestureLocked) lockVisible else controlsShown),
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
-            IconButton(
+            HanimeIconButton(
                 onClick = {
                     val locked = !uiState.isGestureLocked
                     controller.setGestureLocked(locked)
@@ -699,7 +699,7 @@ private fun PlayerCenterArea(
             PlayerState.PAUSED,
             PlayerState.COMPLETED,
             PlayerState.IDLE -> {
-                IconButton(
+                HanimeIconButton(
                     onClick = onPlayClick,
                     modifier = Modifier.size(84.dp),
                     backgroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.92f),
@@ -728,7 +728,7 @@ private fun PlayerCenterArea(
             // 播放中：控件可见时显示小暂停键
             PlayerState.PLAYING -> {
                 if (controlsShown) {
-                    IconButton(onClick = onPauseClick) {
+                    HanimeIconButton(onClick = onPauseClick) {
                         Icon(
                             imageVector = Icons.Outlined.Pause,
                             contentDescription = stringResource(R.string.pause),

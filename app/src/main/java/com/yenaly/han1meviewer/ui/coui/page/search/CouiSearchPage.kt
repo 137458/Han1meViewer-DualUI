@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,14 +51,12 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
@@ -88,6 +85,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiPageCardShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarTextAction
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
@@ -389,7 +387,13 @@ fun CouiSearchContent(
         modifier = modifier,
         title = stringResource(R.string.search),
         onBack = onBack,
-        actions = { CouiTextAction(stringResource(R.string.advanced), onOpenAdvancedSearch) },
+        actions = {
+            CouiTopBarTextAction(
+                text = stringResource(R.string.advanced),
+                onClick = onOpenAdvancedSearch,
+                color = CouiTheme.colorScheme.accent,
+            )
+        },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             CouiSearchField(query = query, onQueryChange = onQueryChange, onSearch = onSearch)
@@ -427,32 +431,6 @@ fun CouiSearchContent(
                 }
             }
         }
-    }
-}
-
-/** 顶栏文字动作：COUI 没有通用按钮组件，按分类胶囊几何拼装一个无底色的点击热区。 */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun CouiTextAction(text: String, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = Modifier
-            .defaultMinSize(
-                minWidth = CouiDimens.MinTouchTarget,
-                minHeight = CouiDimens.MinTouchTarget,
-            )
-            .clip(CouiCapsuleShape)
-            .couiButtonFeedback(CouiTheme.isDark, interaction)
-            .combinedClickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
-        contentAlignment = Alignment.Center,
-    ) {
-        CouiText(text = text, kind = CouiTextKind.ItemTitle, color = CouiTheme.colorScheme.accent)
     }
 }
 
@@ -516,7 +494,11 @@ private fun CouiSearchField(
                 onKeyboardAction = KeyboardActionHandler { latestOnSearch() },
             )
         }
-        CouiTextAction(text = stringResource(R.string.search), onClick = onSearch)
+        CouiTopBarTextAction(
+            text = stringResource(R.string.search),
+            onClick = onSearch,
+            color = CouiTheme.colorScheme.accent,
+        )
     }
 }
 
@@ -596,9 +578,10 @@ private fun CouiHistoryList(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    CouiTextAction(
+                    CouiTopBarTextAction(
                         text = stringResource(R.string.delete),
                         onClick = { onDeleteHistory(history) },
+                        color = CouiTheme.colorScheme.accent,
                     )
                 }
             }

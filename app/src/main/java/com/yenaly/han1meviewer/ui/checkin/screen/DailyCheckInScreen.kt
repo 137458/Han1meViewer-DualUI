@@ -39,7 +39,7 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlin.time.Duration.Companion.milliseconds
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -174,7 +174,7 @@ fun DailyCheckInScreen(
         onBack = onBack,
         scrollBehavior = scrollBehavior,
         actions = {
-            IconButton(
+            HanimeIconButton(
                 onClick = { reportVisible = true },
                 backgroundColor = MiuixTheme.colorScheme.primary,
             ) {
@@ -184,7 +184,7 @@ fun DailyCheckInScreen(
                     tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }
-            IconButton(
+            HanimeIconButton(
                 onClick = onAddWidget,
                 backgroundColor = MiuixTheme.colorScheme.primary,
             ) {

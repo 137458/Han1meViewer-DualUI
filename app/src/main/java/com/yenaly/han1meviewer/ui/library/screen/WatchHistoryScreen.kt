@@ -82,7 +82,6 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
@@ -179,7 +178,7 @@ fun WatchHistoryTabScreen(
         title = stringResource(R.string.watch_history),
         onBack = onBack,
         actions = {
-            IconButton(
+            HanimeIconButton(
                 onClick = { dialog = WatchHistoryDialog.Help },
                 backgroundColor = MiuixTheme.colorScheme.primary,
             ) {
@@ -376,7 +375,7 @@ private fun WatchHistoryScreen(
             onBack = onBack,
             actions = {
                 if (showHelpAction) {
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { dialog = HistoryListDialog.Help },
                         backgroundColor = MiuixTheme.colorScheme.primary,
                     ) {
@@ -694,7 +693,7 @@ private fun WatchHistoryCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(
+                    HanimeIconButton(
                         onClick = onLongClick,
                         modifier = Modifier.size(25.dp),
                         backgroundColor = MiuixTheme.colorScheme.primary,

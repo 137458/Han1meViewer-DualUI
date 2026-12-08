@@ -35,7 +35,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -191,7 +191,7 @@ fun TagChipGroup(
         val hasOverflow = collapsible && chipLayout.lineCount > collapsedMaxLines
         val togglePlaceable = if (hasOverflow) {
             subcompose(TagChipSlot.Toggle) {
-                IconButton(onClick = { expanded = !expanded }) {
+                HanimeIconButton(onClick = { expanded = !expanded }) {
                     Icon(
                         imageVector = Icons.Filled.KeyboardArrowDown,
                         contentDescription = stringResource(

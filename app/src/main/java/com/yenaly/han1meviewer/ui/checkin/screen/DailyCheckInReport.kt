@@ -50,7 +50,6 @@ import java.time.YearMonth
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.VerticalDivider
@@ -126,7 +125,7 @@ fun ContributionReportDialog(
                         fontWeight = if (viewMode == "month") FontWeight.Bold else FontWeight.Normal,
                     ),
                 )
-                IconButton(
+                HanimeIconButton(
                     onClick = onToggleFullscreen,
                     backgroundColor = MiuixTheme.colorScheme.primary,
                 ) {
@@ -309,7 +308,7 @@ fun YearContributionView(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = { onYearChange(year - 1) }) {
+            HanimeIconButton(onClick = { onYearChange(year - 1) }) {
                 Icon(
                     painterResource(R.drawable.previous_double_arrow_24),
                     stringResource(R.string.previous_year)
@@ -428,7 +427,7 @@ fun MonthContributionView(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = {
+            HanimeIconButton(onClick = {
                 if (month == 1) {
                     onYearChange(year - 1)
                     onMonthChange(12)

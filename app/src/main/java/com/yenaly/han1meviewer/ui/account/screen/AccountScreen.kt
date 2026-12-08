@@ -70,7 +70,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
@@ -252,7 +252,7 @@ private fun AccountContent(
                         fallback = defaultPlaceholder,
                     )
 
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { scope.launch { onPickAvatar() } },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -417,7 +417,7 @@ private fun AccountContent(
                         )
                     },
                     trailingIcon = {
-                        IconButton(onClick = { oldPasswordVisible = !oldPasswordVisible }) {
+                        HanimeIconButton(onClick = { oldPasswordVisible = !oldPasswordVisible }) {
                             Icon(
                                 imageVector = if (oldPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                                 contentDescription = stringResource(
@@ -444,7 +444,7 @@ private fun AccountContent(
                         )
                     },
                     trailingIcon = {
-                        IconButton(onClick = { newPasswordVisible = !newPasswordVisible }) {
+                        HanimeIconButton(onClick = { newPasswordVisible = !newPasswordVisible }) {
                             Icon(
                                 imageVector = if (newPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                                 contentDescription = stringResource(
@@ -471,7 +471,7 @@ private fun AccountContent(
                         )
                     },
                     trailingIcon = {
-                        IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
+                        HanimeIconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
                             Icon(
                                 imageVector = if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                                 contentDescription = stringResource(

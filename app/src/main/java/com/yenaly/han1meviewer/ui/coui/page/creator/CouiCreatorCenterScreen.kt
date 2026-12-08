@@ -47,7 +47,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
-import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterEvent
 import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterUiState
 import com.yenaly.han1meviewer.ui.creatorcenter.screen.CreatorUploadingCard

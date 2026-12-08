@@ -52,7 +52,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
@@ -256,7 +255,7 @@ fun DownloadScreen(
                 }
             } else {
                 if (!uiState.multiSelectMode) {
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { searchBarVisible = !searchBarVisible },
                         backgroundColor = MiuixTheme.colorScheme.primary,
                     ) {
@@ -266,7 +265,7 @@ fun DownloadScreen(
                             tint = MiuixTheme.colorScheme.onPrimary,
                         )
                     }
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { sortMenuExpanded = true },
                         backgroundColor = MiuixTheme.colorScheme.primary,
                     ) {
@@ -276,7 +275,7 @@ fun DownloadScreen(
                             tint = MiuixTheme.colorScheme.onPrimary,
                         )
                     }
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { handleEvent(DownloadEvent.OnToggleMultiSelect) },
                         backgroundColor = MiuixTheme.colorScheme.primary,
                     ) {
@@ -286,7 +285,7 @@ fun DownloadScreen(
                             tint = MiuixTheme.colorScheme.onPrimary,
                         )
                     }
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { handleEvent(DownloadEvent.OnCreateGroupDialogChange(true)) },
                         backgroundColor = MiuixTheme.colorScheme.primary,
                     ) {
@@ -296,7 +295,7 @@ fun DownloadScreen(
                             tint = MiuixTheme.colorScheme.onPrimary,
                         )
                     }
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { handleEvent(DownloadEvent.OnImportDownloaded) },
                         backgroundColor = MiuixTheme.colorScheme.primary,
                     ) {
@@ -343,7 +342,7 @@ fun DownloadScreen(
                     },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
+                            HanimeIconButton(onClick = { searchQuery = "" }) {
                                 Icon(
                                     imageVector = Icons.Filled.Clear,
                                     contentDescription = stringResource(R.string.close),

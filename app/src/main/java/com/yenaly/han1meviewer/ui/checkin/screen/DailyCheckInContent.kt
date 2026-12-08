@@ -38,7 +38,7 @@ import java.time.format.DateTimeFormatter
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -117,14 +117,14 @@ fun DailyCheckInContent(
                 fontWeight = FontWeight.Bold,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onEvent(DailyCheckInEvent.OnPreviousMonth) }) {
+                HanimeIconButton(onClick = { onEvent(DailyCheckInEvent.OnPreviousMonth) }) {
                     Icon(painterResource(R.drawable.previous_double_arrow_24), "previous")
                 }
                 Text(
                     text = uiState.currentMonth.format(DateTimeFormatter.ofPattern("yyyy-MM")),
                     style = MiuixTheme.textStyles.headline2,
                 )
-                IconButton(onClick = { onEvent(DailyCheckInEvent.OnNextMonth) }) {
+                HanimeIconButton(onClick = { onEvent(DailyCheckInEvent.OnNextMonth) }) {
                     Icon(painterResource(R.drawable.next_double_arrow_24), "next")
                 }
             }

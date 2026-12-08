@@ -32,14 +32,14 @@ import com.yenaly.han1meviewer.ui.settings.viewmodel.SettingsViewModel
 import com.yenaly.han1meviewer.util.clip.copyToClipboard
 import kotlinx.serialization.json.Json
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun HKeyframesTopBarActions(onImportClick: () -> Unit) {
     // Miuix 没有 FilledIconButton：用主色底的 IconButton（40dp 圆形，与原实心按钮同尺寸）
-    IconButton(
+    HanimeIconButton(
         onClick = onImportClick,
         backgroundColor = MiuixTheme.colorScheme.primary,
     ) {

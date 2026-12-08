@@ -48,11 +48,11 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.page.comment.CouiPreviewCommentContent
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiHistoryRow
-import com.yenaly.han1meviewer.ui.coui.page.library.CouiTopBarAction
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.coui.page.playlist.CouiPlaylistContent
 import com.yenaly.han1meviewer.ui.coui.page.search.CouiSearchContent
 import com.yenaly.han1meviewer.ui.coui.page.settings.CouiHKeyframesContent
-import com.yenaly.han1meviewer.ui.coui.page.settings.component.CouiTopBarTextAction
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarTextAction
 import com.yenaly.han1meviewer.ui.skin.UiSkin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

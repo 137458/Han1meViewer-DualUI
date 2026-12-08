@@ -48,7 +48,7 @@ import com.yenaly.han1meviewer.logic.entity.HKeyframeEntity
 import com.yenaly.han1meviewer.ui.player.PlayerDefaults
 import com.yenaly.han1meviewer.ui.player.PlayerUtils
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -422,7 +422,7 @@ internal fun KeyframesSheet(
                     }
                 }
                 if (isLocalKeyframes) {
-                    IconButton(onClick = { onEdit(item) }, modifier = Modifier.size(48.dp)) {
+                    HanimeIconButton(onClick = { onEdit(item) }, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.Edit,
                             contentDescription = stringResource(R.string.modify_h_keyframe),
@@ -430,7 +430,7 @@ internal fun KeyframesSheet(
                             modifier = Modifier.size(16.dp),
                         )
                     }
-                    IconButton(onClick = { onDelete(item) }, modifier = Modifier.size(48.dp)) {
+                    HanimeIconButton(onClick = { onDelete(item) }, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = stringResource(R.string.sure_to_delete),

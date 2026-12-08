@@ -42,7 +42,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -161,7 +161,7 @@ fun DownloadingItemCard(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    IconButton(
+                    HanimeIconButton(
                         onClick = onDelete,
                         modifier = Modifier.size(48.dp)
                     ) {
@@ -175,7 +175,7 @@ fun DownloadingItemCard(
 
                     when (item.state) {
                         DownloadState.Downloading -> {
-                            IconButton(
+                            HanimeIconButton(
                                 onClick = onPause,
                                 modifier = Modifier.size(48.dp),
                                 backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
@@ -192,7 +192,7 @@ fun DownloadingItemCard(
                         DownloadState.Paused,
                         DownloadState.Queued,
                         DownloadState.Unknown -> {
-                            IconButton(
+                            HanimeIconButton(
                                 onClick = onResume,
                                 modifier = Modifier.size(48.dp),
                                 backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
@@ -207,7 +207,7 @@ fun DownloadingItemCard(
                         }
 
                         DownloadState.Failed -> {
-                            IconButton(
+                            HanimeIconButton(
                                 onClick = onResume,
                                 modifier = Modifier.size(48.dp),
                                 backgroundColor = MiuixTheme.colorScheme.secondaryContainer,

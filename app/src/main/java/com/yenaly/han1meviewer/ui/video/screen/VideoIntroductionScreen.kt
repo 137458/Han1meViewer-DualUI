@@ -121,7 +121,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -771,7 +771,7 @@ private fun DownloadConfirmDialog(
                                 lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = GROUP_NAME_MAX_LINES),
                                 trailingIcon = {
                                     if (groupName.isNotEmpty()) {
-                                        IconButton(
+                                        HanimeIconButton(
                                             onClick = {
                                                 // 清空即回到「按上方选项自动命名」的状态
                                                 groupName = ""

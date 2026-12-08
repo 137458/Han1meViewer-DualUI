@@ -2,26 +2,15 @@
 
 package com.yenaly.han1meviewer.ui.coui.page.settings.component
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import com.itos.coui.effect.couiToolbarFeedback
-import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.slider.Slider
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
-import com.itos.coui.theme.LocalCouiContentColor
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import kotlin.math.roundToInt
 
@@ -35,32 +24,6 @@ internal fun snapToStep(value: Float, range: IntRange, step: Int): Int {
     val safeStep = step.coerceAtLeast(1)
     val snapped = (value / safeStep).roundToInt() * safeStep
     return snapped.coerceIn(range.first, range.last)
-}
-
-/** 顶栏文字操作：COUI 未提供顶栏文字按钮，按其胶囊几何 + 工具栏反馈拼装。 */
-@Composable
-fun CouiTopBarTextAction(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = modifier
-            .defaultMinSize(minWidth = CouiDimens.MinTouchTarget, minHeight = CouiDimens.MinTouchTarget)
-            .clip(CouiCapsuleShape)
-            .couiToolbarFeedback(CouiTheme.isDark, interaction, enabled = true)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = text, kind = CouiTextKind.ItemTitle, color = LocalCouiContentColor.current)
-    }
 }
 
 /** 列表行末端的当前值文字，语义与 COUI 设置页一致。 */

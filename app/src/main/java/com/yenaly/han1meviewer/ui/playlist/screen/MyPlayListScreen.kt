@@ -35,7 +35,7 @@ import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBeh
 import com.yenaly.han1meviewer.ui.playlist.model.PlaylistEvent
 import com.yenaly.han1meviewer.ui.playlist.viewmodel.MyPlayListViewModel
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -120,7 +120,7 @@ fun PlaylistScreen(
         onBack = navigateBack,
         scrollBehavior = scrollBehavior,
         actions = {
-            IconButton(
+            HanimeIconButton(
                 onClick = { createPlaylistDialogVisible = true },
                 backgroundColor = MiuixTheme.colorScheme.primary,
             ) {

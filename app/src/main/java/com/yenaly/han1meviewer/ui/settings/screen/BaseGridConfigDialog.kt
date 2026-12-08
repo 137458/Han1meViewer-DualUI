@@ -40,7 +40,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.settings.model.GridRangeOption
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -221,7 +221,7 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp) // 控件之间的间距
                 ) {
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { convertAndStep(false) },
                         modifier = Modifier.size(48.dp),
                         minWidth = 48.dp,
@@ -281,7 +281,7 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
                         }
                     )
 
-                    IconButton(
+                    HanimeIconButton(
                         onClick = { convertAndStep(true) },
                         modifier = Modifier.size(48.dp),
                         minWidth = 48.dp,

@@ -30,7 +30,7 @@ import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterEvent
 import com.yenaly.han1meviewer.ui.creatorcenter.viewmodel.CreatorCenterViewModel
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -118,7 +118,7 @@ fun CreatorCenterScreen(
         title = stringResource(R.string.creator_center),
         onBack = onBack,
         actions = {
-            IconButton(
+            HanimeIconButton(
                 onClick = { helpDialogVisible = true },
                 backgroundColor = MiuixTheme.colorScheme.primary,
             ) {

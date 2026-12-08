@@ -41,7 +41,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.getchu.viewmodel.GetchuPreviewViewModel
 import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -92,7 +92,7 @@ fun GetchuPreviewScreen(
             }
         },
         actions = {
-            IconButton(
+            HanimeIconButton(
                 onClick = { dateCode = shiftGetchuMonthCode(dateCode, -1) },
                 backgroundColor = MiuixTheme.colorScheme.primary,
             ) {
@@ -102,7 +102,7 @@ fun GetchuPreviewScreen(
                     tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }
-            IconButton(
+            HanimeIconButton(
                 onClick = { dateCode = shiftGetchuMonthCode(dateCode, 1) },
                 backgroundColor = MiuixTheme.colorScheme.primary,
             ) {

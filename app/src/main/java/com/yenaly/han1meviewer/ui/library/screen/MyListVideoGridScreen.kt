@@ -39,7 +39,7 @@ import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -138,7 +138,7 @@ fun VideoGridScreen(
         },
         onBack = onBack,
         actions = {
-            IconButton(
+            HanimeIconButton(
                 onClick = { helpDialogVisible = true },
                 backgroundColor = MiuixTheme.colorScheme.primary,
             ) {

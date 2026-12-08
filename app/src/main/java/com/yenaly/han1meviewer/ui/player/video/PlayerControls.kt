@@ -58,7 +58,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -231,7 +231,7 @@ internal fun PlayerTopBar(
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                HanimeIconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = stringResource(R.string.back),
@@ -274,7 +274,7 @@ internal fun PlayerTopBar(
                 .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            HanimeIconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                     contentDescription = stringResource(R.string.back),
@@ -283,7 +283,7 @@ internal fun PlayerTopBar(
                 )
             }
             Spacer(modifier = Modifier.width(2.dp))
-            IconButton(onClick = onGoHome, modifier = Modifier.size(48.dp)) {
+            HanimeIconButton(onClick = onGoHome, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Outlined.Home,
                     contentDescription = stringResource(R.string.home_page),
@@ -345,7 +345,7 @@ internal fun PlayerBottomBar(
                     style = MiuixTheme.textStyles.footnote1,
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                IconButton(
+                HanimeIconButton(
                     onClick = onToggleLooping,
                     modifier = Modifier.size(34.dp),
                 ) {
@@ -375,7 +375,7 @@ internal fun PlayerBottomBar(
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                 )
                 Spacer(modifier = Modifier.width(2.dp))
-                IconButton(
+                HanimeIconButton(
                     onClick = onToggleFullscreen,
                     modifier = Modifier.size(34.dp),
                 ) {

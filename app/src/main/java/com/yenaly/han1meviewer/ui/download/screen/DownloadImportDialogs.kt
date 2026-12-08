@@ -1,0 +1,91 @@
+package com.yenaly.han1meviewer.ui.download.screen
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
+import com.yenaly.han1meviewer.ui.download.viewmodel.DownloadViewModel
+import com.yenaly.han1meviewer.util.file.SafFileManager
+import com.yenaly.han1meviewer.util.file.SafFileManager.ImportFailureReason
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.window.WindowDialog
+
+/** 导入已下载影片的不可取消进度弹窗，HyperOS 与 COUI 页面共用。 */
+@Composable
+fun DownloadImportProgressDialog(progress: DownloadViewModel.ImportState.Running) {
+    WindowDialog(
+        show = true,
+        title = stringResource(R.string.read_download_dir_title),
+        onDismissRequest = {},
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = stringResource(R.string.reading_download_dir))
+            progress.currentName?.let { name ->
+                Text(text = name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            LinearProgressIndicator(
+                progress = {
+                    if (progress.total > 0) progress.imported.toFloat() / progress.total else 0f
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            val percent = if (progress.total > 0) progress.imported * 100 / progress.total else 0
+            Text(
+                text = stringResource(R.string.import_progress_format)
+                    .format(progress.imported, progress.total, percent),
+            )
+        }
+    }
+}
+
+/** 导入结果明细弹窗，HyperOS 与 COUI 页面共用同一内容布局。 */
+@Composable
+fun DownloadImportResultDialog(
+    result: SafFileManager.ImportResult,
+    onDismiss: () -> Unit,
+) {
+    ConfirmDialog(
+        visible = true,
+        title = stringResource(R.string.import_result_title),
+        message = null,
+        confirmText = stringResource(R.string.ok),
+        dismissText = null,
+        onConfirm = onDismiss,
+        onDismiss = onDismiss,
+        cancelable = true,
+        content = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                Text(stringResource(R.string.import_success_count, result.successCount))
+                if (result.failureCount > 0) {
+                    Text(stringResource(R.string.import_fail_count, result.failureCount))
+                    for (failure in result.failures) {
+                        val reasonText = when (failure.reason) {
+                            ImportFailureReason.INVALID_FOLDER_NAME ->
+                                stringResource(R.string.import_fail_reason_invalid_name)
+
+                            ImportFailureReason.MISSING_INFO_JSON ->
+                                stringResource(R.string.import_fail_reason_missing_info)
+
+                            ImportFailureReason.IMPORT_EXCEPTION ->
+                                stringResource(R.string.import_fail_reason_exception)
+                        }
+                        Text("• ${failure.name}（$reasonText）")
+                    }
+                    Text(stringResource(R.string.import_fail_suggestion))
+                }
+            }
+        },
+    )
+}

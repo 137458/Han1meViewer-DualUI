@@ -40,7 +40,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -144,7 +144,7 @@ fun HomePageTopBar(
                     )
                 }
             }
-            IconButton(onClick = onNavigateToPreview) {
+            HanimeIconButton(onClick = onNavigateToPreview) {
                 Icon(
                     painter = painterResource(R.drawable.ic_baseline_newspaper_24),
                     contentDescription = stringResource(R.string.hanime_list),

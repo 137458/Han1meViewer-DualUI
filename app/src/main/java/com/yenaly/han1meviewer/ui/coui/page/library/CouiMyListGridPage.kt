@@ -46,6 +46,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.library.viewmodel.FavSubViewModel
 import com.yenaly.han1meviewer.ui.library.viewmodel.WatchLaterSubViewModel
 import com.yenaly.han1meviewer.ui.navigation.MyFavVideoRoute
