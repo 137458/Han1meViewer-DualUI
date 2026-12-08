@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +53,7 @@ import com.yenaly.han1meviewer.logic.entity.CheckInType
 import com.yenaly.han1meviewer.logic.entity.WatchHistoryEntity
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.component.video.SelectableTag
+import com.yenaly.han1meviewer.util.time.formatLocalizedFullDate
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -61,6 +64,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -110,9 +114,35 @@ fun CheckInDialog(
         onGetCountByDate(date) { todayCount = it; loaded = true }
     }
 
-    if (!loaded) return
+    if (!loaded) {
+        Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Card(
+                modifier = Modifier.width(180.dp),
+                cornerRadius = 20.dp,
+                insideMargin = PaddingValues(0.dp),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    InfiniteProgressIndicator(color = MiuixTheme.colorScheme.primary)
+                    Text(
+                        text = stringResource(R.string.loading),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+            }
+        }
+        return
+    }
 
     val canAddMore = todayCount < 20
+    val context = LocalContext.current
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -121,7 +151,7 @@ fun CheckInDialog(
         Card(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .fillMaxSize(0.85f),
+                .fillMaxHeight(0.85f),
             cornerRadius = 20.dp,
             insideMargin = PaddingValues(0.dp),
         ) {
@@ -139,15 +169,15 @@ fun CheckInDialog(
                 ) {
                     Column {
                         Text(
-                            text = date.format(DateTimeFormatter.ofPattern("yyyy\u5E74MM\u6708dd\u65E5")),
+                            text = formatLocalizedFullDate(context, date),
                             style = MiuixTheme.textStyles.title3,
                             fontWeight = FontWeight.Bold,
                         )
                     }
-                    IconButton(onClick = onDismiss) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "close",
+                            contentDescription = stringResource(R.string.close),
                         )
                     }
                 }

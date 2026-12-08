@@ -1001,4 +1001,20 @@
     <string name="page_host_not_ready">頁面宿主未就緒</string>
     <string name="download_settings_requires_host_activity">下載設定需要宿主 Activity</string>
     <string name="settings_requires_host_activity">設定頁需要宿主 Activity</string>
+    <string name="previous_page">上一頁</string>
+    <string name="next_page">下一頁</string>
+    <string name="decrease">減少</string>
+    <string name="increase">增加</string>
+    <string name="like">讚</string>
+    <string name="dislike">倒讚</string>
+    <string name="checkin_today_progress">今日已打卡 %1$d/%2$d 次</string>
+    <string name="ach_value_kinds">%1$d 種</string>
+    <string name="ach_value_times">%1$d 次</string>
+    <string name="ach_value_hour_range">%1$s 時</string>
+    <string name="show_password">顯示密碼</string>
+    <string name="hide_password">隱藏密碼</string>
+    <string name="play">播放</string>
+    <string name="pause">暫停</string>
+    <string name="enter_fullscreen">進入全螢幕</string>
+    <string name="exit_fullscreen">退出全螢幕</string>
 </resources>

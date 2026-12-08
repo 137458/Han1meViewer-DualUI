@@ -163,7 +163,7 @@ fun DownloadingItemCard(
                 ) {
                     IconButton(
                         onClick = onDelete,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
@@ -177,7 +177,7 @@ fun DownloadingItemCard(
                         DownloadState.Downloading -> {
                             IconButton(
                                 onClick = onPause,
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier.size(48.dp),
                                 backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
                             ) {
                                 Icon(
@@ -194,7 +194,7 @@ fun DownloadingItemCard(
                         DownloadState.Unknown -> {
                             IconButton(
                                 onClick = onResume,
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier.size(48.dp),
                                 backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
                             ) {
                                 Icon(
@@ -209,7 +209,7 @@ fun DownloadingItemCard(
                         DownloadState.Failed -> {
                             IconButton(
                                 onClick = onResume,
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier.size(48.dp),
                                 backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
                             ) {
                                 Icon(

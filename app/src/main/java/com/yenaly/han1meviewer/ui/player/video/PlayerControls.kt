@@ -231,10 +231,10 @@ internal fun PlayerTopBar(
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.back),
                         tint = Color.White,
                         modifier = Modifier.size(24.dp),
                     )
@@ -274,19 +274,19 @@ internal fun PlayerTopBar(
                 .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.back),
                     tint = Color.White,
                     modifier = Modifier.size(24.dp),
                 )
             }
             Spacer(modifier = Modifier.width(2.dp))
-            IconButton(onClick = onGoHome, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onGoHome, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Outlined.Home,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.home_page),
                     tint = Color.White,
                     modifier = Modifier.size(22.dp),
                 )
@@ -385,7 +385,9 @@ internal fun PlayerBottomBar(
                         } else {
                             Icons.Outlined.Fullscreen
                         },
-                        contentDescription = null,
+                        contentDescription = stringResource(
+                            if (isFullscreen) R.string.exit_fullscreen else R.string.enter_fullscreen
+                        ),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp),
                     )

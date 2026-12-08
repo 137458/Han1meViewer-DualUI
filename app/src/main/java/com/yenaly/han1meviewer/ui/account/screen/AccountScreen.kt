@@ -420,7 +420,9 @@ private fun AccountContent(
                         IconButton(onClick = { oldPasswordVisible = !oldPasswordVisible }) {
                             Icon(
                                 imageVector = if (oldPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = null,
+                                contentDescription = stringResource(
+                                    if (oldPasswordVisible) R.string.hide_password else R.string.show_password
+                                ),
                                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
@@ -445,7 +447,9 @@ private fun AccountContent(
                         IconButton(onClick = { newPasswordVisible = !newPasswordVisible }) {
                             Icon(
                                 imageVector = if (newPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = null,
+                                contentDescription = stringResource(
+                                    if (newPasswordVisible) R.string.hide_password else R.string.show_password
+                                ),
                                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
@@ -470,7 +474,9 @@ private fun AccountContent(
                         IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
                             Icon(
                                 imageVector = if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = null,
+                                contentDescription = stringResource(
+                                    if (confirmPasswordVisible) R.string.hide_password else R.string.show_password
+                                ),
                                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }

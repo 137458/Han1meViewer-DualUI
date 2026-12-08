@@ -85,7 +85,7 @@ fun DownloadGroupHeader(
         ) {
             IconButton(
                 onClick = onToggle,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(48.dp),
                 backgroundColor = MiuixTheme.colorScheme.primary,
             ) {
                 Icon(
@@ -93,7 +93,9 @@ fun DownloadGroupHeader(
                         if (header.isExpanded) R.drawable.ic_baseline_fold_24
                         else R.drawable.ic_baseline_list_24
                     ),
-                    contentDescription = null,
+                    contentDescription = stringResource(
+                        if (header.isExpanded) R.string.collapse else R.string.expand
+                    ),
                     tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }
@@ -212,7 +214,7 @@ fun DownloadedVideoCard(
                             Checkbox(
                                 state = if (isSelected) ToggleableState.On else ToggleableState.Off,
                                 onClick = { onToggleSelect?.invoke() },
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.size(48.dp),
                             )
                         }
                     }

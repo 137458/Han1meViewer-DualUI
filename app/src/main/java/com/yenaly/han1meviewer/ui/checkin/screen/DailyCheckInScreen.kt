@@ -30,12 +30,12 @@ import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBeh
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInEvent
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInUiState
 import com.yenaly.han1meviewer.ui.checkin.viewmodel.CheckInCalendarViewModel
+import com.yenaly.han1meviewer.util.time.formatLocalizedMonthDay
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlin.time.Duration.Companion.milliseconds
 import top.yukonga.miuix.kmp.basic.Icon
@@ -215,7 +215,7 @@ fun DailyCheckInScreen(
         message = forgotDialogDate?.let {
             stringResource(
                 R.string.forgot_message,
-                it.format(DateTimeFormatter.ofPattern("MM月dd日"))
+                formatLocalizedMonthDay(context, it)
             )
         } ?: "",
         confirmText = stringResource(R.string.forgot_confirm),
@@ -233,7 +233,7 @@ fun DailyCheckInScreen(
         message = calendarDialogDate?.let {
             stringResource(
                 R.string.calendar_dialog_message,
-                it.format(DateTimeFormatter.ofPattern("MM月dd日"))
+                formatLocalizedMonthDay(context, it)
             )
         } ?: "",
         confirmText = stringResource(R.string.calendar_dialog_confirm),
@@ -251,7 +251,7 @@ fun DailyCheckInScreen(
         message = suckBackDialogDate?.let {
             stringResource(
                 R.string.suck_back_message,
-                it.format(DateTimeFormatter.ofPattern("MM月dd日")),
+                formatLocalizedMonthDay(context, it),
                 uiState.records[it] ?: 0
             )
         } ?: "",

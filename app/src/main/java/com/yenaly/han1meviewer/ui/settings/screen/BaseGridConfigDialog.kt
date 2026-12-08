@@ -223,14 +223,14 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
                 ) {
                     IconButton(
                         onClick = { convertAndStep(false) },
-                        modifier = Modifier.size(32.dp),
-                        minWidth = 32.dp,
-                        minHeight = 32.dp,
+                        modifier = Modifier.size(48.dp),
+                        minWidth = 48.dp,
+                        minHeight = 48.dp,
                         backgroundColor = MiuixTheme.colorScheme.surfaceVariant,
                     ) {
                         Icon(
                             imageVector = Icons.Default.Remove,
-                            contentDescription = "减少",
+                            contentDescription = stringResource(R.string.decrease),
                             tint = MiuixTheme.colorScheme.onSurfaceSecondary,
                             modifier = Modifier.size(16.dp)
                         )
@@ -283,14 +283,14 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
 
                     IconButton(
                         onClick = { convertAndStep(true) },
-                        modifier = Modifier.size(32.dp),
-                        minWidth = 32.dp,
-                        minHeight = 32.dp,
+                        modifier = Modifier.size(48.dp),
+                        minWidth = 48.dp,
+                        minHeight = 48.dp,
                         backgroundColor = MiuixTheme.colorScheme.primaryContainer,
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
-                            contentDescription = "增加",
+                            contentDescription = stringResource(R.string.increase),
                             tint = MiuixTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(16.dp)
                         )

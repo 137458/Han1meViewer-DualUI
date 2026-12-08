@@ -111,8 +111,10 @@ fun PlaylistBottomSheet(
     val deleteFailed = stringResource(R.string.delete_failed)
     // 弹窗自身的可见性：Miuix WindowBottomSheet 用布尔驱动，关闭后由父层卸载
     var sheetVisible by remember { mutableStateOf(true) }
-    if (listCode.isNotEmpty()) {
-        vm.setListInfo(listCode, playListTitle)
+    LaunchedEffect(listCode, playListTitle) {
+        if (listCode.isNotEmpty()) {
+            vm.setListInfo(listCode, playListTitle)
+        }
     }
 
     val listInfo by vm.currentListInfo.collectAsState()

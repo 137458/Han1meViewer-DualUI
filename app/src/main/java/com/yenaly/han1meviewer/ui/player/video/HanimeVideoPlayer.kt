@@ -707,7 +707,7 @@ private fun PlayerCenterArea(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.PlayArrow,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.play),
                         tint = MiuixTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(48.dp),
                     )
@@ -731,7 +731,7 @@ private fun PlayerCenterArea(
                     IconButton(onClick = onPauseClick) {
                         Icon(
                             imageVector = Icons.Outlined.Pause,
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.pause),
                             tint = Color.White,
                             modifier = Modifier.size(56.dp),
                         )

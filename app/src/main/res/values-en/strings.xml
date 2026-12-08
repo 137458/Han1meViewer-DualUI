@@ -964,4 +964,20 @@ Recommendations are as follows:\n
     <string name="page_host_not_ready">Page host is not ready</string>
     <string name="download_settings_requires_host_activity">Download settings require a host Activity</string>
     <string name="settings_requires_host_activity">Settings page requires a host Activity</string>
+    <string name="previous_page">Previous page</string>
+    <string name="next_page">Next page</string>
+    <string name="decrease">Decrease</string>
+    <string name="increase">Increase</string>
+    <string name="like">Like</string>
+    <string name="dislike">Dislike</string>
+    <string name="checkin_today_progress">Checked in %1$d/%2$d times today</string>
+    <string name="ach_value_kinds">%1$d kinds</string>
+    <string name="ach_value_times">%1$d times</string>
+    <string name="ach_value_hour_range">%1$s h</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="enter_fullscreen">Enter fullscreen</string>
+    <string name="exit_fullscreen">Exit fullscreen</string>
 </resources>

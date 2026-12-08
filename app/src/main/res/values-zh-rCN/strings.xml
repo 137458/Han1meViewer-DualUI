@@ -968,4 +968,20 @@
     <string name="page_host_not_ready">页面宿主未就绪</string>
     <string name="download_settings_requires_host_activity">下载设置需要宿主 Activity</string>
     <string name="settings_requires_host_activity">设置页需要宿主 Activity</string>
+    <string name="previous_page">上一页</string>
+    <string name="next_page">下一页</string>
+    <string name="decrease">减少</string>
+    <string name="increase">增加</string>
+    <string name="like">赞</string>
+    <string name="dislike">踩</string>
+    <string name="checkin_today_progress">今日已打卡 %1$d/%2$d 次</string>
+    <string name="ach_value_kinds">%1$d 种</string>
+    <string name="ach_value_times">%1$d 次</string>
+    <string name="ach_value_hour_range">%1$s 时</string>
+    <string name="show_password">显示密码</string>
+    <string name="hide_password">隐藏密码</string>
+    <string name="play">播放</string>
+    <string name="pause">暂停</string>
+    <string name="enter_fullscreen">进入全屏</string>
+    <string name="exit_fullscreen">退出全屏</string>
 </resources>

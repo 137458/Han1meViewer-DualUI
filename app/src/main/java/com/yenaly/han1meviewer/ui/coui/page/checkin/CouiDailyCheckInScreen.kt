@@ -5,8 +5,6 @@ package com.yenaly.han1meviewer.ui.coui.page.checkin
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
-import android.content.Context
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,6 +56,7 @@ import com.yenaly.han1meviewer.ui.checkin.viewmodel.CheckInCalendarViewModel
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiAlertDialog
+import com.yenaly.han1meviewer.util.time.formatLocalizedMonthDay
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
@@ -76,7 +75,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlin.time.Duration.Companion.milliseconds
@@ -377,9 +375,11 @@ fun CouiDailyCheckInContent(
                     Spacer(Modifier.height(CouiDimens.Space2))
                     Text(
                         text = if (uiState.todayCount > 0) {
-                            stringResource(R.string.today_checked) + " " +
-                                uiState.todayCount + "/" + CouiCheckInMaxPerDay + " " +
-                                stringResource(R.string.times)
+                            stringResource(
+                                R.string.checkin_today_progress,
+                                uiState.todayCount,
+                                CouiCheckInMaxPerDay,
+                            )
                         } else {
                             stringResource(R.string.not_checked_yet)
                         },
@@ -424,7 +424,7 @@ fun CouiDailyCheckInContent(
                 )
                 CouiCheckInStatItem(
                     modifier = Modifier.weight(1f),
-                    value = uiState.bestStreakThisMonth.toString() + stringResource(R.string.day_unit),
+                    value = stringResource(R.string.days, uiState.bestStreakThisMonth),
                     label = stringResource(R.string.best_streak),
                 )
             }
@@ -525,16 +525,4 @@ private fun CouiCheckInStatItem(
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-/** 按系统本地化格式输出月日（可选带星期），避免硬编码中文格式串。 */
-private fun formatLocalizedMonthDay(
-    context: Context,
-    date: LocalDate,
-    includeWeekday: Boolean = false,
-): String {
-    val millis = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR or
-        if (includeWeekday) DateUtils.FORMAT_SHOW_WEEKDAY else 0
-    return DateUtils.formatDateTime(context, millis, flags)
 }

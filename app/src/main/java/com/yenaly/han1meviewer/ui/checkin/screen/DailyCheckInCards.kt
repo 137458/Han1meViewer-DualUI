@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,8 +29,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.util.time.formatLocalizedMonthDay
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -60,6 +61,17 @@ fun TodayCheckInCard(
     onClear: () -> Unit,
 ) {
     val isMaxed = count >= maxCount
+    val context = LocalContext.current
+    val contentColor = if (count > 0) {
+        MiuixTheme.colorScheme.onPrimaryContainer
+    } else {
+        MiuixTheme.colorScheme.onSurface
+    }
+    val secondaryContentColor = if (count > 0) {
+        MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+    } else {
+        MiuixTheme.colorScheme.onSurfaceVariantSummary
+    }
     Card(
         modifier = modifier.fillMaxWidth(),
         insideMargin = PaddingValues(0.dp),
@@ -77,25 +89,24 @@ fun TodayCheckInCard(
             Icon(
                 imageVector = Icons.Filled.DateRange,
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onPrimaryContainer,
+                tint = contentColor,
                 modifier = Modifier.size(40.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = today.format(DateTimeFormatter.ofPattern("MM月dd日 EEEE")),
+                    text = formatLocalizedMonthDay(context, today, includeWeekday = true),
                     style = MiuixTheme.textStyles.headline2,
-                    color = MiuixTheme.colorScheme.onPrimaryContainer
+                    color = contentColor
                 )
                 Text(
-                    text = if (count > 0) "${stringResource(R.string.today_checked)} $count/$maxCount ${
-                        stringResource(
-                            R.string.times
-                        )
-                    }"
-                    else stringResource(R.string.not_checked_yet),
+                    text = if (count > 0) {
+                        stringResource(R.string.checkin_today_progress, count, maxCount)
+                    } else {
+                        stringResource(R.string.not_checked_yet)
+                    },
                     style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                    color = secondaryContentColor
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -178,7 +189,7 @@ fun StatsCard(
             StatItem(
                 icon = Icons.Filled.Favorite,
                 label = stringResource(R.string.best_streak),
-                value = "${bestStreak}${stringResource(R.string.day_unit)}"
+                value = stringResource(R.string.days, bestStreak)
             )
         }
     }

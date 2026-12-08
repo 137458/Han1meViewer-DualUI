@@ -183,9 +183,17 @@ fun AchievementSection(
                 "scholar" to stringResource(R.string.ach_scholar),
                 "sixTimes" to stringResource(R.string.sex_times)
             )
+            val formattedValues = mapOf(
+                "uniqueDishes" to stringResource(R.string.ach_value_kinds, stats.uniqueDishes),
+                "topDish" to stringResource(R.string.ach_value_times, stats.topDishCount),
+                "maxDailyTypes" to stringResource(R.string.ach_value_kinds, stats.maxDailyTypes),
+                "nightOwl" to stringResource(R.string.ach_value_hour_range, "22~02"),
+                "morning" to stringResource(R.string.ach_value_hour_range, "05~10"),
+            )
             val extraRules = buildExtraAchievementRules(
                 stats = stats,
                 formattedLabels = formattedLabels,
+                formattedValues = formattedValues,
             )
             val extraAchievements = evaluateExtraAchievements(
                 rules = extraRules,

@@ -158,19 +158,22 @@ fun buildMainAchievementRules(
  *
  * @param stats 月度统计数据
  * @param formattedLabels 已格式化的标签 Map（resourceName -> 格式化后文本）
+ * @param formattedValues 已按当前语言格式化的数值 Map（含单位，resourceName -> 格式化后文本）
  */
 fun buildExtraAchievementRules(
     stats: MonthlyStats,
     formattedLabels: Map<String, String>,
+    formattedValues: Map<String, String>,
 ): List<ExtraAchievementRule> = buildList {
     val lb = { key: String -> formattedLabels[key] ?: key }
+    val v = { key: String -> formattedValues[key].orEmpty() }
 
     if (stats.uniqueDishes >= 3) add(
         ExtraAchievementRule(
             check = { it.uniqueDishes >= 3 },
             emoji = "\uD83C\uDF7D\uFE0F",
             label = lb("dishVariety"),
-            value = "${stats.uniqueDishes}种",
+            value = v("uniqueDishes"),
         )
     )
 
@@ -179,7 +182,7 @@ fun buildExtraAchievementRules(
             check = { it.topDishCount >= 3 },
             emoji = "\uD83C\uDFAF",
             label = stats.topDish,
-            value = "${lb("topDish")}·${stats.topDishCount}次",
+            value = "${lb("topDish")}·${v("topDish")}",
             videoCode = stats.topDishVideoCode,
         )
     )
@@ -189,7 +192,7 @@ fun buildExtraAchievementRules(
             check = { it.maxDailyTypes >= 3 },
             emoji = "\uD83C\uDF08",
             label = lb("multiType"),
-            value = "${stats.maxDailyTypes}种",
+            value = v("maxDailyTypes"),
         )
     )
 
@@ -198,7 +201,7 @@ fun buildExtraAchievementRules(
             check = { it.dominantPeriod == "22~02" },
             emoji = "\uD83E\uDD71",
             label = lb("nightOwl"),
-            value = "22~02時",
+            value = v("nightOwl"),
         )
     )
 
@@ -207,7 +210,7 @@ fun buildExtraAchievementRules(
             check = { it.dominantPeriod == "05~10" },
             emoji = "\uD83C\uDF05",
             label = lb("morning"),
-            value = "05~10時",
+            value = v("morning"),
         )
     )
 

@@ -578,11 +578,11 @@ fun SearchHistoryList(
                     )
                     IconButton(
                         onClick = { onDeleteHistory(h) },
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "删除",
+                            contentDescription = stringResource(R.string.delete),
                             modifier = Modifier.size(16.dp),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )

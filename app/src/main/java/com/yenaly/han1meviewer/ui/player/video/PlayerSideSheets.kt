@@ -422,7 +422,7 @@ internal fun KeyframesSheet(
                     }
                 }
                 if (isLocalKeyframes) {
-                    IconButton(onClick = { onEdit(item) }, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = { onEdit(item) }, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.Edit,
                             contentDescription = stringResource(R.string.modify_h_keyframe),
@@ -430,7 +430,7 @@ internal fun KeyframesSheet(
                             modifier = Modifier.size(16.dp),
                         )
                     }
-                    IconButton(onClick = { onDelete(item) }, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = { onDelete(item) }, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = stringResource(R.string.sure_to_delete),

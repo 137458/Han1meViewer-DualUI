@@ -98,7 +98,7 @@ fun GetchuPreviewScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Default.KeyboardArrowLeft,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.previous_page),
                     tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }
@@ -108,7 +108,7 @@ fun GetchuPreviewScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Default.KeyboardArrowRight,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.next_page),
                     tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }

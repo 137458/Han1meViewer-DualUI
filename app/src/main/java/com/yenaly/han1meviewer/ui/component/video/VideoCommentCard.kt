@@ -154,7 +154,7 @@ fun VideoCommentCard(
                     )
                 }
 
-                IconButton(onClick = onReport, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onReport, modifier = Modifier.size(48.dp)) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_report_24),
                         contentDescription = stringResource(R.string.report_reason_hint),
@@ -184,7 +184,7 @@ fun VideoCommentCard(
                                 R.drawable.ic_baseline_thumb_up_off_alt_24
                             }
                         ),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.like),
                     )
                     Text(
                         text = comment.realLikesCount?.toString().orEmpty(),
@@ -204,7 +204,7 @@ fun VideoCommentCard(
                                 R.drawable.ic_baseline_thumb_down_off_alt_24
                             }
                         ),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.dislike),
                     )
                 }
 

@@ -22,11 +22,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeTagList2
 import top.yukonga.miuix.kmp.basic.Card
@@ -192,7 +194,9 @@ fun TagChipGroup(
                 IconButton(onClick = { expanded = !expanded }) {
                     Icon(
                         imageVector = Icons.Filled.KeyboardArrowDown,
-                        contentDescription = null,
+                        contentDescription = stringResource(
+                            if (expanded) R.string.collapse else R.string.expand
+                        ),
                         tint = MiuixTheme.colorScheme.primary,
                         modifier = Modifier.graphicsLayer {
                             rotationZ = arrowRotation
