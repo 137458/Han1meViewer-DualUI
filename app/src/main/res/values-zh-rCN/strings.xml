@@ -547,13 +547,10 @@
     <string name="days">%1$d 天</string>
     <string name="counts">%1$d 次</string>
     <string name="has_cum_days">共射</string>
-    <string name="today_checked">今天已打卡：</string>
-    <string name="times">次</string>
     <string name="not_checked_yet">今日尚未打卡</string>
     <string name="checkin">打卡</string>
     <string name="clear_checkin">清除</string>
     <string name="best_streak">最高连续</string>
-    <string name="day_unit">天</string>
     <string name="mon">一</string>
     <string name="tue">二</string>
     <string name="wed">三</string>

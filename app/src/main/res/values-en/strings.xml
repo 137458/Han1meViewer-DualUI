@@ -542,13 +542,10 @@ Recommendations are as follows:\n
     <string name="days">%1$d Days</string>
     <string name="counts">%1$d Times</string>
     <string name="has_cum_days">Ejaculation</string>
-    <string name="today_checked">Checked in today:</string>
-    <string name="times">time(s)</string>
     <string name="not_checked_yet">Not checked in yet</string>
     <string name="checkin">Check In</string>
     <string name="clear_checkin">Clear</string>
     <string name="best_streak">Best Streak</string>
-    <string name="day_unit">d</string>
     <string name="mon">Mon</string>
     <string name="tue">Tue</string>
     <string name="wed">Wed</string>

@@ -550,13 +550,10 @@ hanime1.me以外のドメインは、特定の時間帯にhanime1.meにリダイ
     <string name="days">%1$d 日</string>
     <string name="counts">%1$d 回</string>
     <string name="has_cum_days">総射精</string>
-    <string name="today_checked">本日チェックイン済：</string>
-    <string name="times">回</string>
     <string name="not_checked_yet">まだチェックインしていません</string>
     <string name="checkin">チェックイン</string>
     <string name="clear_checkin">クリア</string>
     <string name="best_streak">最高連続</string>
-    <string name="day_unit">日</string>
     <string name="mon">月</string>
     <string name="tue">火</string>
     <string name="wed">水</string>

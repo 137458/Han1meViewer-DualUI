@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色模式沿用移除 Material 主题前的品牌主色。 -->
+    <color name="brand_primary">#FFB4AB</color>
+</resources>

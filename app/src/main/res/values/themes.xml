@@ -3,5 +3,7 @@
     <style name="Theme.Hanime" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowTranslucentStatus">false</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
+        <!-- 供 XML 矢量图标的 ?attr/colorPrimary 使用。 -->
+        <item name="colorPrimary">@color/brand_primary</item>
     </style>
 </resources>

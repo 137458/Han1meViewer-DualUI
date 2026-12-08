@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="red">#FFFF0000</color>
+    <!-- XML 矢量图标通过 ?attr/colorPrimary 取色；沿用移除 Material 主题前的品牌主色。 -->
+    <color name="brand_primary">#904A43</color>
 </resources>

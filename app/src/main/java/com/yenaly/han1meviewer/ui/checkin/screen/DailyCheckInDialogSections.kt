@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -345,7 +347,7 @@ internal fun ExistingRecordItem(
                 }
                 HanimeIconButton(
                     onClick = onDelete,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         Icons.Filled.Close,
@@ -414,7 +416,9 @@ internal fun ExistingRecordItem(
                                 MiuixTheme.colorScheme.onSurfaceVariantSummary
                             },
                             modifier = if (hasVideoCode) {
-                                Modifier.clickable { onNavigateToVideo(code) }
+                                Modifier.clickable(role = Role.Button) {
+                                    onNavigateToVideo(code)
+                                }
                             } else {
                                 Modifier
                             }
@@ -472,18 +476,18 @@ internal fun WatchHistoryItem(
         ) {
             AsyncImage(
                 model = watch.coverUrl,
-                contentDescription = null,
+                contentDescription = watch.title,
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .clickable(onClick = onNavigateToVideo),
+                    .clickable(role = Role.Button, onClick = onNavigateToVideo),
                 contentScale = ContentScale.Crop
             )
             Spacer(modifier = Modifier.width(8.dp))
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable(onClick = onClick)
+                    .clickable(role = Role.Button, onClick = onClick)
             ) {
                 Text(
                     text = watch.title,
@@ -496,7 +500,10 @@ internal fun WatchHistoryItem(
                 text = stringResource(R.string.dialog_add_sidedish),
                 style = MiuixTheme.textStyles.footnote2,
                 color = MiuixTheme.colorScheme.primary,
-                modifier = Modifier.clickable(onClick = onClick),
+                modifier = Modifier
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .heightIn(min = 48.dp)
+                    .wrapContentHeight(Alignment.CenterVertically),
             )
         }
     }
