@@ -14,7 +14,7 @@ ksp = "2.3.11"
 # Dependencies
 coreKtx = "1.19.0"
 appcompat = "1.8.0"
-material = "1.14.0"
+cardview = "1.0.0"
 coroutinesAndroid = "1.11.0"
 activity = "1.13.0"
 fragment = "1.9.0"
@@ -69,9 +69,9 @@ coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version
 compose-avatar-cropper = { module = "cn.mucute:compose-avatar-cropper", version.ref = "composeAvatarCropper" }
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+androidx-cardview = { group = "androidx.cardview", name = "cardview", version.ref = "cardview" }
 crashx = { module = "io.github.tutorialsandroid:crashx", version.ref = "crashx" }
 firebase-database = { module = "com.google.firebase:firebase-database" }
-material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutinesAndroid" }
 # Jetpack
 lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycleViewModelKtx" }
@@ -160,7 +160,6 @@ androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit
 android-base = [
     "core-ktx",
     "appcompat",
-    "material",
     "coroutines-android"
 ]
 

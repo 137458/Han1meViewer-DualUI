@@ -308,7 +308,11 @@ dependencies {
     testImplementation(libs.androidx.ui.test.junit4)
     testImplementation(libs.konsist)
     androidTestImplementation(libs.test.junit)
-    implementation(libs.crashx)
+    implementation(libs.androidx.cardview)
+    implementation(libs.crashx) {
+        // CrashX 崩溃页只使用 AppCompat + CardView，Material Components 是其未使用的传递依赖。
+        exclude(group = "com.google.android.material", module = "material")
+    }
     // debugImplementation(libs.leak.canary)
 }
 

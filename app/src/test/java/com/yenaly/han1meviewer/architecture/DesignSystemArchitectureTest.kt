@@ -400,6 +400,51 @@ class DesignSystemArchitectureTest {
     }
 
     /**
+     * R9：Material 3 XML 主题、调色板与 Material Components 依赖必须从资源与构建脚本中退场。
+     *
+     * Compose Material 3 已由 R4/R8 锁死；本规则补上 XML 侧：
+     * - 主题父级不得再继承 Theme.Material3.*；
+     * - 资源中不得残留 md_theme_* 调色板；
+     * - 依赖坐标不得再出现 com.google.android.material。
+     */
+    @Test
+    fun `material3 theme palette and material components must be absent from resources and build files`() {
+        val appDir = resolveAppDir()
+        val resourceForbidden = listOf(
+            "Theme.Material3",
+            "md_theme_",
+        )
+        val catalogForbidden = listOf("com." + "google.android.material")
+        val violations = mutableListOf<String>()
+
+        val resDir = File(appDir, "src/main/res")
+        if (resDir.isDirectory) {
+            resDir.walkTopDown()
+                .filter { it.isFile && it.extension == "xml" }
+                .forEach { file ->
+                    if (resourceForbidden.any { file.readText().contains(it) }) {
+                        violations += file.relativeTo(appDir).invariantSeparatorsPath
+                    }
+                }
+        }
+
+        val catalog = File(appDir, "../gradle/libs.versions.toml").normalize()
+        if (catalog.isFile && catalogForbidden.any { catalog.readText().contains(it) }) {
+            violations += catalog.name
+        }
+
+        val buildScript = File(appDir, "build.gradle.kts")
+        if (buildScript.isFile && buildScript.readText().contains("libs.material")) {
+            violations += buildScript.name
+        }
+
+        assertTrue(
+            "R9 violation: Material3 主题/调色板/Material Components 依赖仍在 $violations",
+            violations.isEmpty(),
+        )
+    }
+
+    /**
      * R6：无状态层架构守卫。
      *
      * 演进边界说明：
