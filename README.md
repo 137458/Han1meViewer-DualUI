@@ -263,7 +263,7 @@ Han1meViewer/
 ├── CHANGELOG.md                  版本变更记录
 ├── NOTICE                        第三方组件归属声明
 ├── README.md                     项目说明
-└── README_TECH.md                历史技术说明与部分实现笔记
+└── README_TECH.md                技术架构与维护约定
 ```
 
 ## 🤝 贡献说明

@@ -10,4 +10,4 @@ Default five canonical triage labels (`needs-triage`, `needs-info`, `ready-for-a
 
 ### Domain docs
 
-Single-context layout (`CONTEXT.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.
+Architecture, module layout, data flow and conventions are documented in `README_TECH.md` at the repo root; no separate `CONTEXT.md` / `docs/adr/` glossary is maintained.
