@@ -1,17 +1,8 @@
 package com.yenaly.han1meviewer.ui.settings
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.content.Intent
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
 import android.util.Log
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -21,83 +12,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.yenaly.han1meviewer.constant.EMPTY_STRING
-import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.R
-import com.yenaly.han1meviewer.logic.Parser
-import com.yenaly.han1meviewer.logic.network.DohConfig
 import com.yenaly.han1meviewer.logic.network.HDns
 import com.yenaly.han1meviewer.logic.network.HProxySelector
 import com.yenaly.han1meviewer.logic.network.HanimeNetwork
-import com.yenaly.han1meviewer.logic.network.ServiceCreator
 import com.yenaly.han1meviewer.logic.prefs.AppDataStore
-import com.yenaly.han1meviewer.logic.prefs.NetworkSettings
-import com.yenaly.han1meviewer.logic.state.PageState
-import com.yenaly.han1meviewer.logic.session.logoutAndPersist
-import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
+import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
-import com.yenaly.han1meviewer.ui.component.dialog.InfoDialog
 import com.yenaly.han1meviewer.ui.navigation.settings.buildDomainOptions
-import com.yenaly.han1meviewer.util.ext.runAfterUiSettles
 import com.yenaly.han1meviewer.ui.settings.screen.DelayResultUi
 import com.yenaly.han1meviewer.ui.settings.screen.DohTestResultUi
 import com.yenaly.han1meviewer.ui.settings.screen.NetworkSettingsScreen
-import com.yenaly.han1meviewer.ui.settings.screen.NetworkSettingsUiState
-import com.yenaly.han1meviewer.util.ext.ActivityManager
 import com.yenaly.han1meviewer.util.ext.applicationContext
-import kotlinx.coroutines.launch
-import okhttp3.Request
-import top.yukonga.miuix.kmp.basic.Text
 import java.net.InetAddress
 import java.util.concurrent.Executors
-
-private enum class DohConflictTarget {
-    EnableDoH,
-    EnableBuiltInHosts,
-}
-
-private fun saveDohSettings(
-    enabled: Boolean,
-    preset: String,
-    url: String,
-    bootstrapIps: String,
-    timeoutSeconds: Int,
-    transform: (NetworkSettings) -> NetworkSettings = { it },
-) {
-    AppDataStore.settings.set {
-        it.copy(
-            network = transform(
-                it.network.copy(
-                    useDoH = enabled,
-                    dohPreset = preset,
-                    dohCustomUrl = url,
-                    dohBootstrapIps = bootstrapIps,
-                    dohTimeoutSeconds = timeoutSeconds.coerceIn(1, 60),
-                )
-            )
-        )
-    }
-}
-
-@SuppressLint("LocalContextGetResourceValueCall")
-/** 网络设置页的对话框状态；同一时刻只会出现一个。 */
-private sealed interface NetworkDialog {
-    data object DomainRestart : NetworkDialog
-    data object HostsRestart : NetworkDialog
-    data class CustomHostsValidation(val errors: List<String>) : NetworkDialog
-    data object CustomMirrorValidation : NetworkDialog
-    data object CustomMirrorWarning : NetworkDialog
-    data object DohConflict : NetworkDialog
-    data object Socks5Warning : NetworkDialog
-    data object ApplyDeepLinks : NetworkDialog
-}
 
 @Composable
 fun NetworkSettingsRouteScreen() {
@@ -129,7 +61,6 @@ fun NetworkSettingsRouteScreen() {
     val uiState = remember(settings, context) { buildNetworkSettingsUiState(context) }
     val networkTimeoutText = stringResource(R.string.network_timeout_text)
     val invalidIpOrPort = stringResource(R.string.invalid_ip_or_port)
-    val actionNotSupport = stringResource(R.string.action_app_open_by_default_settings_not_support)
     val customMirrorSiteInvalid = stringResource(R.string.custom_mirror_site_invalid)
     val customMirrorSiteTesting = stringResource(R.string.custom_mirror_site_testing)
     fun stopDelayTest() {
@@ -377,306 +308,33 @@ fun NetworkSettingsRouteScreen() {
         onOpenApplyDeepLinks = { dialog = NetworkDialog.ApplyDeepLinks },
     )
 
-    ConfirmDialog(
-        visible = dialog is NetworkDialog.DomainRestart,
-        title = stringResource(R.string.attention),
-        message = stringResource(R.string.domain_change_tips).trimIndent(),
-        confirmText = stringResource(R.string.confirm),
-        dismissText = stringResource(R.string.cancel),
-        cancelable = false,
-        onConfirm = {
-            dialog = null
-            // 等设置落盘后再重启进程，否则新域名可能来不及保存
-            coroutineScope.launch {
-                AppDataStore.settings.update { s ->
-                    s.copy(
-                        network = s.network.copy(
-                            domainName = pendingDomainValue.ifEmpty { s.network.domainName },
-                            selectedBaseUrl = pendingDomainValue.ifEmpty { s.network.selectedBaseUrl },
-                            useCustomMirrorSite = pendingUseCustomMirrorSite,
-                            customMirrorSite = pendingCustomMirrorSite,
-                            appendCustomMirrorPath = pendingAppendCustomMirrorPath,
-                        )
-                    )
-                }
-                logoutAndPersist()
-                coroutineScope.runAfterUiSettles {
-                    ActivityManager.restart(killProcess = true)
-                }
-            }
-        },
-        onDismiss = {
+    NetworkSettingsDialogs(
+        dialog = dialog,
+        onDialogChange = { dialog = it },
+        context = context,
+        coroutineScope = coroutineScope,
+        pendingDomainValue = pendingDomainValue,
+        pendingUseCustomMirrorSite = pendingUseCustomMirrorSite,
+        pendingCustomMirrorSite = pendingCustomMirrorSite,
+        pendingAppendCustomMirrorPath = pendingAppendCustomMirrorPath,
+        onResetPendingDomain = {
             pendingDomainValue = ""
             pendingUseCustomMirrorSite = Preferences.useCustomMirrorSite
             pendingCustomMirrorSite = Preferences.customMirrorSite
             pendingAppendCustomMirrorPath = Preferences.appendCustomMirrorPath
             dialog = null
         },
-    )
-
-    if (dialog is NetworkDialog.CustomMirrorValidation) {
-        InfoDialog(
-            visible = true,
-            title = stringResource(R.string.attention),
-            message = stringResource(R.string.custom_mirror_site_invalid),
-            onConfirm = { dialog = null },
-        )
-    }
-
-    ConfirmDialog(
-        visible = dialog is NetworkDialog.HostsRestart,
-        title = stringResource(R.string.attention),
-        message = stringResource(R.string.restart_or_not_working, EMPTY_STRING),
-        confirmText = stringResource(R.string.confirm),
-        dismissText = stringResource(R.string.cancel),
-        cancelable = false,
-        onConfirm = {
-            dialog = null
-            coroutineScope.runAfterUiSettles {
-                ActivityManager.restart(killProcess = true)
-            }
-        },
-        onDismiss = { dialog = null },
-    )
-
-    val validationErrors = dialog as? NetworkDialog.CustomHostsValidation
-    if (validationErrors != null) {
-        InfoDialog(
-            visible = true,
-            title = stringResource(R.string.attention),
-            message = validationErrors.errors.joinToString("\n"),
-            onConfirm = { dialog = null },
-        )
-    }
-
-    ConfirmDialog(
-        visible = dialog is NetworkDialog.CustomMirrorWarning,
-        title = stringResource(R.string.attention),
-        message = stringResource(R.string.custom_mirror_site_warning),
-        confirmText = stringResource(R.string.confirm),
-        dismissText = stringResource(R.string.cancel),
-        cancelable = false,
-        onConfirm = {
-            dialog = null
-            dialog = NetworkDialog.DomainRestart
-        },
-        onDismiss = {
+        onResetPendingMirror = {
             pendingUseCustomMirrorSite = Preferences.useCustomMirrorSite
             pendingCustomMirrorSite = Preferences.customMirrorSite
             pendingAppendCustomMirrorPath = Preferences.appendCustomMirrorPath
             dialog = null
         },
+        dohConflictTarget = pendingDohConflictTarget,
+        pendingDohEnabled = pendingDohEnabled,
+        pendingDohPreset = pendingDohPreset,
+        pendingDohCustomUrl = pendingDohCustomUrl,
+        pendingDohBootstrapIps = pendingDohBootstrapIps,
+        pendingDohTimeoutSeconds = pendingDohTimeoutSeconds,
     )
-
-    ConfirmDialog(
-        visible = dialog is NetworkDialog.DohConflict,
-        title = stringResource(R.string.attention),
-        message = stringResource(R.string.doh_conflict_message),
-        confirmText = stringResource(R.string.confirm),
-        dismissText = stringResource(R.string.cancel),
-        cancelable = false,
-        onConfirm = {
-            when (pendingDohConflictTarget) {
-                DohConflictTarget.EnableDoH -> saveDohSettings(
-                    pendingDohEnabled, pendingDohPreset, pendingDohCustomUrl,
-                    pendingDohBootstrapIps, pendingDohTimeoutSeconds,
-                ) { it.copy(useBuiltInHosts = false) }
-
-                DohConflictTarget.EnableBuiltInHosts -> AppDataStore.settings.set {
-                    it.copy(network = it.network.copy(useDoH = false, useBuiltInHosts = true))
-                }
-            }
-            dialog = null
-            HanimeNetwork.rebuildNetwork()
-        },
-        onDismiss = { dialog = null },
-    )
-
-    if (dialog is NetworkDialog.Socks5Warning) {
-        InfoDialog(
-            visible = true,
-            title = stringResource(R.string.warning),
-            message = stringResource(R.string.mpv_socks5_warning),
-            onConfirm = { dialog = null },
-        )
-    }
-
-    if (dialog is NetworkDialog.ApplyDeepLinks) {
-        ConfirmDialog(
-            visible = true,
-            title = stringResource(R.string.apply_deep_links),
-            message = null,
-            confirmText = stringResource(R.string.go_to_settings),
-            dismissText = stringResource(R.string.cancel),
-            onDismiss = { dialog = null },
-            content = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.apply_deep_links_summary))
-                    Text(stringResource(R.string.apply_deep_links_tips))
-                    Image(
-                        painter = painterResource(R.drawable.apply_deep_links),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            },
-            onConfirm = {
-                dialog = null
-                try {
-                    val intent = Intent().apply {
-                        action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS
-                        } else {
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS
-                        }
-                        addCategory(Intent.CATEGORY_DEFAULT)
-                        data = "package:${context.packageName}".toUri()
-                        flags = Intent.FLAG_ACTIVITY_NO_HISTORY or
-                            Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
-                    }
-                    context.startActivity(intent)
-                } catch (e: Exception) {
-                    GlobalToasts.show(actionNotSupport, level = GlobalToasts.ToastLevel.WARNING)
-                    e.printStackTrace()
-                }
-            },
-        )
-    }
-}
-
-private fun buildNetworkSettingsUiState(context: Context): NetworkSettingsUiState {
-    return NetworkSettingsUiState(
-        domainName = Preferences.baseUrl,
-        domainDisplay = buildDomainOptions(context).firstOrNull { it.second == Preferences.baseUrl }?.first
-            ?: Preferences.baseUrl,
-        proxySummary = when (Preferences.proxyType) {
-            HProxySelector.TYPE_DIRECT -> context.getString(R.string.direct)
-            HProxySelector.TYPE_SYSTEM -> context.getString(R.string.system_proxy)
-            HProxySelector.TYPE_HTTP -> context.getString(
-                R.string.http_proxy,
-                Preferences.proxyIp,
-                Preferences.proxyPort
-            )
-
-            HProxySelector.TYPE_SOCKS -> context.getString(
-                R.string.socks_proxy,
-                Preferences.proxyIp,
-                Preferences.proxyPort
-            )
-
-            else -> context.getString(R.string.direct)
-        },
-        useBuiltInHosts = Preferences.useBuiltInHosts,
-        useBackupMediaCdn = Preferences.useBackupMediaCdn,
-        useCustomMirrorSite = Preferences.useCustomMirrorSite,
-        customMirrorSite = Preferences.customMirrorSite,
-        appendCustomMirrorPath = Preferences.appendCustomMirrorPath,
-        useDoH = Preferences.useDoH,
-        dohSummary = buildDohSummary(context),
-        delaySummary = context.getString(R.string.node_latency_sum),
-    )
-}
-
-private fun normalizeCustomMirrorSite(url: String): String? {
-    val trimmed = url.trim().trimEnd('/')
-    val uri = runCatching { trimmed.toUri() }.getOrNull() ?: return null
-    if (uri.scheme != "https" || uri.host.isNullOrBlank()) return null
-    if (!uri.query.isNullOrBlank() || !uri.fragment.isNullOrBlank()) return null
-    return url.trim()
-}
-
-private fun testCustomMirrorSite(context: Context, homeUrl: String, appendPath: Boolean): String {
-    return runCatching {
-        val request = Request.Builder().url(homeUrl).get().build()
-        ServiceCreator.hClient.newCall(request).execute().use { response ->
-            val finalUrl = response.request.url.toString()
-            val body = response.body.string()
-            if (!response.isSuccessful) {
-                return context.getString(
-                    R.string.custom_mirror_site_test_failed_http,
-                    response.code,
-                    finalUrl,
-                )
-            }
-
-            val apiBaseUrl = buildCustomMirrorApiBaseUrl(homeUrl, appendPath)
-            val watchTestResult = testCustomMirrorWatchUrl(context, apiBaseUrl)
-            when (val parseResult = Parser.homePageVer2(body)) {
-                is PageState.Success -> if (watchTestResult == null) {
-                    context.getString(
-                        R.string.custom_mirror_site_test_success,
-                        finalUrl,
-                        apiBaseUrl,
-                    )
-                } else {
-                    context.getString(
-                        R.string.custom_mirror_site_test_partial_success,
-                        finalUrl,
-                        apiBaseUrl,
-                        watchTestResult,
-                    )
-                }
-
-                is PageState.Error -> context.getString(
-                    R.string.custom_mirror_site_test_parse_failed,
-                    finalUrl,
-                    parseResult.throwable.message ?: parseResult.throwable::class.java.simpleName,
-                )
-
-                PageState.Loading, PageState.NoMoreData, PageState.Empty -> context.getString(
-                    R.string.custom_mirror_site_test_parse_failed,
-                    finalUrl,
-                    context.getString(R.string.loading),
-                )
-            }
-        }
-    }.getOrElse { throwable ->
-        context.getString(
-            R.string.custom_mirror_site_test_failed,
-            throwable.message ?: throwable::class.java.simpleName,
-        )
-    }
-}
-
-private fun testCustomMirrorWatchUrl(context: Context, apiBaseUrl: String): String? {
-    return runCatching {
-        val url = apiBaseUrl + "search"
-        val request = Request.Builder().url(url).get().build()
-        ServiceCreator.hClient.newCall(request).execute().use { response ->
-            if (response.isSuccessful) {
-                null
-            } else {
-                context.getString(
-                    R.string.custom_mirror_site_watch_test_failed_http,
-                    response.code,
-                    response.request.url.toString(),
-                )
-            }
-        }
-    }.getOrElse { throwable ->
-        context.getString(
-            R.string.custom_mirror_site_watch_test_failed,
-            throwable.message ?: throwable::class.java.simpleName,
-        )
-    }
-}
-
-private fun buildCustomMirrorApiBaseUrl(homeUrl: String, appendPath: Boolean): String {
-    val url = if (appendPath) homeUrl else {
-        val uri = homeUrl.toUri()
-        "${uri.scheme}://${uri.encodedAuthority}"
-    }
-    return if (url.endsWith('/')) url else "$url/"
-}
-
-private fun buildDohSummary(context: Context): String {
-    if (!Preferences.useDoH) return context.getString(R.string.doh_disabled_summary)
-    if (Preferences.useBuiltInHosts) return context.getString(R.string.doh_conflict_message)
-    val core = if (Preferences.dohPreset == "custom") {
-        Preferences.dohCustomUrl.ifBlank { context.getString(R.string.custom) }
-    } else {
-        DohConfig.selectedPreset().title
-    }
-    val bootstrap = DohConfig.bootstrapIps().takeIf { it.isNotEmpty() }?.joinToString()
-    return if (bootstrap != null) "$core\nBootstrap: $bootstrap" else core
 }

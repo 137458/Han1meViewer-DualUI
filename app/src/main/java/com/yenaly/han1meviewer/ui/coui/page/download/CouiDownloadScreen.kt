@@ -2,26 +2,17 @@
 
 package com.yenaly.han1meviewer.ui.coui.page.download
 
-import android.content.Context
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -34,13 +25,9 @@ import com.yenaly.han1meviewer.logic.entity.download.VideoWithCategories
 import com.yenaly.han1meviewer.logic.model.DownloadHeaderNode
 import com.yenaly.han1meviewer.logic.model.DownloadItemNode
 import com.yenaly.han1meviewer.logic.prefs.Preferences
-import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiAlertDialog
-import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
-import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
-import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
@@ -62,7 +49,6 @@ import com.yenaly.han1meviewer.util.file.SafFileManager
 import com.yenaly.han1meviewer.util.file.openDownloadedHanimeVideoLocally
 import com.yenaly.han1meviewer.worker.HanimeDownloadManager
 import kotlinx.coroutines.flow.map
-import top.yukonga.miuix.kmp.basic.TextField
 
 /** 下载页的对话框状态；同一时刻只会出现一个。 */
 private sealed interface CouiDownloadDialog {
@@ -453,100 +439,6 @@ fun CouiDownloadScreen(key: DownloadRoute) {
         },
         onDismiss = { pendingBatchMoveConfirm = null },
     )
-}
-
-/**
- * 下载页无状态内容：分类栏、排序栏、搜索框与三态宿主。
- *
- * @param uiState 页面 UI 状态
- * @param pageState 三态（加载 / 空 / 成功）
- * @param listState 已下载列表滚动状态
- * @param query 搜索词
- * @param sort 排序方式
- * @param searchVisible 搜索框是否展开
- * @param onQueryChange 搜索词变化
- * @param onSortChange 排序变化
- * @param onEvent 用户交互事件回调
- * @param onRetry 错误态重试
- */
-@Composable
-fun CouiDownloadContent(
-    uiState: DownloadUiState,
-    pageState: PageState<Unit>,
-    listState: LazyListState,
-    query: String,
-    sort: DownloadSort,
-    searchVisible: Boolean,
-    onQueryChange: (String) -> Unit,
-    onSortChange: (DownloadSort) -> Unit,
-    onEvent: (DownloadEvent) -> Unit,
-    onRetry: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-) {
-    val tabs = listOf(stringResource(R.string.downloading), stringResource(R.string.downloaded))
-    val sortLabels = DownloadSort.entries.map { stringResource(it.labelRes) }
-
-    Column(modifier = modifier.fillMaxSize()) {
-        CouiChipRow(
-            items = tabs,
-            selectedIndex = uiState.currentPage,
-            onSelect = { page -> onEvent(DownloadEvent.OnPageChange(page)) },
-            modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
-        )
-        if (uiState.currentPage == 1) {
-            if (searchVisible) {
-                val queryState = rememberTextFieldState(initialText = query)
-                val latestQuery by rememberUpdatedState(query)
-                val latestOnQueryChange by rememberUpdatedState(onQueryChange)
-                LaunchedEffect(query) {
-                    if (queryState.text.toString() != query) {
-                        queryState.setTextAndPlaceCursorAtEnd(query)
-                    }
-                }
-                LaunchedEffect(queryState) {
-                    snapshotFlow { queryState.text.toString() }
-                        .collect { text ->
-                            if (text != latestQuery) {
-                                latestOnQueryChange(text)
-                            }
-                        }
-                }
-                TextField(
-                    state = queryState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space4),
-                    label = stringResource(R.string.search_downloaded_hint),
-                    useLabelAsPlaceholder = true,
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                )
-            }
-            CouiChipRow(
-                items = sortLabels,
-                selectedIndex = DownloadSort.entries.indexOf(sort),
-                onSelect = { index -> onSortChange(DownloadSort.entries[index]) },
-                modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space4),
-            )
-        }
-        CouiPageStateHost(
-            state = pageState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            emptyHint = stringResource(R.string.empty_content),
-            loadingMessage = stringResource(R.string.loading),
-            onRetry = onRetry,
-        ) { _ ->
-            when (uiState.currentPage) {
-                0 -> DownloadingScreen(uiState = uiState, onEvent = onEvent)
-                else -> DownloadedScreen(
-                    uiState = uiState,
-                    listState = listState,
-                    onEvent = onEvent,
-                )
-            }
-        }
-    }
 }
 
 /** 分组展开状态的可保存映射：Map<Int, Boolean> ↔ ArrayList<String>。 */

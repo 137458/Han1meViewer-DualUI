@@ -39,29 +39,9 @@ import com.yenaly.han1meviewer.ui.home.HomeRouteScreen
 import com.yenaly.han1meviewer.ui.library.FavVideoRouteScreen
 import com.yenaly.han1meviewer.ui.library.WatchHistoryRouteScreen
 import com.yenaly.han1meviewer.ui.library.WatchLaterRouteScreen
-import com.yenaly.han1meviewer.ui.navigation.settings.AboutAppRoute
-import com.yenaly.han1meviewer.ui.navigation.settings.DownloadSettingsRoute
-import com.yenaly.han1meviewer.ui.settings.DownloadSettingsRouteScreen
-import com.yenaly.han1meviewer.ui.navigation.settings.HKeyframeSettingsRoute
-import com.yenaly.han1meviewer.ui.settings.HKeyframeSettingsRouteScreen
-import com.yenaly.han1meviewer.ui.navigation.settings.HKeyframesRoute
-import com.yenaly.han1meviewer.ui.settings.HKeyframesRouteScreen
-import com.yenaly.han1meviewer.ui.settings.HKeyframesTopBarActions
 import com.yenaly.han1meviewer.ui.navigation.settings.HomeSettingsRoute
-import com.yenaly.han1meviewer.ui.navigation.settings.MpvPlayerSettingsRoute
-import com.yenaly.han1meviewer.ui.settings.MpvPlayerSettingsRouteScreen
-import com.yenaly.han1meviewer.ui.navigation.settings.NetworkSettingsRoute
-import com.yenaly.han1meviewer.ui.settings.NetworkSettingsRouteScreen
-import com.yenaly.han1meviewer.ui.navigation.settings.PlayerSettingsRoute
-import com.yenaly.han1meviewer.ui.settings.PlayerSettingsRouteScreen
-import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategory
 import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategoryRoute
-import com.yenaly.han1meviewer.ui.settings.SettingsCategoryRouteScreen
 import com.yenaly.han1meviewer.ui.navigation.settings.SettingsDestinationSpec
-import com.yenaly.han1meviewer.ui.navigation.settings.SettingsHomeRouteScreen
-import com.yenaly.han1meviewer.ui.navigation.settings.SettingsScaffold
-import com.yenaly.han1meviewer.ui.navigation.settings.SharedHKeyframesRoute
-import com.yenaly.han1meviewer.ui.settings.SharedHKeyframesRouteScreen
 import com.yenaly.han1meviewer.ui.account.screen.AccountScreen
 import com.yenaly.han1meviewer.ui.account.screen.AvatarCropScreen
 import com.yenaly.han1meviewer.ui.creatorcenter.screen.CreatorCenterScreen
@@ -69,7 +49,6 @@ import com.yenaly.han1meviewer.ui.library.screen.ContentLibraryScreen
 import com.yenaly.han1meviewer.ui.playlist.MyPlaylistRouteScreen
 import com.yenaly.han1meviewer.ui.preview.PreviewRouteScreen
 import com.yenaly.han1meviewer.ui.account.screen.ProfileScreen
-import com.yenaly.han1meviewer.ui.settings.screen.AboutAppScreen
 import com.yenaly.han1meviewer.ui.search.SearchRouteScreen
 import com.yenaly.han1meviewer.ui.subscription.SubscriptionRouteScreen
 import com.yenaly.han1meviewer.ui.video.VideoRouteScreen
@@ -266,148 +245,7 @@ fun MainNavHost(
                 )
             }
         }
-        screen<AboutAppRoute> { key ->
-            SkinRoute(key) {
-                SettingsScaffold(
-                    navigator = navigator,
-                    fallbackDestination = HomeSettingsRoute,
-                ) {
-                    AboutAppScreen()
-                }
-            }
-        }
-        screen<HomeSettingsRoute> { key ->
-            SkinRoute(key) {
-                SettingsScaffold(
-                    navigator = navigator,
-                    fallbackDestination = HomeRoute,
-                ) {
-                    SettingsHomeRouteScreen(
-                        onOpenCategory = { category ->
-                            navigator.navigateSettingsCategoryDestination(category)
-                        },
-                    )
-                }
-            }
-        }
-        screen<SettingsCategoryRoute> { key ->
-            SkinRoute(key) {
-                val category = SettingsCategory.fromKey(key.categoryKey)
-                    ?: SettingsCategory.Appearance
-                SettingsScaffold(
-                    navigator = navigator,
-                    fallbackDestination = HomeSettingsRoute,
-                ) {
-                    SettingsCategoryRouteScreen(
-                        category = category,
-                        activity = activity,
-                        onNavigateToPlayerSettings = {
-                            navigator.navigateSettingsDestination(PlayerSettingsRoute)
-                        },
-                        onNavigateToHKeyframes = {
-                            navigator.navigateSettingsDestination(HKeyframesRoute)
-                        },
-                        onNavigateToSharedHKeyframes = {
-                            navigator.navigateSettingsDestination(SharedHKeyframesRoute)
-                        },
-                        onNavigateToAboutPage = {
-                            navigator.navigateSettingsDestination(AboutAppRoute)
-                        },
-                    )
-                }
-            }
-        }
-        screen<PlayerSettingsRoute> { key ->
-            SkinRoute(key) {
-                SettingsScaffold(
-                    navigator = navigator,
-                    fallbackDestination = HomeSettingsRoute,
-                ) {
-                    PlayerSettingsRouteScreen(
-                        onNavigateToMpvSettings = {
-                            navigator.navigateSettingsDestination(MpvPlayerSettingsRoute)
-                        },
-                    )
-                }
-            }
-        }
-        screen<NetworkSettingsRoute> { key ->
-            SkinRoute(key) {
-                SettingsScaffold(
-                    navigator = navigator,
-                    fallbackDestination = HomeSettingsRoute,
-                ) {
-                    NetworkSettingsRouteScreen()
-                }
-            }
-        }
-        screen<DownloadSettingsRoute> { key ->
-            SkinRoute(key) {
-                SettingsScaffold(
-                    navigator = navigator,
-                    fallbackDestination = HomeSettingsRoute,
-                ) {
-                    DownloadSettingsRouteScreen(activity = activity)
-                }
-            }
-        }
-        screen<MpvPlayerSettingsRoute> { key ->
-            SkinRoute(key) {
-                SettingsScaffold(
-                    navigator = navigator,
-                    fallbackDestination = PlayerSettingsRoute,
-                ) {
-                    MpvPlayerSettingsRouteScreen()
-                }
-            }
-        }
-        screen<HKeyframesRoute> { key ->
-            SkinRoute(key) {
-                var importDialogVisible by remember { mutableStateOf(false) }
-                SettingsScaffold(
-                    navigator = navigator,
-                    fallbackDestination = HKeyframeSettingsRoute,
-                    actions = {
-                        HKeyframesTopBarActions(onImportClick = { importDialogVisible = true })
-                    },
-                ) {
-                    HKeyframesRouteScreen(
-                        onOpenVideo = onNavigateToVideo,
-                        importDialogVisible = importDialogVisible,
-                        onImportDialogDismiss = { importDialogVisible = false },
-                    )
-                }
-            }
-        }
-        screen<SharedHKeyframesRoute> { key ->
-            SkinRoute(key) {
-                SettingsScaffold(
-                    navigator = navigator,
-                    fallbackDestination = HKeyframeSettingsRoute,
-                ) {
-                    SharedHKeyframesRouteScreen(
-                        onOpenVideo = onNavigateToVideo,
-                    )
-                }
-            }
-        }
-        screen<HKeyframeSettingsRoute> { key ->
-            SkinRoute(key) {
-                SettingsScaffold(
-                    navigator = navigator,
-                    fallbackDestination = HomeSettingsRoute,
-                ) {
-                    HKeyframeSettingsRouteScreen(
-                        onNavigateToHKeyframes = {
-                            navigator.navigateSettingsDestination(HKeyframesRoute)
-                        },
-                        onNavigateToSharedHKeyframes = {
-                            navigator.navigateSettingsDestination(SharedHKeyframesRoute)
-                        },
-                    )
-                }
-            }
-        }
+        registerSettingsDestinations(activity, navigator, onNavigateToVideo)
         screen<SearchRoute> { key ->
             SkinRoute(key) {
                 SearchRouteScreen(
@@ -523,13 +361,13 @@ private fun Scene<*>.topKey(): Any? =
  * NavEntry.key 在 Navigation 3 中是私有的（对外只暴露 contentKey 字符串），
  * 转场方向判断（如自动连播、双栏设置切换）需要原始类型化 key，故经由此通道传递。
  */
-private inline fun <reified K : NavKey> EntryProviderScope<NavKey>.screen(
+internal inline fun <reified K : NavKey> EntryProviderScope<NavKey>.screen(
     noinline content: @Composable (K) -> Unit,
 ) {
     entry<K>(metadata = { mapOf(NAV_KEY_METADATA to it) }, content = content)
 }
 
-private const val NAV_KEY_METADATA = "com.yenaly.han1meviewer.NAV_KEY"
+internal const val NAV_KEY_METADATA = "com.yenaly.han1meviewer.NAV_KEY"
 
 private fun Any?.isAutoPlayVideo(): Boolean = (this as? VideoRoute)?.autoPlay == true
 
