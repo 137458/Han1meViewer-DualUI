@@ -34,11 +34,11 @@ import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.ReportReason
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
+import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
-import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Surface as MiuixSurface
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
@@ -121,7 +121,7 @@ internal fun CommentReplyBar(
                     lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 5),
                     cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
                 )
-                MiuixIconButton(
+                HanimeIconButton(
                     onClick = onSend,
                     modifier = Modifier.size(48.dp),
                 ) {

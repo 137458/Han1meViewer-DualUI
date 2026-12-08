@@ -8,22 +8,16 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +36,6 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -51,7 +44,6 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.HKeyframeEntity
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
-import com.yenaly.han1meviewer.ui.component.animation.WalkingCatAnimation
 import com.yenaly.han1meviewer.ui.player.HanimePlayerController
 import com.yenaly.han1meviewer.ui.player.PlayerDefaults
 import com.yenaly.han1meviewer.ui.player.PlayerEvent
@@ -62,14 +54,11 @@ import kotlinx.coroutines.delay
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration.Companion.milliseconds
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * keepScreenOn 的最后写入者：多个播放页共享 Activity 根 View，转场期间同时
@@ -497,7 +486,13 @@ fun HanimeVideoPlayer(
                     } else {
                         Icons.Outlined.LockOpen
                     },
-                    contentDescription = null,
+                    contentDescription = stringResource(
+                        if (uiState.isGestureLocked) {
+                            R.string.unlock_gesture
+                        } else {
+                            R.string.lock_gesture
+                        }
+                    ),
                     tint = Color.White,
                 )
             }
@@ -667,113 +662,6 @@ fun HanimeVideoPlayer(
                     onDeleteKeyframe(keyframe)
                 },
             )
-        }
-    }
-}
-
-/**
- * 播放器中部区域：加载指示 / 播放暂停按钮 / 重试卡片。
- */
-@Composable
-private fun PlayerCenterArea(
-    state: PlayerState,
-    controlsShown: Boolean,
-    onPlayClick: () -> Unit,
-    onPauseClick: () -> Unit,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        when (state) {
-            // 加载中
-            PlayerState.PREPARING, PlayerState.BUFFERING -> {
-                WalkingCatAnimation(modifier = Modifier.size(80.dp))
-            }
-
-            // 出错重试
-            PlayerState.ERROR -> {
-                RetryCard(onRetry = onRetry)
-            }
-
-            // 暂停/完成/未开始：大播放键
-            PlayerState.PAUSED,
-            PlayerState.COMPLETED,
-            PlayerState.IDLE -> {
-                HanimeIconButton(
-                    onClick = onPlayClick,
-                    modifier = Modifier.size(84.dp),
-                    backgroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.92f),
-                    cornerRadius = 42.dp,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.PlayArrow,
-                        contentDescription = stringResource(R.string.play),
-                        tint = MiuixTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(48.dp),
-                    )
-                }
-                if (state == PlayerState.COMPLETED) {
-                    Text(
-                        text = stringResource(R.string.player_replay),
-                        color = Color.White.copy(alpha = 0.8f),
-                        style = MiuixTheme.textStyles.footnote1,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 12.dp),
-                    )
-                }
-            }
-
-            // 播放中：控件可见时显示小暂停键
-            PlayerState.PLAYING -> {
-                if (controlsShown) {
-                    HanimeIconButton(onClick = onPauseClick) {
-                        Icon(
-                            imageVector = Icons.Outlined.Pause,
-                            contentDescription = stringResource(R.string.pause),
-                            tint = Color.White,
-                            modifier = Modifier.size(56.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * 加载失败重试卡片。
- */
-@Composable
-private fun RetryCard(onRetry: () -> Unit) {
-    Card(
-        cornerRadius = 28.dp,
-        insideMargin = PaddingValues(0.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.player_video_load_failed),
-                style = MiuixTheme.textStyles.title4,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = onRetry,
-                colors = ButtonDefaults.buttonColors(
-                    color = MiuixTheme.colorScheme.secondaryContainer,
-                    contentColor = MiuixTheme.colorScheme.onSecondaryContainer,
-                ),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = null,
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.player_click_retry))
-            }
         }
     }
 }

@@ -62,10 +62,7 @@ import com.yenaly.han1meviewer.util.file.SafFileManager
 import com.yenaly.han1meviewer.util.file.openDownloadedHanimeVideoLocally
 import com.yenaly.han1meviewer.worker.HanimeDownloadManager
 import kotlinx.coroutines.flow.map
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** 下载页的对话框状态；同一时刻只会出现一个。 */
 private sealed interface CouiDownloadDialog {

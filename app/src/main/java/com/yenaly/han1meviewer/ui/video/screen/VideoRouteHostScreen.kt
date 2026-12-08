@@ -17,8 +17,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -28,15 +26,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -52,20 +45,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
-import androidx.core.app.ShareCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -96,17 +83,12 @@ import com.yenaly.han1meviewer.logic.player.PlaybackLifecyclePolicy
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.player.VideoPageHost
-import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.dialog.PermissionSettingsDialog
-import com.yenaly.han1meviewer.ui.component.dialog.TextInputDialog
-import com.yenaly.han1meviewer.ui.component.dialog.TextInputField
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
-import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import com.yenaly.han1meviewer.ui.player.HanimePlayerController
 import com.yenaly.han1meviewer.ui.player.PlayerState
-import com.yenaly.han1meviewer.ui.player.PlayerUtils
 import com.yenaly.han1meviewer.ui.player.kernel.KernelType
 import com.yenaly.han1meviewer.ui.player.surface.rememberMovablePlayerSurface
 import com.yenaly.han1meviewer.ui.player.video.HanimeVideoPlayer
@@ -119,7 +101,6 @@ import com.yenaly.han1meviewer.util.ext.appScreenHeight
 import com.yenaly.han1meviewer.util.ext.appScreenWidth
 import com.yenaly.han1meviewer.util.ext.browse
 import com.yenaly.han1meviewer.util.ext.checkBadGuy
-import com.yenaly.han1meviewer.util.clip.copyToClipboard
 import com.yenaly.han1meviewer.util.file.loadAssetAs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -128,8 +109,6 @@ import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import com.yenaly.han1meviewer.util.ext.dp as dpToPx
-import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 播放页宿主的对话框状态；同一时刻只会出现一个。 */
 private sealed interface HostDialog {
@@ -1035,26 +1014,9 @@ fun VideoRouteHostScreen(
         // 小窗矩形来自 PiP 用途的 playerWindowBounds，若其不在当前屏内
         // （如全屏同时发生了旋转）则退化为纯淡入淡出。
         if (showFullscreenOverlay) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val p = fullscreenAnim.value
-                        val b = playerWindowBounds
-                        val rectValid = b.width > 0 && b.height > 0 &&
-                                b.right <= size.width && b.bottom <= size.height
-                        val sx0 = if (rectValid) b.width / size.width else 1f
-                        val sy0 = if (rectValid) b.height / size.height else 1f
-                        transformOrigin = TransformOrigin(0f, 0f)
-                        scaleX = lerp(sx0, 1f, p)
-                        scaleY = lerp(sy0, 1f, p)
-                        translationX = if (rectValid) lerp(b.left, 0f, p) else 0f
-                        translationY = if (rectValid) lerp(b.top, 0f, p) else 0f
-                        // 快速淡入（前 1/4 达到不透明），退出时接近收完才淡出，
-                        // 与黑色占位衔接避免闪烁
-                        alpha = (p * 4f).coerceIn(0f, 1f)
-                    }
-                    .background(Color.Black),
+            VideoFullscreenOverlay(
+                animation = fullscreenAnim,
+                windowBounds = playerWindowBounds,
             ) {
                 PlayerSlot(modifier = Modifier.fillMaxSize(), fullscreen = true)
             }
@@ -1064,12 +1026,8 @@ fun VideoRouteHostScreen(
     // ---------------- 对话框 ----------------
 
     unsubscribeArtist?.let { artist ->
-        ConfirmDialog(
-            visible = true,
-            title = activity.getString(R.string.unsubscribe_artist),
-            message = activity.getString(R.string.sure_to_unsubscribe),
-            confirmText = activity.getString(R.string.sure),
-            dismissText = activity.getString(R.string.no),
+        UnsubscribeArtistConfirmDialog(
+            activity = activity,
             onConfirm = {
                 unsubscribeArtist = null
                 actions.confirmUnsubscribe(artist)
@@ -1079,31 +1037,13 @@ fun VideoRouteHostScreen(
     }
 
     (dialog as? HostDialog.EditKeyframe)?.let { state ->
-        val keyframe = state.keyframe
-        TextInputDialog(
-            visible = true,
-            title = activity.getString(R.string.modify_h_keyframe),
-            fields = listOf(
-                TextInputField(
-                    label = activity.getString(R.string.position_ms),
-                    initialValue = keyframe.position.toString(),
-                    keyboardType = KeyboardType.Number,
-                    inputFilter = { it.isDigit() },
-                ),
-                TextInputField(
-                    label = activity.getString(R.string.prompt),
-                    initialValue = keyframe.prompt.orEmpty(),
-                ),
-            ),
-            confirmText = activity.getString(R.string.confirm),
-            dismissText = activity.getString(R.string.cancel),
-            onConfirm = { values ->
-                val pos = values.getOrElse(0) { keyframe.position.toString() }
-                    .toLongOrNull() ?: keyframe.position
-                val prompt = values.getOrElse(1) { keyframe.prompt.orEmpty() }
+        EditHKeyframeDialog(
+            activity = activity,
+            keyframe = state.keyframe,
+            onConfirm = { pos, prompt ->
                 viewModel.modifyHKeyframe(
                     route.videoCode,
-                    keyframe,
+                    state.keyframe,
                     HKeyframeEntity.Keyframe(position = pos, prompt = prompt),
                 )
                 dialog = null
@@ -1113,13 +1053,9 @@ fun VideoRouteHostScreen(
     }
 
     (dialog as? HostDialog.DeleteKeyframe)?.let { state ->
-        ConfirmDialog(
-            visible = true,
-            title = activity.getString(R.string.sure_to_delete),
-            message = PlayerUtils
-                .stringForTime(state.keyframe.position),
-            confirmText = activity.getString(R.string.confirm),
-            dismissText = activity.getString(R.string.cancel),
+        DeleteHKeyframeDialog(
+            activity = activity,
+            keyframe = state.keyframe,
             onConfirm = {
                 viewModel.removeHKeyframe(route.videoCode, state.keyframe)
                 dialog = null
@@ -1141,15 +1077,9 @@ fun VideoRouteHostScreen(
     )
 
     (dialog as? HostDialog.AddKeyframe)?.let { (currentPosition, title) ->
-        ConfirmDialog(
-            visible = true,
-            title = activity.getString(R.string.add_to_h_keyframe),
-            message = buildString {
-                appendLine(activity.getString(R.string.sure_to_add_to_h_keyframe))
-                append(activity.getString(R.string.current_position_d_ms, currentPosition))
-            },
-            confirmText = activity.getString(R.string.confirm),
-            dismissText = activity.getString(R.string.cancel),
+        AddHKeyframeDialog(
+            activity = activity,
+            positionMs = currentPosition,
             onConfirm = {
                 viewModel.appendHKeyframe(
                     keyframeEntity,
@@ -1166,112 +1096,6 @@ fun VideoRouteHostScreen(
                 dialog = null
             },
             onDismiss = { dialog = null },
-        )
-    }
-}
-
-/**
- * tabs 内容宿主：封装 [VideoRouteContent] 在分栏与折叠布局间的公共调用。
- */
-@Composable
-private fun VideoTabsHost(
-    activity: MainActivity,
-    videoCode: String,
-    localUri: String?,
-    videoState: PageState<*>,
-    viewModel: VideoViewModel,
-    commentViewModel: CommentViewModel,
-    fromDownload: Boolean,
-    pendingDownloadPrompt: DownloadPromptState?,
-    actions: VideoRouteActions,
-    stringLongPressShare: String,
-    pageHost: VideoPageHost,
-    modifier: Modifier = Modifier,
-    onCheckedQualityChange: (String?) -> Unit,
-    onPendingDownloadPromptChange: (DownloadPromptState?) -> Unit,
-    onDownloadPermissionDialogRequest: () -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    Box(modifier = modifier) {
-        VideoRouteContent(
-        videoCode = videoCode,
-        videoState = videoState,
-        videoViewModel = viewModel,
-        commentViewModel = commentViewModel,
-        fromDownload = fromDownload,
-        pendingDownloadPrompt = pendingDownloadPrompt,
-        onPendingDownloadPromptChange = onPendingDownloadPromptChange,
-        onRetry = { viewModel.getHanimeVideo(videoCode, localUri) },
-        onOpenVideo = { item -> activity.navigateToVideoDetail(item.videoCode) },
-        onOpenArtist = actions::openArtistSearch,
-        onNavigateToSearch = actions::openTagSearch,
-        onToggleSubscribe = actions::toggleArtistSubscription,
-        onToggleFavorite = actions::toggleFavorite,
-        onRateVideo = actions::rateVideo,
-        onManageMyList = actions::updateMyListSelection,
-        onQuickCheckIn = { record -> viewModel.quickCheckIn(videoCode, record) },
-        onPrepareDownload = { quality, video ->
-            onCheckedQualityChange(quality)
-            video?.let(actions::startDownloadFlow)
-        },
-        onConfirmDownloadPrompt = { video, autoGroupName ->
-            video?.let {
-                actions.confirmPendingDownload(it, pendingDownloadPrompt, autoGroupName)
-            }
-        },
-        onRequestOpenOfficialDownloadPage = actions::openOfficialDownloadPage,
-        onRequestOpenDownloadPermissionSettings = onDownloadPermissionDialogRequest,
-        onOpenWebPage = actions::openVideoWebPage,
-        onOpenOriginalComic = actions::openOriginalComic,
-        onOpenShare = { content, title ->
-            ShareCompat.IntentBuilder(activity)
-                .setType("text/plain")
-                .setText(content)
-                .setChooserTitle(title)
-                .startChooser()
-        },
-        onCopyText = {
-            it.copyToClipboard()
-            GlobalToasts.show(
-                activity.getString(R.string.copy_to_clipboard),
-                level = GlobalToasts.ToastLevel.INFO,
-            )
-        },
-        onIntroductionLinkClick = actions::openIntroductionLink,
-        stringLongPressShare = stringLongPressShare,
-        pageHost = pageHost,
-        )
-    }
-}
-
-/**
- * 分栏右栏折叠指示条。
- */
-@Composable
-private fun RelatedCollapseIndicator(
-    collapsed: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .clickable(onClick = onClick)
-            .background(MiuixTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MiuixIcon(
-            imageVector = if (collapsed) {
-                Icons.AutoMirrored.Filled.KeyboardArrowLeft
-            } else {
-                Icons.AutoMirrored.Filled.KeyboardArrowRight
-            },
-            contentDescription = null,
-            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            modifier = Modifier
-                .size(22.dp)
-                .clip(RoundedCornerShape(currentSkinShapes().capsuleCorner))
-                .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.72f)),
         )
     }
 }

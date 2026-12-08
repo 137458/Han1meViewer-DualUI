@@ -45,7 +45,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
-import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowBottomSheet
 import com.yenaly.han1meviewer.ui.preview.screen.currentDateCode as currentMonthCode
@@ -250,7 +249,7 @@ fun PreviewCommentRouteScreen(
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         scrollBehavior = scrollBehavior,
         actions = {
-            MiuixIconButton(
+            HanimeIconButton(
                 onClick = { shiftCommentMonth(-1) },
                 backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
             ) {

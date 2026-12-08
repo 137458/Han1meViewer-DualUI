@@ -1017,4 +1017,6 @@
     <string name="pause">暫停</string>
     <string name="enter_fullscreen">進入全螢幕</string>
     <string name="exit_fullscreen">退出全螢幕</string>
+    <string name="lock_gesture">鎖定手勢</string>
+    <string name="unlock_gesture">解除手勢鎖定</string>
 </resources>

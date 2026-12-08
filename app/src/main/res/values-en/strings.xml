@@ -980,4 +980,6 @@ Recommendations are as follows:\n
     <string name="pause">Pause</string>
     <string name="enter_fullscreen">Enter fullscreen</string>
     <string name="exit_fullscreen">Exit fullscreen</string>
+    <string name="lock_gesture">Lock gestures</string>
+    <string name="unlock_gesture">Unlock gestures</string>
 </resources>

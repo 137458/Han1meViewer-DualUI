@@ -984,4 +984,6 @@ hanime1.me以外のドメインは、特定の時間帯にhanime1.meにリダイ
     <string name="pause">一時停止</string>
     <string name="enter_fullscreen">全画面表示</string>
     <string name="exit_fullscreen">全画面解除</string>
+    <string name="lock_gesture">ジェスチャーをロック</string>
+    <string name="unlock_gesture">ジェスチャーロックを解除</string>
 </resources>
