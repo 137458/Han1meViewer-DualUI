@@ -47,6 +47,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalDivider
@@ -113,7 +114,7 @@ fun DownloadGroupHeader(
             }
             Surface(
                 onClick = onToggle,
-                shape = RoundedCornerShape(999.dp),
+                shape = RoundedCornerShape(currentSkinShapes().capsuleCorner),
                 color = MiuixTheme.colorScheme.secondaryContainer,
                 contentColor = MiuixTheme.colorScheme.onSecondaryContainer,
             ) {
@@ -205,7 +206,7 @@ fun DownloadedVideoCard(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(4.dp),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(currentSkinShapes().smallCorner),
                             color = if (isSelected)
                                 MiuixTheme.colorScheme.primary.copy(alpha = 0.9f)
                             else
@@ -244,7 +245,7 @@ fun DownloadedVideoCard(
                     ) {
                         Surface(
                             onClick = onOpenVideo,
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(currentSkinShapes().capsuleCorner),
                             color = MiuixTheme.colorScheme.tertiaryContainer,
                             contentColor = MiuixTheme.colorScheme.onTertiaryContainer,
                         ) {

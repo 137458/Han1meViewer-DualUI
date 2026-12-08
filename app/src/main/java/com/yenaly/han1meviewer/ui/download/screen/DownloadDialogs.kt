@@ -44,6 +44,7 @@ import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.list.verticalScrollbar
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -277,7 +278,7 @@ fun MoveGroupDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 240.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(currentSkinShapes().controlCorner))
                         .verticalScrollbar(
                             state = scrollState,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.4f),

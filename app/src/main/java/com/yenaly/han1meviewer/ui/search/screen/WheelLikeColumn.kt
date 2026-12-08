@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -60,7 +61,7 @@ fun <T> WheelLikeColumn(
                 val isSelected = value == selectedValue
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(currentSkinShapes().controlCorner),
                     color = if (isSelected) {
                         MiuixTheme.colorScheme.primary
                     } else {

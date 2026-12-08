@@ -25,6 +25,7 @@ import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
 import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -62,7 +63,7 @@ fun AnnouncementListDialog(
                 announcements.forEach { item ->
                     Surface(
                         color = MiuixTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(currentSkinShapes().smallCorner),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { selectedAnnouncement = item },

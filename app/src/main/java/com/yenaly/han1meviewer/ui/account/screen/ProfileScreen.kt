@@ -40,6 +40,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.settings.ExpressiveEntryCard
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -248,7 +249,7 @@ private fun ProfileHeaderCard(
 @Composable
 private fun SiteBadge(text: String) {
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(currentSkinShapes().capsuleCorner),
         color = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
     ) {
         Box(

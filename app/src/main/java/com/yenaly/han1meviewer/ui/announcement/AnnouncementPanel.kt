@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.Announcement
 import com.yenaly.han1meviewer.ui.component.list.AutoScrollEffect
@@ -40,6 +39,8 @@ import com.yenaly.han1meviewer.ui.component.layout.PageIndicator
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
 import com.yenaly.han1meviewer.ui.home.formatTimestamp
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import top.yukonga.miuix.kmp.basic.Icon
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -67,6 +68,7 @@ fun AnnouncementPanel(
 
     val pagerState = rememberPagerState(pageCount = { announcements.size })
     var allDialogVisible by remember { mutableStateOf(false) }
+    val shapes = currentSkinShapes()
 
     AutoScrollEffect(
         pagerState = pagerState,
@@ -76,7 +78,7 @@ fun AnnouncementPanel(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(shapes.controlCorner))
             .background(MiuixTheme.colorScheme.secondaryContainer)
     ) {
         HorizontalPager(
@@ -107,18 +109,18 @@ fun AnnouncementPanel(
                     Text(
                         text = stringResource(R.string.announcement),
                         color = MiuixTheme.colorScheme.onSecondaryContainer,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        letterSpacing = 0.1.sp,
+                        fontSize = HanimeTypeScale.LabelLarge.fontSize,
+                        lineHeight = HanimeTypeScale.LabelLarge.lineHeight,
+                        letterSpacing = HanimeTypeScale.LabelLarge.letterSpacing,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
                         text = formatTimestamp(item.timestamp),
                         color = MiuixTheme.colorScheme.onSecondaryContainer,
-                        fontSize = 11.sp,
-                        lineHeight = 16.sp,
-                        letterSpacing = 0.5.sp,
+                        fontSize = HanimeTypeScale.LabelSmall.fontSize,
+                        lineHeight = HanimeTypeScale.LabelSmall.lineHeight,
+                        letterSpacing = HanimeTypeScale.LabelSmall.letterSpacing,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -126,9 +128,9 @@ fun AnnouncementPanel(
                 Text(
                     text = item.title,
                     color = MiuixTheme.colorScheme.onSecondaryContainer,
-                    fontSize = 16.sp,
-                    lineHeight = 24.sp,
-                    letterSpacing = 0.15.sp,
+                    fontSize = HanimeTypeScale.TitleMedium.fontSize,
+                    lineHeight = HanimeTypeScale.TitleMedium.lineHeight,
+                    letterSpacing = HanimeTypeScale.TitleMedium.letterSpacing,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -137,9 +139,9 @@ fun AnnouncementPanel(
                 Text(
                     text = item.content,
                     color = MiuixTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    letterSpacing = 0.25.sp,
+                    fontSize = HanimeTypeScale.BodyMedium.fontSize,
+                    lineHeight = HanimeTypeScale.BodyMedium.lineHeight,
+                    letterSpacing = HanimeTypeScale.BodyMedium.letterSpacing,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
@@ -161,12 +163,12 @@ fun AnnouncementPanel(
             Text(
                 text = stringResource(R.string.view_all),
                 color = MiuixTheme.colorScheme.primary,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                letterSpacing = 0.5.sp,
+                fontSize = HanimeTypeScale.LabelMedium.fontSize,
+                lineHeight = HanimeTypeScale.LabelMedium.lineHeight,
+                letterSpacing = HanimeTypeScale.LabelMedium.letterSpacing,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(shapes.cardCorner))
                     .clickable { allDialogVisible = true }
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             )

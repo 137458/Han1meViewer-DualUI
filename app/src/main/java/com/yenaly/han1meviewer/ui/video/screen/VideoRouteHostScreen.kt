@@ -102,6 +102,7 @@ import com.yenaly.han1meviewer.ui.component.dialog.PermissionSettingsDialog
 import com.yenaly.han1meviewer.ui.component.dialog.TextInputDialog
 import com.yenaly.han1meviewer.ui.component.dialog.TextInputField
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import com.yenaly.han1meviewer.ui.player.HanimePlayerController
 import com.yenaly.han1meviewer.ui.player.PlayerState
@@ -1269,7 +1270,7 @@ private fun RelatedCollapseIndicator(
             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier
                 .size(22.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(RoundedCornerShape(currentSkinShapes().capsuleCorner))
                 .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.72f)),
         )
     }

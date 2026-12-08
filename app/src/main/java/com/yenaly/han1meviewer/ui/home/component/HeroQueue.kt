@@ -35,6 +35,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHeroItems
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.home.model.HomeHeroItem
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -75,7 +76,7 @@ fun HeroQueue(
 
     LazyColumn(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(currentSkinShapes().controlCorner))
             .background(MiuixTheme.colorScheme.surfaceContainerHigh),
         state = listState,
         contentPadding = PaddingValues(8.dp),
@@ -114,7 +115,7 @@ private fun HeroQueueItem(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(currentSkinShapes().smallCorner))
             .background(
                 if (isCurrent) MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
                 else Color.Transparent

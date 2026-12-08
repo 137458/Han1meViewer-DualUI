@@ -67,6 +67,7 @@ import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
+import com.yenaly.han1meviewer.ui.theme.HanimeSemanticColors
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import com.yenaly.han1meviewer.ui.theme.VideoNormalCardMinWidth
 import com.yenaly.han1meviewer.ui.playlist.viewmodel.MyPlayListViewModel
@@ -331,12 +332,12 @@ private fun PlaylistSheetContent(
                     HanimeIconButton(
                         onClick = { dialog = PlaylistSheetDialog.DeletePlaylistConfirm },
                         modifier = Modifier.size(40.dp),
-                        backgroundColor = Color.Red,
+                        backgroundColor = HanimeSemanticColors.Danger,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_baseline_delete_24),
                             contentDescription = stringResource(R.string.delete),
-                            tint = Color.White,
+                            tint = HanimeSemanticColors.OnDanger,
                         )
                     }
                     Spacer(Modifier.width(8.dp))
@@ -348,7 +349,7 @@ private fun PlaylistSheetContent(
                         Icon(
                             painter = painterResource(R.drawable.baseline_edit_24),
                             contentDescription = stringResource(R.string.edit),
-                            tint = Color.Red,
+                            tint = HanimeSemanticColors.Danger,
                         )
                     }
                 }

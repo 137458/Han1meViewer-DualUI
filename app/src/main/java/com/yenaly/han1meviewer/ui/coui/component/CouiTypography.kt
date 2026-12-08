@@ -14,18 +14,8 @@ import com.itos.coui.text.Text
  * COUI 的 GroupTitle / GroupFooter 自带起始对齐，其余按预设居中。
  */
 @Composable
-fun CouiTextTitle(text: String, modifier: Modifier = Modifier) {
-    Text(modifier = modifier, text = text, kind = CouiTextKind.HomeTitle)
-}
-
-@Composable
 fun CouiTextSection(text: String, modifier: Modifier = Modifier) {
     Text(modifier = modifier, text = text, kind = CouiTextKind.GroupTitle)
-}
-
-@Composable
-fun CouiTextBody(text: String, modifier: Modifier = Modifier) {
-    Text(modifier = modifier, text = text, kind = CouiTextKind.ItemTitle)
 }
 
 @Composable

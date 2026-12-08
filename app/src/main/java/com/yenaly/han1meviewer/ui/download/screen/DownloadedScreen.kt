@@ -43,6 +43,7 @@ import com.yenaly.han1meviewer.ui.component.preview.fakeDownloadedGroups
 import com.yenaly.han1meviewer.ui.component.preview.fakeDownloadedNodes
 import com.yenaly.han1meviewer.ui.download.model.DownloadEvent
 import com.yenaly.han1meviewer.ui.download.model.DownloadUiState
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -254,7 +255,10 @@ private fun BatchActionBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding(),
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        shape = RoundedCornerShape(
+            topStart = currentSkinShapes().cardCorner,
+            topEnd = currentSkinShapes().cardCorner,
+        ),
         shadowElevation = 12.dp,
         color = MiuixTheme.colorScheme.surfaceContainerHigh,
     ) {

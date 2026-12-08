@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -52,7 +53,7 @@ fun PlayerSlider(
             modifier = Modifier
                 .fillMaxWidth(buffered.coerceIn(0f, 1f))
                 .height(4.dp)
-                .clip(RoundedCornerShape(100))
+                .clip(RoundedCornerShape(currentSkinShapes().capsuleCorner))
                 .background(Color.White.copy(alpha = 0.32f))
         )
         Slider(

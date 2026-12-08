@@ -2,6 +2,7 @@
 
 package com.yenaly.han1meviewer.ui.skin
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
@@ -9,10 +10,10 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.theme.Colors
 
 /**
- * 预留的圆角规格结构定义。
+ * 双皮肤共用的圆角规格。
  *
- * 当前各皮肤基础件的圆角仍由各自默认规格（Miuix 默认 / COUI Dimens）提供，
- * 本结构保留作为双皮肤静态令牌的统一基线与后续收敛接口（与单测矩阵对齐）。
+ * 各皮肤基础件的圆角仍由自身默认规格（Miuix 默认 / COUI Dimens）提供；本结构作为静态令牌，
+ * 供业务组件在 HyperOS 与 ColorOS 下取到同一套圆角基线。
  */
 @Immutable
 data class SkinShapes(
@@ -22,6 +23,8 @@ data class SkinShapes(
     val useSquircle: Boolean = true,
     val sheetCorner: Dp = 28.dp,
     val dialogCorner: Dp = 28.dp,
+    val extraSmallCorner: Dp = 4.dp,
+    val smallCorner: Dp = 8.dp,
 )
 
 /**
@@ -38,7 +41,8 @@ data class SkinMotion(
 
 /**
  * 一套皮肤的全部静态令牌。颜色使用 Miuix 的 [Colors]，
- * 使 ui/skin 不依赖 Material 3（见总计划书 §3.4 R2）；[shapes] 与 [motion] 当前为预留字段。
+ * 使 ui/skin 不依赖 Material 3（见总计划书 §3.4 R2）；[shapes] 已作为业务组件圆角令牌消费，
+ * [motion] 当前仍为预留字段。
  */
 @Immutable
 data class SkinTokens(
@@ -56,3 +60,10 @@ val LocalUiSkin = compositionLocalOf { UiSkin.HYPEROS }
 
 /** 当前生效的令牌，未提供时为 null。 */
 val LocalSkinTokens = compositionLocalOf<SkinTokens?> { null }
+
+/** 预览等未注入令牌的环境统一回落的默认规格。 */
+private val DefaultSkinShapes = SkinShapes()
+
+/** 组合期内读取当前皮肤的圆角令牌，未注入时回落到默认规格。 */
+@Composable
+fun currentSkinShapes(): SkinShapes = LocalSkinTokens.current?.shapes ?: DefaultSkinShapes

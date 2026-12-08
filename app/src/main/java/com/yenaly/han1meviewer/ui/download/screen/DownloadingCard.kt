@@ -37,6 +37,7 @@ import com.yenaly.han1meviewer.logic.entity.download.HanimeDownloadEntity
 import com.yenaly.han1meviewer.logic.state.DownloadState
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import com.yenaly.han1meviewer.util.file.formatFileSizeV2
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -92,7 +93,7 @@ fun DownloadingItemCard(
                     modifier = Modifier
                         .width(136.dp)
                         .aspectRatio(16f / 9f)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(RoundedCornerShape(currentSkinShapes().controlCorner)),
                     contentScale = ContentScale.Crop,
                 )
 

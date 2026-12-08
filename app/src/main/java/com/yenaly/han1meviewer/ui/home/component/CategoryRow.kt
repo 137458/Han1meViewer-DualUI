@@ -27,6 +27,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import com.yenaly.han1meviewer.ui.component.video.rememberCardResponsiveWidth
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import com.yenaly.han1meviewer.ui.theme.SpacingLarge
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import top.yukonga.miuix.kmp.basic.Text
@@ -75,7 +76,7 @@ fun CategoryRow(
                 fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.primary,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(currentSkinShapes().cardCorner))
                     .clickable { onMoreClick() }
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             )

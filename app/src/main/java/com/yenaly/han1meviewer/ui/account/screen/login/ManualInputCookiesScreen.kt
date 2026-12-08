@@ -28,6 +28,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.dialog.InfoDialog
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
@@ -107,7 +108,7 @@ private fun CookieGuideDialog(onDismiss: () -> Unit) {
                     contentDescription = stringResource(R.string.cookies_import_desc),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp)),
+                        .clip(RoundedCornerShape(currentSkinShapes().smallCorner)),
                     contentScale = ContentScale.FillWidth,
                 )
             }

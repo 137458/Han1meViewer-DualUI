@@ -44,6 +44,7 @@ import coil3.compose.AsyncImage
 import com.yenaly.han1meviewer.R
 import top.yukonga.miuix.kmp.basic.Icon
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -165,7 +166,7 @@ fun PreviewImageViewerDialog(
                             .padding(bottom = 24.dp)
                             .background(
                                 MiuixTheme.colorScheme.surface.copy(alpha = 0.72f),
-                                RoundedCornerShape(999.dp)
+                                RoundedCornerShape(currentSkinShapes().capsuleCorner)
                             )
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,

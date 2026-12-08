@@ -21,11 +21,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.VideoComments
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import com.yenaly.han1meviewer.util.text.DisplayTextLocalizer
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -35,9 +36,6 @@ import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
-
-/** 评论卡片圆角，沿用 Miuix Card 默认值。 */
-private val VideoCommentCardCornerRadius = 16.dp
 
 /** 评论卡片内边距，与原 Column 的 12dp 内边距一致。 */
 private val VideoCommentCardInsideMargin = PaddingValues(12.dp)
@@ -108,7 +106,7 @@ fun VideoCommentCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        cornerRadius = VideoCommentCardCornerRadius,
+        cornerRadius = currentSkinShapes().cardCorner,
         insideMargin = VideoCommentCardInsideMargin,
         pressFeedbackType = PressFeedbackType.Sink,
         onClick = {},
@@ -137,9 +135,9 @@ fun VideoCommentCard(
                 ) {
                     Text(
                         text = comment.username,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        letterSpacing = 0.1.sp,
+                        fontSize = HanimeTypeScale.LabelLarge.fontSize,
+                        lineHeight = HanimeTypeScale.LabelLarge.lineHeight,
+                        letterSpacing = HanimeTypeScale.LabelLarge.letterSpacing,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -147,9 +145,9 @@ fun VideoCommentCard(
                     )
                     Text(
                         text = DisplayTextLocalizer.localizeRelativeTime(comment.date),
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        letterSpacing = 0.4.sp,
+                        fontSize = HanimeTypeScale.BodySmall.fontSize,
+                        lineHeight = HanimeTypeScale.BodySmall.lineHeight,
+                        letterSpacing = HanimeTypeScale.BodySmall.letterSpacing,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
@@ -165,9 +163,9 @@ fun VideoCommentCard(
             SelectionContainer {
                 Text(
                     text = comment.content,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    letterSpacing = 0.25.sp,
+                    fontSize = HanimeTypeScale.BodyMedium.fontSize,
+                    lineHeight = HanimeTypeScale.BodyMedium.lineHeight,
+                    letterSpacing = HanimeTypeScale.BodyMedium.letterSpacing,
                     color = MiuixTheme.colorScheme.onSurfaceContainer,
                 )
             }
@@ -188,9 +186,9 @@ fun VideoCommentCard(
                     )
                     Text(
                         text = comment.realLikesCount?.toString().orEmpty(),
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        letterSpacing = 0.1.sp,
+                        fontSize = HanimeTypeScale.LabelLarge.fontSize,
+                        lineHeight = HanimeTypeScale.LabelLarge.lineHeight,
+                        letterSpacing = HanimeTypeScale.LabelLarge.letterSpacing,
                         fontWeight = FontWeight.Medium,
                     )
                 }
@@ -215,9 +213,9 @@ fun VideoCommentCard(
                     )
                     Text(
                         text = stringResource(R.string.reply),
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        letterSpacing = 0.1.sp,
+                        fontSize = HanimeTypeScale.LabelLarge.fontSize,
+                        lineHeight = HanimeTypeScale.LabelLarge.lineHeight,
+                        letterSpacing = HanimeTypeScale.LabelLarge.letterSpacing,
                         fontWeight = FontWeight.Medium,
                     )
                 }
@@ -227,9 +225,9 @@ fun VideoCommentCard(
                 CommentActionButton(onClick = onViewMoreReplies) {
                     Text(
                         text = stringResource(R.string.view_more_replies, comment.replyCount ?: 0),
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        letterSpacing = 0.1.sp,
+                        fontSize = HanimeTypeScale.LabelLarge.fontSize,
+                        lineHeight = HanimeTypeScale.LabelLarge.lineHeight,
+                        letterSpacing = HanimeTypeScale.LabelLarge.letterSpacing,
                         fontWeight = FontWeight.Medium,
                     )
                 }

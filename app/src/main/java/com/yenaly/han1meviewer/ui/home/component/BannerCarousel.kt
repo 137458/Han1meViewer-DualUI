@@ -37,6 +37,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHeroItems
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.home.model.HomeHeroItem
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -71,7 +72,7 @@ fun BannerCarousel(
                     if (size != null) Modifier.size(size)
                     else Modifier.fillMaxWidth().aspectRatio(16f / 9f)
                 )
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(currentSkinShapes().controlCorner))
         ) {
             HorizontalPager(
                 state = pagerState,

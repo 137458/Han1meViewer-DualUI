@@ -64,6 +64,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.text.PasswordOutputMask
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.account.viewmodel.UserAccountViewModel
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -284,7 +285,7 @@ private fun AccountContent(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(currentSkinShapes().smallCorner),
                     color = MiuixTheme.colorScheme.secondaryContainer,
                     contentColor = MiuixTheme.colorScheme.onSecondaryContainer,
                 ) {
@@ -489,7 +490,7 @@ private fun AccountContent(
                 Row(
                     modifier = Modifier
                         .align(Alignment.Start)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(currentSkinShapes().smallCorner))
                         .clickable { context.browse("${HANIME_BASE_URL}password/reset") }
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,

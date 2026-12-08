@@ -89,6 +89,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import com.yenaly.han1meviewer.ui.theme.VideoNormalCardMinWidth
 import com.yenaly.han1meviewer.ui.theme.VideoSimplifiedCardMinWidth
@@ -524,7 +525,7 @@ fun SearchAppBar(
                 style = MiuixTheme.textStyles.button,
                 color = MiuixTheme.colorScheme.primary,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(currentSkinShapes().cardCorner))
                     .clickable { onOpenAdvancedSearch() }
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             )
@@ -810,7 +811,7 @@ private fun CriteriaChip(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(currentSkinShapes().capsuleCorner),
         color = containerColor,
         contentColor = contentColor,
     ) {

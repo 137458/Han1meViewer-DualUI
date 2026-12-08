@@ -38,6 +38,7 @@ import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
 import com.yenaly.han1meviewer.ui.home.saveImageToGallery
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
@@ -105,7 +106,7 @@ fun AnnouncementDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(180.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(currentSkinShapes().controlCorner))
                             .combinedClickable(
                                 onClick = { fullScreenImageVisible = true },
                                 onLongClick = { saveImageConfirmVisible = true },

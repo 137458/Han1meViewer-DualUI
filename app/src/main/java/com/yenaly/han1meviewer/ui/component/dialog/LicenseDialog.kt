@@ -29,6 +29,7 @@ import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryListScaffold
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -66,7 +67,7 @@ fun LicenseDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = maxListHeight)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(currentSkinShapes().controlCorner))
                 .background(MiuixTheme.colorScheme.surfaceContainer),
         ) {
             val libraries by produceLibraries(R.raw.aboutlibraries)

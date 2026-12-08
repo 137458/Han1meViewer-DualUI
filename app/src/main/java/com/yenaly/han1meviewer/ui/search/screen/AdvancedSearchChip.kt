@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -36,7 +37,7 @@ fun AdvancedSearchChip(
     // Miuix 侧没有 chip 组件：沿用自绘 Surface（M3 tonalElevation 无对应，改用 shadowElevation 表达选中）
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(currentSkinShapes().controlCorner))
             .heightIn(min = 52.dp),
         color = containerColor,
         contentColor = contentColor,

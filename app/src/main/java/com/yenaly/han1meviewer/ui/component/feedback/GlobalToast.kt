@@ -52,6 +52,8 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.graphics.drawable.toDrawable
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts.MAX_VISIBLE_COUNT
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.HanimeSemanticColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -343,7 +345,7 @@ internal fun ToastCard(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(currentSkinShapes().capsuleCorner),
         color = containerColor.copy(alpha = 0.8f),
         contentColor = foregroundColor,
         shadowElevation = 6.dp,
@@ -366,9 +368,9 @@ private val GlobalToasts.ToastLevel.defaultIcon: ImageVector
 
 @Composable
 internal fun toastColors(level: GlobalToasts.ToastLevel): Pair<Color, Color> = when (level) {
-    GlobalToasts.ToastLevel.INFO -> Color(0xFF1565C0) to Color.White
-    GlobalToasts.ToastLevel.SUCCESS -> Color(0xFF2E7D32) to Color.White
-    GlobalToasts.ToastLevel.WARNING -> Color(0xFFEF6C00) to Color.White
+    GlobalToasts.ToastLevel.INFO -> HanimeSemanticColors.Info to HanimeSemanticColors.OnSemantic
+    GlobalToasts.ToastLevel.SUCCESS -> HanimeSemanticColors.Success to HanimeSemanticColors.OnSemantic
+    GlobalToasts.ToastLevel.WARNING -> HanimeSemanticColors.Warning to HanimeSemanticColors.OnSemantic
     GlobalToasts.ToastLevel.ERROR -> MiuixTheme.colorScheme.error to MiuixTheme.colorScheme.onError
 }
 

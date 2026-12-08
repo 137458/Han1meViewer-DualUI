@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -120,14 +121,14 @@ fun GestureIndicatorOverlay(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp)
-                        .clip(RoundedCornerShape(100))
+                        .clip(RoundedCornerShape(currentSkinShapes().capsuleCorner))
                         .background(Color.White.copy(alpha = 0.16f)),
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(current.percent.coerceIn(0f, 1f))
                             .height(6.dp)
-                            .clip(RoundedCornerShape(100))
+                            .clip(RoundedCornerShape(currentSkinShapes().capsuleCorner))
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(

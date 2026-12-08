@@ -13,6 +13,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -35,7 +36,7 @@ fun BottomSheetHandler() {
                 .height(3.dp)
                 .background(
                     color = MiuixTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(currentSkinShapes().capsuleCorner),
                 )
                 .align(Alignment.Center),
         )

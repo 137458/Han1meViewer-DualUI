@@ -32,15 +32,14 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.VideoItemType
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeVideosItem
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import com.yenaly.han1meviewer.util.text.DisplayTextLocalizer
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
-
-/** 卡片圆角，与原 Surface 的 RoundedCornerShape(12.dp) 保持一致。 */
-private val VideoCardCornerRadius = 12.dp
 
 /**
  * 标准视频卡片项组件。
@@ -69,12 +68,13 @@ fun VideoCardItem(
 ) {
     val textFontSize = dimensionResource(id = R.dimen.video_view_and_time_and_duration).value.sp
     val iconSize = dimensionResource(id = R.dimen.view_view_and_time_icon_size)
+    val shapes = currentSkinShapes()
     val imageAspectRatio = if (isHorizontalCard) 16f / 9f else 3f / 4f
     // Miuix Card 没有 enabled 参数：不可点击态由「不传 onClick/onLongPress」表达，
     // 与原 combinedClickable(enabled = !isPlaying) 的语义一致。
     Card(
         modifier = modifier.fillMaxWidth(),
-        cornerRadius = VideoCardCornerRadius,
+        cornerRadius = shapes.controlCorner,
         insideMargin = PaddingValues(0.dp),
         pressFeedbackType = PressFeedbackType.Sink,
         onClick = if (isPlaying) null else ({ onClickVideosItem(videoItem.videoCode) }),
@@ -107,7 +107,7 @@ fun VideoCardItem(
                             .padding(top = 6.dp, end = 6.dp)
                             .background(
                                 color = Color.Black.copy(alpha = 0.65f),
-                                shape = RoundedCornerShape(4.dp)
+                                shape = RoundedCornerShape(shapes.extraSmallCorner)
                             )
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
@@ -196,9 +196,9 @@ fun VideoCardItem(
                             Text(
                                 text = stringResource(R.string.now_playing),
                                 color = MiuixTheme.colorScheme.onPrimary,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
-                                letterSpacing = 0.5.sp,
+                                fontSize = HanimeTypeScale.LabelMedium.fontSize,
+                                lineHeight = HanimeTypeScale.LabelMedium.lineHeight,
+                                letterSpacing = HanimeTypeScale.LabelMedium.letterSpacing,
                                 fontWeight = FontWeight.Bold,
                             )
                         }
@@ -210,9 +210,9 @@ fun VideoCardItem(
                 text = videoItem.title,
                 maxLines = 2,
                 minLines = 2,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                letterSpacing = 0.1.sp,
+                fontSize = HanimeTypeScale.LabelLarge.fontSize,
+                lineHeight = HanimeTypeScale.LabelLarge.lineHeight,
+                letterSpacing = HanimeTypeScale.LabelLarge.letterSpacing,
                 fontWeight = FontWeight.Medium,
                 overflow = TextOverflow.Ellipsis,
                 color = MiuixTheme.colorScheme.onSurface,
@@ -223,9 +223,9 @@ fun VideoCardItem(
             Text(
                 text = videoItem.currentArtist ?: "作者",
                 maxLines = 1,
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
-                letterSpacing = 0.5.sp,
+                fontSize = HanimeTypeScale.LabelSmall.fontSize,
+                lineHeight = HanimeTypeScale.LabelSmall.lineHeight,
+                letterSpacing = HanimeTypeScale.LabelSmall.letterSpacing,
                 fontWeight = FontWeight.Medium,
                 overflow = TextOverflow.Ellipsis,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
