@@ -29,12 +29,12 @@ import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.announcement.AnnouncementDialog
 import com.yenaly.han1meviewer.ui.checkin.viewmodel.CheckInCalendarViewModel
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
-import com.yenaly.han1meviewer.ui.component.dialog.TripleButtonDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
+import com.yenaly.han1meviewer.ui.coui.component.CouiTripleButtonDialog
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.home.model.HomeData
@@ -141,27 +141,25 @@ private fun CouiHomeScreen(activity: MainActivity) {
         )
     }
 
-    if (exitDialogVisible) {
-        TripleButtonDialog(
-            visible = true,
-            title = stringResource(R.string.confirm_to_exit),
-            message = stringResource(R.string.finished_masturbating),
-            negativeText = stringResource(R.string.do_more),
-            neutralText = stringResource(R.string.checkout_exit),
-            positiveText = stringResource(R.string.exit),
-            onNegative = { exitDialogVisible = false },
-            onNeutral = {
-                checkInViewModel.addRecord(
-                    LocalDate.now(),
-                    LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")),
-                    CheckInType.MASTURBATION.storeName, "", "",
-                )
-                activity.finish()
-            },
-            onPositive = { activity.finish() },
-            onDismiss = { exitDialogVisible = false },
-        )
-    }
+    CouiTripleButtonDialog(
+        visible = exitDialogVisible,
+        title = stringResource(R.string.confirm_to_exit),
+        message = stringResource(R.string.finished_masturbating),
+        negativeText = stringResource(R.string.do_more),
+        neutralText = stringResource(R.string.checkout_exit),
+        positiveText = stringResource(R.string.exit),
+        onNegative = { exitDialogVisible = false },
+        onNeutral = {
+            checkInViewModel.addRecord(
+                LocalDate.now(),
+                LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")),
+                CheckInType.MASTURBATION.storeName, "", "",
+            )
+            activity.finish()
+        },
+        onPositive = { activity.finish() },
+        onDismiss = { exitDialogVisible = false },
+    )
 
     announcement?.let { data ->
         AnnouncementDialog(

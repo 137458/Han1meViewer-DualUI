@@ -20,6 +20,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -36,6 +37,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiDialogActionStyle
+import com.itos.coui.dialog.Dialog
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
@@ -47,8 +51,6 @@ import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.logic.state.isPullRefreshing
-import com.yenaly.han1meviewer.ui.component.dialog.TextInputDialog
-import com.yenaly.han1meviewer.ui.component.dialog.TextInputField
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
@@ -61,6 +63,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageCardShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
+import com.yenaly.han1meviewer.ui.coui.component.CouiTextField
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarTextAction
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
@@ -77,9 +80,9 @@ import kotlinx.coroutines.launch
 /**
  * 我的播放清单的 ColorOS 实现（P4-C3）。
  *
- * 清单网格、三态与分页脚按 COUI 重排（A 路线）；两个重型覆盖层沿用 HyperOS 实现（B 路线）：
- * [PlaylistBottomSheet]（清单内视频、删除/编辑确认、手势）与 [TextInputDialog]（新建清单的
- * 多字段表单），它们各自带完整子对话框与状态编排，重写会丢功能。
+ * 清单网格、三态与分页脚按 COUI 重排（A 路线）；[PlaylistBottomSheet]（清单内视频、
+ * 删除/编辑确认、手势）沿用 HyperOS 实现（B 路线），它自带完整子对话框与状态编排，
+ * 重写会丢功能。新建清单表单改用 COUI Dialog + COUI 输入框。
  */
 @Composable
 fun CouiPlaylistScreen(key: MyPlaylistRoute) {
@@ -177,26 +180,68 @@ fun CouiPlaylistScreen(key: MyPlaylistRoute) {
         )
     }
 
-    TextInputDialog(
+    CouiCreatePlaylistDialog(
         visible = createDialogVisible,
-        title = stringResource(R.string.create_new_playlist),
-        fields = listOf(
-            TextInputField(label = stringResource(R.string.playlist_title)),
-            TextInputField(label = stringResource(R.string.playlist_description)),
-        ),
-        confirmText = stringResource(R.string.confirm),
-        dismissText = stringResource(R.string.cancel),
-        onConfirm = { values ->
-            createDialogVisible = false
-            onEvent(
-                PlaylistEvent.OnCreatePlaylist(
-                    values.getOrElse(0) { "" },
-                    values.getOrElse(1) { "" },
-                )
-            )
-        },
         onDismiss = { createDialogVisible = false },
+        onConfirm = { title, description ->
+            createDialogVisible = false
+            onEvent(PlaylistEvent.OnCreatePlaylist(title, description))
+        },
     )
+}
+
+/**
+ * 新建清单表单：COUI Dialog + 两个 COUI 输入框。
+ *
+ * COUI-Kit 的 InputDialog 只支持单字段，而新建清单需要标题与描述，因此用同库的
+ * Dialog 自定义内容承载两个输入框。
+ */
+@Composable
+private fun CouiCreatePlaylistDialog(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (title: String, description: String) -> Unit,
+) {
+    var title by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    LaunchedEffect(visible) {
+        if (visible) {
+            title = ""
+            description = ""
+        }
+    }
+    Dialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.create_new_playlist),
+        confirmAction = CouiDialogAction(
+            text = stringResource(R.string.confirm),
+            onClick = { onConfirm(title, description) },
+            style = CouiDialogActionStyle.Primary,
+        ),
+        dismissAction = CouiDialogAction(
+            text = stringResource(R.string.cancel),
+            onClick = onDismiss,
+        ),
+        visible = visible,
+    ) {
+        CouiTextField(
+            value = title,
+            onValueChange = { title = it },
+            placeholder = stringResource(R.string.playlist_title),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space6),
+        )
+        CouiTextField(
+            value = description,
+            onValueChange = { description = it },
+            placeholder = stringResource(R.string.playlist_description),
+            singleLine = false,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space6),
+        )
+    }
 }
 
 /** 播放清单页无状态内容：清单网格 + 三态 + 分页脚，供截图与回归使用。 */

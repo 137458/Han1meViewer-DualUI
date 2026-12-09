@@ -69,7 +69,7 @@ import com.yenaly.han1meviewer.logic.state.canLoadMore
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.logic.state.isPullRefreshing
 import com.yenaly.han1meviewer.ui.comment.screen.CommentSortType
-import com.yenaly.han1meviewer.ui.component.dialog.CommentReplyBar
+import com.yenaly.han1meviewer.ui.coui.component.CouiCommentReplyBar
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
@@ -237,7 +237,7 @@ fun CouiPreviewCommentContent(
             exit = slideOutVertically { it } + fadeOut(),
         ) {
             if (replyingComment != null) {
-                CommentReplyBar(
+                CouiCommentReplyBar(
                     text = replyText,
                     onTextChange = { replyText = it },
                     onSend = {
@@ -256,7 +256,7 @@ fun CouiPreviewCommentContent(
                     placeholder = stringResource(R.string.comment),
                 )
             } else {
-                CommentReplyBar(
+                CouiCommentReplyBar(
                     text = composeText,
                     onTextChange = { composeText = it },
                     onSend = {

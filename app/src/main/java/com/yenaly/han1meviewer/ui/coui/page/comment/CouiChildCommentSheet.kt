@@ -43,7 +43,7 @@ import com.yenaly.han1meviewer.logic.model.VideoCommentArgs
 import com.yenaly.han1meviewer.logic.model.VideoComments
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.comment.screen.CommentMessage
-import com.yenaly.han1meviewer.ui.component.dialog.CommentReplyBar
+import com.yenaly.han1meviewer.ui.coui.component.CouiCommentReplyBar
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
@@ -245,7 +245,7 @@ fun CouiChildCommentSheet(
                 enter = slideInVertically { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut(),
             ) {
-                CommentReplyBar(
+                CouiCommentReplyBar(
                     text = replyText,
                     onTextChange = { replyText = it },
                     onSend = {

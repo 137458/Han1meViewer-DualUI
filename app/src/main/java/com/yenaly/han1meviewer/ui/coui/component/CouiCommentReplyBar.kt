@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package com.yenaly.han1meviewer.ui.coui.component
+
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.TextFieldValue
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.effect.CouiFloatingRenderer
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.icons.CouiIcons
+import com.itos.coui.messageinput.CouiMessageInputAction
+import com.itos.coui.messageinput.MessageInputBar
+import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.theme.CouiTheme
+import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
+
+/**
+ * ColorOS 评论 / 回复输入条。
+ *
+ * API 34 起使用 COUI 官方 [MessageInputBar]（玻璃浮层 + 发送主操作）；API 31–33
+ * 降级为同几何的实心胶囊输入框，回调与发送语义保持一致。
+ */
+@Composable
+fun CouiCommentReplyBar(
+    text: TextFieldValue,
+    onTextChange: (TextFieldValue) -> Unit,
+    onSend: () -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    val state = rememberSyncedTextFieldState(text.text) { updated ->
+        onTextChange(TextFieldValue(updated))
+    }
+    if (Build.VERSION.SDK_INT >= 34) {
+        CouiFloatingReplyBar(
+            state = state,
+            placeholder = placeholder,
+            onSend = onSend,
+            modifier = modifier,
+        )
+    } else {
+        CouiFlatReplyBar(
+            value = text.text,
+            onValueChange = { onTextChange(TextFieldValue(it)) },
+            placeholder = placeholder,
+            onSend = onSend,
+            modifier = modifier,
+        )
+    }
+}
+
+@RequiresApi(34)
+@Composable
+private fun CouiFloatingReplyBar(
+    state: TextFieldState,
+    placeholder: String,
+    onSend: () -> Unit,
+    modifier: Modifier,
+) {
+    // 输入条只在回复/写评论时出现，渲染器随其组合生命周期创建与释放。
+    val renderer = remember { CouiFloatingRenderer() }
+    val sendIcon = rememberVectorPainter(CouiIcons.Filled.Send)
+    val backdrop = rememberCouiBackdrop()
+    Box(modifier.fillMaxWidth()) {
+        // 输入条自身的玻璃材质需要同级采样源；页面其余正文由 CouiScaffold 提供，
+        // 这里用页面底色作为输入条后方的最小采样面。
+        Box(
+            Modifier
+                .matchParentSize()
+                .couiBackdrop(backdrop)
+                .background(CouiTheme.colorScheme.background),
+        )
+        MessageInputBar(
+            modifier = Modifier.fillMaxWidth(),
+            state = state,
+            onSubmit = onSend,
+            dark = CouiTheme.isDark,
+            backdrop = backdrop,
+            renderer = renderer,
+            placeholder = placeholder,
+            primaryAction = CouiMessageInputAction(
+                icon = sendIcon,
+                contentDescription = stringResource(R.string.submit),
+                onClick = onSend,
+            ),
+            lineLimits = TextFieldLineLimits.MultiLine(
+                minHeightInLines = 1,
+                maxHeightInLines = 5,
+            ),
+        )
+    }
+}
+
+/** API 31–33 的实心降级条。 */
+@Composable
+private fun CouiFlatReplyBar(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    onSend: () -> Unit,
+    modifier: Modifier,
+) {
+    val scheme = CouiTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(scheme.background)
+            .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CouiTextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = placeholder,
+            modifier = Modifier.weight(1f),
+            singleLine = false,
+        )
+        Spacer(Modifier.width(CouiDimens.Space8))
+        Box(
+            modifier = Modifier
+                .size(CouiDimens.MinTouchTarget)
+                .clip(CouiCapsuleShape)
+                .couiButtonFeedback(CouiTheme.isDark, interaction)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onSend,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = rememberVectorPainter(CouiIcons.Filled.Send),
+                contentDescription = stringResource(R.string.submit),
+                modifier = Modifier.size(CouiDimens.Space24),
+                colorFilter = ColorFilter.tint(scheme.accent),
+            )
+        }
+    }
+}

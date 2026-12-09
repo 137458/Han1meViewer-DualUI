@@ -38,3 +38,36 @@ fun CouiAlertDialog(
         visible = visible,
     )
 }
+
+/**
+ * 三按钮弹窗：COUI [Dialog] 的确认 / 中性 / 取消三个动作槽位。
+ *
+ * 与 [CouiAlertDialog] 一样，[visible] 为 false 时组件仍留在组合中，由库播放退场动画。
+ */
+@Composable
+fun CouiTripleButtonDialog(
+    visible: Boolean,
+    title: String,
+    message: String? = null,
+    negativeText: String,
+    onNegative: () -> Unit,
+    neutralText: String,
+    onNeutral: () -> Unit,
+    positiveText: String,
+    onPositive: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        confirmAction = CouiDialogAction(
+            text = positiveText,
+            onClick = onPositive,
+            style = CouiDialogActionStyle.Primary,
+        ),
+        neutralAction = CouiDialogAction(text = neutralText, onClick = onNeutral),
+        dismissAction = CouiDialogAction(text = negativeText, onClick = onNegative),
+        title = title,
+        message = message,
+        visible = visible,
+    )
+}
