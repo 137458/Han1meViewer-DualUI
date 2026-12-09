@@ -45,8 +45,8 @@ scaffolding and controls.
 
   Project:     COUI-Kit
   Homepage:    https://github.com/ItosEO/COUI-Kit
-  Coordinate:  io.github.itoseo:coui
-  Version:     0.0.1-alpha20
+  Coordinate:  com.github.itoseo.coui-kit:coui (JitPack)
+  Version:     0.0.1-alpha25
   SPDX-License-Identifier: MPL-2.0
 
 Usage: binary dependency only. This repository contains no source file from
