@@ -18,12 +18,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.TextFieldValue
@@ -56,12 +60,22 @@ fun CouiCommentReplyBar(
     val state = rememberSyncedTextFieldState(text.text) { updated ->
         onTextChange(TextFieldValue(updated))
     }
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    // 官方 MessageInputBar 内部管理焦点，没有 autoFocus 参数；把 FocusRequester 挂在
+    // 输入条根节点上，进入组合后请求焦点并由 Compose 焦点搜索落到内部输入框，
+    // 恢复与旧回复条一致的「弹出即输入」行为。降级分支复用同一套焦点逻辑。
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+        keyboardController?.show()
+    }
+    val focusModifier = modifier.focusRequester(focusRequester)
     if (Build.VERSION.SDK_INT >= 34) {
         CouiFloatingReplyBar(
             state = state,
             placeholder = placeholder,
             onSend = onSend,
-            modifier = modifier,
+            modifier = focusModifier,
         )
     } else {
         CouiFlatReplyBar(
@@ -69,7 +83,7 @@ fun CouiCommentReplyBar(
             onValueChange = { onTextChange(TextFieldValue(it)) },
             placeholder = placeholder,
             onSend = onSend,
-            modifier = modifier,
+            modifier = focusModifier,
         )
     }
 }
