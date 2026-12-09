@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,6 +72,8 @@ import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import com.yenaly.han1meviewer.ui.theme.VideoNormalCardMinWidth
 import com.yenaly.han1meviewer.ui.playlist.viewmodel.MyPlayListViewModel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 /**
@@ -140,11 +143,29 @@ fun PlaylistBottomSheet(
         }
     }
 
+    // 只在滚动结束与弹层销毁时保存位置：滚动中每像素写入会持续分配新 Map 与新状态对象。
     LaunchedEffect(gridState, currentCode) {
-        snapshotFlow { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
-            .collect { (index, offset) ->
+        snapshotFlow {
+            Triple(
+                gridState.firstVisibleItemIndex,
+                gridState.firstVisibleItemScrollOffset,
+                gridState.isScrollInProgress,
+            )
+        }
+            .filter { !it.third }
+            .distinctUntilChanged()
+            .collect { (index, offset, _) ->
                 vm.updatePlaylistSheetScrollState(currentCode, index, offset)
             }
+    }
+    DisposableEffect(gridState, currentCode) {
+        onDispose {
+            vm.updatePlaylistSheetScrollState(
+                currentCode,
+                gridState.firstVisibleItemIndex,
+                gridState.firstVisibleItemScrollOffset,
+            )
+        }
     }
 
     WindowBottomSheet(
