@@ -126,12 +126,16 @@ fun DownloadedScreen(
             contentPadding = PaddingValues(bottom = if (uiState.multiSelectMode) 72.dp else 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(uiState.downloadedNodes, key = {
-                when (it) {
-                    is DownloadHeaderNode -> "header-${it.groupId}"
-                    is DownloadItemNode -> "item-${it.parentKey}-${it.data.video.id}"
-                }
-            }) { node ->
+            items(
+                uiState.downloadedNodes,
+                key = {
+                    when (it) {
+                        is DownloadHeaderNode -> "header-${it.groupId}"
+                        is DownloadItemNode -> "item-${it.parentKey}-${it.data.video.id}"
+                    }
+                },
+                contentType = { if (it is DownloadHeaderNode) 0 else 1 },
+            ) { node ->
                 when (node) {
                     is DownloadHeaderNode -> {
                         DownloadGroupHeader(
