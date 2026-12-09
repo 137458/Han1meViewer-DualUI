@@ -100,7 +100,7 @@ fun HomePageScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             HomePageTopBar(
-                onSearchClick = { onEvent(HomeUiEvent.OpenSearchPage()) },
+                onSearchClick = { query -> onEvent(HomeUiEvent.OpenSearchPage(query)) },
                 onNavigateToPreview = { onEvent(HomeUiEvent.NavigateToPreview) }
             )
             HanimePullToRefreshBox(

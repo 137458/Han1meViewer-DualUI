@@ -1008,6 +1008,5 @@ var dialog by remember { mutableStateOf<DownloadDialog?>(null) }
 - **导航转场**（`MainNavHost`）：Navigation 3 + 自定义 slide/fade/scale。Miuix 的官方转场只在 `miuix-nav` 独立运行时提供（`NavDisplay` / `NavTransitions`），与 Navigation 3 的 typed routes、Entry 装饰器不兼容；COUI 的 `defaultNavTransitionSpec` / `backCloseTransitionSpec` 为 `internal`，公开的 `PredictiveBackNavDisplay` 不接受 Navigation 3 的 `entryDecorators`。要换成官方转场需整体迁移导航栈。
 - **ColorOS 视频页**（`CouiVideoPage`）：B 路线，COUI 外壳 + 共享 `VideoRouteHostScreen`。折叠头、播放器、全屏 / PiP / 手势与播放内核强耦合，重写会让双皮肤行为漂移。
 - **全局提示**（`GlobalToasts`）：窗口级全局提示，可从非 Compose 上下文与任意页面调用；Miuix `Snackbar` 绑定 Scaffold 宿主，替换会丢失跨页面能力。
-- **首页搜索入口**（`HomePageTopBar`）：伪搜索框是导航入口，点击进入搜索页；Miuix `SearchBar` 是可展开的就地输入容器，交互语义不同。
 - **顶栏**（`HanimeTopAppBar`）：Miuix `TopAppBar` 的标题槽只接受 `String`，无法承载 `titleContent` / `subtitle`，保留基础件拼装。
 - **单标签**（`CouiTag`）：COUI `ChipTab` 依赖背景采样源，标签常叠在任意内容上，保留实心胶囊；分类栏 `CouiChipRow` 在 API 34+ 已使用 `ChipTabRow`。
