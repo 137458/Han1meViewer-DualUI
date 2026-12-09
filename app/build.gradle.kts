@@ -249,6 +249,7 @@ dependencies {
     implementation(libs.miuix.icons)
     implementation(libs.miuix.preference)
     implementation(libs.coui)
+    implementation(libs.coui.icons)
 
     // datetime
 

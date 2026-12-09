@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -31,10 +30,9 @@ import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiContentColor
 import com.itos.coui.topappbar.TopAppBar
+import com.itos.coui.icons.CouiIcons
 import com.itos.coui.topappbar.TopAppBarButton
 import com.yenaly.han1meviewer.R
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 
 /**
  * ColorOS 页面基座：COUI [Scaffold] + 紧凑 [TopAppBar]。
@@ -131,7 +129,7 @@ private fun CouiFlatBackButton(onBack: () -> Unit, contentDescription: String) {
 @Composable
 private fun CouiBackIcon(contentDescription: String) {
     Image(
-        painter = rememberVectorPainter(MiuixIcons.Regular.Back),
+        imageVector = CouiIcons.Filled.Back,
         // 空串对 TalkBack 等同无标签，统一降级为 null 交给父节点报读。
         contentDescription = contentDescription.takeIf { it.isNotBlank() },
         modifier = Modifier.size(CouiDimens.Space24),

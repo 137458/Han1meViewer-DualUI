@@ -117,6 +117,7 @@ miuix-material = { group = "top.yukonga.miuix.kmp", name = "miuix-material-andro
 # ColorOS：COUI-Kit 仅二进制依赖调用（MPL-2.0，禁拷源码）
 # alpha25 起上游只发布到 JitPack，坐标随渠道切换为 com.github.itoseo.coui-kit。
 coui = { group = "com.github.itoseo.coui-kit", name = "coui", version.ref = "coui" }
+coui-icons = { group = "com.github.itoseo.coui-kit", name = "coui-icons", version.ref = "coui" }
 
 # Pic
 # Test

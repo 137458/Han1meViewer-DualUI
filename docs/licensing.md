@@ -34,7 +34,7 @@
 | 组件 | 坐标 | 版本 | 许可证 | 是否需 `NOTICE` |
 | :--- | :--- | :--- | :--- | :--- |
 | Miuix（HyperOS 皮肤） | `top.yukonga.miuix.kmp:miuix-ui-android`、`miuix-nav-android`、`miuix-icons-android`、`miuix-preference-android`、`miuix-blur-android`、`miuix-material-android` | `0.9.5-rc02` | Apache-2.0 | 需要，已登记 |
-| COUI-Kit（ColorOS 皮肤） | `com.github.itoseo.coui-kit:coui`（JitPack） | `0.0.1-alpha25` | MPL-2.0 | 需要，已登记 |
+| COUI-Kit（ColorOS 皮肤） | `com.github.itoseo.coui-kit:coui`、`coui-icons`（JitPack） | `0.0.1-alpha25` | MPL-2.0 | 需要，已登记 |
 
 ### 基础与运行时框架
 
@@ -63,7 +63,7 @@
 
 | 依赖 | 形态与坐标 | 许可证 | 合规披露与源码说明 |
 | :--- | :--- | :--- | :--- |
-| COUI-Kit | Maven 依赖 `com.github.itoseo.coui-kit:coui:0.0.1-alpha25`（JitPack） | MPL-2.0 | 仅二进制调用，未修改、未拷贝源码；上游源码由 `ItosEO/COUI-Kit` 提供 |
+| COUI-Kit | Maven 依赖 `com.github.itoseo.coui-kit:coui` 与 `coui-icons`（`0.0.1-alpha25`，JitPack） | MPL-2.0 | 仅二进制调用，未修改、未拷贝源码；上游源码由 `ItosEO/COUI-Kit` 提供 |
 | mpv-android-lite | 本地 AAR `app/libs/mpv-android-lite-0.1.7.aar` | FFmpeg 启用 `--enable-gpl --enable-version3`，受 **GPL-3.0** 约束；`mpv` 为 GPL-2.0+ / LGPL-2.1+；`mpv-android` 为 MIT；`mbedtls` 为 Apache-2.0 / GPL-2.0+ | `docs/mpv-trim/ffmpeg-trimmed.sh` 第 64 行显式开启 `--enable-{gpl,version3}`。完整裁剪脚本、组件开关与构建方法留档于 `docs/mpv-trim/ffmpeg-trimmed.sh` 与 `docs/mpv-trim/PLAN.md`；未修改的上游源码对应 `abdallahmehiz/mpv-android`（`v0.1.7`）、`mpv-player/mpv`（`v0.42.0`）与 FFmpeg（`n7.1.1`） |
 | Core Library Desugaring | `com.android.tools:desugar_jdk_libs:2.1.5` | GPL-2.0-only WITH Classpath-exception-2.0 | 用于 Java 8+ 标准库 API 脱糖兼容；依据 Classpath Exception 条款不传染应用主体代码 |
 

@@ -25,12 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.itos.coui.icons.CouiIcons
 import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
@@ -56,8 +55,6 @@ import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategory
 import com.yenaly.han1meviewer.ui.navigation.settings.SharedHKeyframesRoute
 import com.yenaly.han1meviewer.ui.settings.SettingsCategoryRouteScreen
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 
 /** 双栏设置左栏宽度：与 HyperOS SettingsNavHost 保持一致。 */
 private val CouiSettingsListPaneWidth = 320.dp
@@ -193,11 +190,9 @@ fun CouiHomeSettingsContent(
                     }
                     // 分类项末端箭头：COUI 未提供箭头图标，复用主题图标的 Back 旋转 180°。
                     Image(
-                        painter = rememberVectorPainter(MiuixIcons.Regular.Back),
+                        imageVector = CouiIcons.Filled.Next,
                         contentDescription = null,
-                        modifier = Modifier
-                            .size(CouiDimens.Space20)
-                            .graphicsLayer { rotationZ = 180f },
+                        modifier = Modifier.size(CouiDimens.Space20),
                         colorFilter = ColorFilter.tint(CouiTheme.colorScheme.onSurfaceVariant),
                     )
                 }
