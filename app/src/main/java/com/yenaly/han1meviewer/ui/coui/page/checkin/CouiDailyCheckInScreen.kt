@@ -47,9 +47,6 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInEvent
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInUiState
 import com.yenaly.han1meviewer.ui.checkin.screen.AchievementSection
-import com.yenaly.han1meviewer.ui.checkin.screen.CalendarGrid
-import com.yenaly.han1meviewer.ui.checkin.screen.CheckInDialog
-import com.yenaly.han1meviewer.ui.checkin.screen.ContributionReportDialog
 import com.yenaly.han1meviewer.ui.checkin.screen.createCalendarEvent
 import com.yenaly.han1meviewer.ui.checkin.screen.updateReportWindowMode
 import com.yenaly.han1meviewer.ui.checkin.viewmodel.CheckInCalendarViewModel
@@ -85,8 +82,9 @@ private const val CouiCheckInMaxPerDay = 20
 /**
  * 打卡日历页 ColorOS 入口。
  *
- * 复用 [CheckInCalendarViewModel] 与既有的无状态展示件（月历网格、成就区、录入与报表弹窗），
- * 顶栏、页面底盘与今日/统计卡片按 COUI 重排；三个二选一确认弹窗换成 [CouiAlertDialog]。
+ * 复用 [CheckInCalendarViewModel] 与成就区；月历网格、录入弹窗与报表弹窗使用
+ * COUI 版本，顶栏、页面底盘与今日/统计卡片按 COUI 重排，
+ * 三个二选一确认弹窗换成 [CouiAlertDialog]。
  */
 @Composable
 fun CouiDailyCheckInScreen(key: DailyCheckInRoute) {
@@ -285,10 +283,10 @@ fun CouiDailyCheckInScreen(key: DailyCheckInRoute) {
         onDismiss = { suckBackDialogDate = null },
     )
 
-    // 录入与报表弹窗交互较重（多表单、图表、全屏切换），沿用既有实现。
+    // 录入与报表弹窗使用 COUI 版本，交互与数据加载沿用既有回调。
     val dialogScope = rememberCoroutineScope()
     checkInDialogDate?.let { date ->
-        CheckInDialog(
+        CouiCheckInDialog(
             date = date,
             onLoadRecords = { d, cb -> dialogScope.launch { cb(viewModel.getRecordsByDate(d)) } },
             onLoadWatchHistory = { limit, cb -> dialogScope.launch { cb(viewModel.getRecentWatchHistory(limit)) } },
@@ -310,7 +308,7 @@ fun CouiDailyCheckInScreen(key: DailyCheckInRoute) {
     }
 
     if (reportVisible) {
-        ContributionReportDialog(
+        CouiContributionReportDialog(
             selectedYear = reportSelectedYear,
             viewMode = reportViewMode,
             selectedMonth = reportSelectedMonth,
@@ -465,7 +463,7 @@ fun CouiDailyCheckInContent(
             key = { page -> page },
         ) { page ->
             val monthForPage = anchorMonth.plusMonths((page - initialPage).toLong())
-            CalendarGrid(
+            CouiCalendarGrid(
                 yearMonth = monthForPage,
                 records = uiState.records,
                 today = uiState.today,
