@@ -46,7 +46,6 @@ import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInEvent
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInUiState
-import com.yenaly.han1meviewer.ui.checkin.screen.AchievementSection
 import com.yenaly.han1meviewer.ui.checkin.screen.createCalendarEvent
 import com.yenaly.han1meviewer.ui.checkin.screen.updateReportWindowMode
 import com.yenaly.han1meviewer.ui.checkin.viewmodel.CheckInCalendarViewModel
@@ -82,8 +81,8 @@ private const val CouiCheckInMaxPerDay = 20
 /**
  * 打卡日历页 ColorOS 入口。
  *
- * 复用 [CheckInCalendarViewModel] 与成就区；月历网格、录入弹窗与报表弹窗使用
- * COUI 版本，顶栏、页面底盘与今日/统计卡片按 COUI 重排，
+ * 复用 [CheckInCalendarViewModel]；月历网格、录入弹窗、报表弹窗与成就区均使用 COUI 版本，
+ * 顶栏、页面底盘与今日/统计卡片按 COUI 重排，
  * 三个二选一确认弹窗换成 [CouiAlertDialog]。
  */
 @Composable
@@ -483,7 +482,7 @@ fun CouiDailyCheckInContent(
             }
         }
 
-        AchievementSection(
+        CouiAchievementSection(
             checkedDays = uiState.checkedDays,
             monthlyTotal = uiState.monthlyTotal,
             bestStreak = uiState.bestStreakThisMonth,
