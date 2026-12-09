@@ -4,7 +4,6 @@ package com.yenaly.han1meviewer.ui.coui.page.checkin
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -24,10 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -43,13 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -70,6 +64,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiLoadingState
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
+import com.yenaly.han1meviewer.ui.coui.component.CouiTextField
 import com.yenaly.han1meviewer.util.time.formatLocalizedFullDate
 import java.time.LocalDate
 import java.time.LocalTime
@@ -265,7 +260,7 @@ private fun CouiAddCheckInForm(
 
         if (sideDishes.size < 5) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CouiFormTextField(
+                CouiTextField(
                     value = sideDishInput,
                     onValueChange = { sideDishInput = it },
                     placeholder = stringResource(R.string.dialog_sidedish_hint),
@@ -311,7 +306,7 @@ private fun CouiAddCheckInForm(
             kind = CouiTextKind.GroupTitle,
             modifier = Modifier.padding(top = CouiDimens.Space4),
         )
-        CouiFormTextField(
+        CouiTextField(
             value = feeling,
             onValueChange = { feeling = it },
             placeholder = stringResource(R.string.dialog_feeling_hint),
@@ -573,45 +568,6 @@ private fun CouiIconAction(
             contentDescription = contentDescription,
             modifier = Modifier.size(18.dp),
             colorFilter = ColorFilter.tint(tint),
-        )
-    }
-}
-
-/**
- * COUI 风格行内输入框。
- *
- * COUI-Kit 没有公开的行内文本输入组件（原生输入只出现在 InputDialog 内部），
- * 这里按同一视觉规则拼装：容器底色、强调色光标、占位符使用次级文字色。
- */
-@Composable
-private fun CouiFormTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    singleLine: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = CouiTheme.colorScheme
-    val shape = if (singleLine) CouiCapsuleShape else CouiShape(CouiDimens.Space12, 3f)
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .background(scheme.container)
-            .border(1.dp, scheme.outlineVariant, shape)
-            .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space12),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        if (value.isEmpty()) {
-            CouiText(text = placeholder, kind = CouiTextKind.ItemSummary, color = scheme.onSurfaceVariant)
-        }
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-            textStyle = CouiTheme.typography.body.copy(color = scheme.onSurface),
-            cursorBrush = SolidColor(scheme.accent),
-            singleLine = singleLine,
-            keyboardOptions = KeyboardOptions(imeAction = if (singleLine) ImeAction.Done else ImeAction.Default),
         )
     }
 }

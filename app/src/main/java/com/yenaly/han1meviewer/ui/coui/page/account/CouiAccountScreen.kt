@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.OutputTransformation
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -62,6 +61,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingGroup
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
+import com.yenaly.han1meviewer.ui.coui.component.CouiTextField
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.navigation.AccountRoute
@@ -71,7 +71,6 @@ import com.yenaly.han1meviewer.util.ext.findActivityOrNull
 import com.yenaly.han1meviewer.util.net.pickVisualMedia
 import kotlinx.coroutines.launch
 import java.io.File
-import top.yukonga.miuix.kmp.basic.TextField
 
 /**
  * 账号页 ColorOS 入口。
@@ -292,12 +291,10 @@ fun CouiAccountContent(
                         .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
                     verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
                 ) {
-                    TextField(
+                    CouiTextField(
                         state = nameState,
+                        placeholder = stringResource(R.string.username),
                         modifier = Modifier.fillMaxWidth(),
-                        label = stringResource(R.string.username),
-                        useLabelAsPlaceholder = true,
-                        lineLimits = TextFieldLineLimits.SingleLine,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
                         CouiTag(
@@ -355,30 +352,24 @@ fun CouiAccountContent(
                     verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
                 ) {
                     val passwordKeyboard = KeyboardOptions(keyboardType = KeyboardType.Password)
-                    TextField(
+                    CouiTextField(
                         state = oldPasswordState,
+                        placeholder = stringResource(R.string.old_password),
                         modifier = Modifier.fillMaxWidth(),
-                        label = stringResource(R.string.old_password),
-                        useLabelAsPlaceholder = true,
-                        lineLimits = TextFieldLineLimits.SingleLine,
                         outputTransformation = CouiPasswordMask,
                         keyboardOptions = passwordKeyboard,
                     )
-                    TextField(
+                    CouiTextField(
                         state = newPasswordState,
+                        placeholder = stringResource(R.string.new_password),
                         modifier = Modifier.fillMaxWidth(),
-                        label = stringResource(R.string.new_password),
-                        useLabelAsPlaceholder = true,
-                        lineLimits = TextFieldLineLimits.SingleLine,
                         outputTransformation = CouiPasswordMask,
                         keyboardOptions = passwordKeyboard,
                     )
-                    TextField(
+                    CouiTextField(
                         state = newPasswordConfirmState,
+                        placeholder = stringResource(R.string.confirm_new_password),
                         modifier = Modifier.fillMaxWidth(),
-                        label = stringResource(R.string.confirm_new_password),
-                        useLabelAsPlaceholder = true,
-                        lineLimits = TextFieldLineLimits.SingleLine,
                         outputTransformation = CouiPasswordMask,
                         keyboardOptions = passwordKeyboard,
                     )

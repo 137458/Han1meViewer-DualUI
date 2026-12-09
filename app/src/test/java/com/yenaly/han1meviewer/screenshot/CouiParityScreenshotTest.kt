@@ -3,15 +3,21 @@
 package com.yenaly.han1meviewer.screenshot
 
 import android.app.Application
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -23,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
 import com.itos.coui.effect.LocalCouiContourGlowEnabled
@@ -61,6 +68,7 @@ import com.yenaly.han1meviewer.ui.component.preview.fakeNewHanimeInfo
 import com.yenaly.han1meviewer.ui.component.preview.fakeVideos
 import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
+import com.yenaly.han1meviewer.ui.coui.component.CouiTextField
 import com.yenaly.han1meviewer.ui.coui.page.account.CouiAccountContent
 import com.yenaly.han1meviewer.ui.coui.page.account.CouiProfileContent
 import com.yenaly.han1meviewer.ui.coui.page.checkin.CouiDailyCheckInContent
@@ -1219,5 +1227,44 @@ class CouiParityScreenshotTest {
             }
         }
         captureCoui("56_route_account_content")
+    }
+
+    /**
+     * 公共 COUI 输入框：占位、填充、密码掩码与多行四种状态。
+     */
+    @Test
+    fun capture_coui_57_component_text_field() {
+        setCouiContent {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CouiTextField(
+                    state = rememberTextFieldState(),
+                    placeholder = "Search downloads",
+                )
+                CouiTextField(
+                    state = rememberTextFieldState(initialText = "Hanime"),
+                    placeholder = "Username",
+                )
+                CouiTextField(
+                    state = rememberTextFieldState(initialText = "hunter2"),
+                    placeholder = "Password",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    outputTransformation = OutputTransformation {
+                        for (index in 0 until length) {
+                            replace(index, index + 1, "•")
+                        }
+                    },
+                )
+                CouiTextField(
+                    state = rememberTextFieldState(initialText = "Watched the first episode again."),
+                    placeholder = "Feeling",
+                    singleLine = false,
+                    modifier = Modifier.fillMaxWidth().height(88.dp),
+                )
+            }
+        }
+        captureCoui("57_component_text_field")
     }
 }

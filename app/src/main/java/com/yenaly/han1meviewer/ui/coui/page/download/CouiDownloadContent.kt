@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -22,12 +21,12 @@ import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
+import com.yenaly.han1meviewer.ui.coui.component.CouiTextField
 import com.yenaly.han1meviewer.ui.download.model.DownloadEvent
 import com.yenaly.han1meviewer.ui.download.model.DownloadSort
 import com.yenaly.han1meviewer.ui.download.model.DownloadUiState
 import com.yenaly.han1meviewer.ui.download.screen.DownloadedScreen
 import com.yenaly.han1meviewer.ui.download.screen.DownloadingScreen
-import top.yukonga.miuix.kmp.basic.TextField
 
 /**
  * 下载页无状态内容：分类栏、排序栏、搜索框与三态宿主。
@@ -85,14 +84,12 @@ fun CouiDownloadContent(
                             }
                         }
                 }
-                TextField(
+                CouiTextField(
                     state = queryState,
+                    placeholder = stringResource(R.string.search_downloaded_hint),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space4),
-                    label = stringResource(R.string.search_downloaded_hint),
-                    useLabelAsPlaceholder = true,
-                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
             }
             CouiChipRow(
