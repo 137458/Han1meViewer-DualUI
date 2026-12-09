@@ -1,6 +1,5 @@
 package com.yenaly.han1meviewer.ui.settings.screen
 
-import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -34,8 +33,8 @@ import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
 import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
 import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
 import com.yenaly.han1meviewer.ui.theme.ThemeColorPreset
-import com.yenaly.han1meviewer.ui.theme.colorScheme
-import com.yenaly.han1meviewer.ui.theme.dynamicColorScheme
+import com.yenaly.han1meviewer.ui.theme.dynamicColors
+import com.yenaly.han1meviewer.ui.theme.libraryColors
 import com.yenaly.han1meviewer.util.ui.ThemeUtils
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -43,7 +42,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** 每行放几个预设色板（自适应栅格在 [DialogBody] 的滚动容器里无法测量，改用定宽行）。 */
-private const val PRESET_COLUMNS = 4
+private const val PRESET_COLUMNS = 2
 
 /**
  * 预设配色选择弹窗。
@@ -65,11 +64,7 @@ fun ThemeColorPresetDialog(
     val context = LocalContext.current
     val darkTheme = remember(context) { ThemeUtils.isDarkTheme(context) }
     // “跟随系统”预览必须基于系统动态取色，而不是当前已选主题。
-    val systemPreviewScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        dynamicColorScheme(darkTheme)
-    } else {
-        ThemeColorPreset.DEFAULT.colorScheme(darkTheme)
-    }
+    val systemPreviewScheme = dynamicColors(darkTheme)
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
@@ -93,7 +88,7 @@ fun ThemeColorPresetDialog(
                             val previewScheme = if (preset == ThemeColorPreset.SYSTEM) {
                                 systemPreviewScheme
                             } else {
-                                preset.colorScheme(darkTheme)
+                                libraryColors(darkTheme)
                             }
                             ThemePresetItem(
                                 preset = preset,

@@ -2,11 +2,8 @@ package com.yenaly.han1meviewer.ui.skin
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import com.yenaly.han1meviewer.ui.theme.ThemeColorPreset
-import com.yenaly.han1meviewer.ui.theme.colorScheme
-import com.yenaly.han1meviewer.ui.theme.toMiuixColors
-import com.yenaly.han1meviewer.ui.theme.toPureBlackPalette
-import com.yenaly.han1meviewer.ui.theme.toThemePalette
+import com.yenaly.han1meviewer.ui.theme.libraryColors
+import com.yenaly.han1meviewer.ui.theme.toPureBlackColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -114,108 +111,82 @@ class CouiThemeBridgeTest {
     }
 
     @Test
-    fun `all static presets meet WCAG contrast and separate light card from background`() {
-        val staticPresets = ThemeColorPreset.entries.filter { it != ThemeColorPreset.SYSTEM }
-        assertEquals(9, staticPresets.size)
+    fun `library default palette passes through without inventing tonal steps`() {
+        val lightColors = libraryColors(dark = false)
+        val lightScheme = couiColorSchemeOf(lightColors, isDark = false)
+        // 组件库默认浅色色板自身 background / surfaceContainer 同为白色，桥接层保持原样，
+        // 不再像手写色板那样人为制造卡片阶差。
+        assertEquals(lightColors.surfaceContainer, lightScheme.card)
+        assertTrue(
+            "library light accentOnSurface/surface contrast >= 3.0",
+            contrastRatio(lightScheme.accentOnSurface, lightScheme.surface) >= 3.0,
+        )
+        assertTrue(
+            "library light menuCheckboxAccent/menuSurface contrast >= 3.0",
+            contrastRatio(lightScheme.menuCheckboxAccent, lightScheme.menuSurface) >= 3.0,
+        )
 
-        staticPresets.forEach { preset ->
-            val lightScheme = couiColorSchemeOf(
-                preset.colorScheme(darkTheme = false).toMiuixColors(dark = false),
-                isDark = false,
-            )
-            assertNotEquals("${preset.name} light card must differ from background", lightScheme.background, lightScheme.card)
-            assertNotEquals("${preset.name} light card must differ from surface", lightScheme.surface, lightScheme.card)
-            assertTrue(
-                "${preset.name} light accentOnSurface/surface contrast >= 4.5",
-                contrastRatio(lightScheme.accentOnSurface, lightScheme.surface) >= 4.5,
-            )
-            assertTrue(
-                "${preset.name} light accentOnSurface/card contrast >= 4.5",
-                contrastRatio(lightScheme.accentOnSurface, lightScheme.card) >= 4.5,
-            )
-            assertTrue(
-                "${preset.name} light menuCheckboxAccent/menuSurface contrast >= 4.5",
-                contrastRatio(lightScheme.menuCheckboxAccent, lightScheme.menuSurface) >= 4.5,
-            )
-
-            val darkPalette = preset.colorScheme(darkTheme = true)
-            listOf(
-                "dark" to darkPalette.toMiuixColors(dark = true),
-                "pureBlack" to darkPalette.toPureBlackPalette().toMiuixColors(dark = true),
-            ).forEach { (modeLabel, darkColors) ->
-                val darkScheme = couiColorSchemeOf(darkColors, isDark = true)
-                assertTrue(
-                    "${preset.name} $modeLabel accentOnSurface/surface contrast >= 4.5",
-                    contrastRatio(darkScheme.accentOnSurface, darkScheme.surface) >= 4.5,
-                )
-                assertTrue(
-                    "${preset.name} $modeLabel accentOnSurface/card contrast >= 4.5",
-                    contrastRatio(darkScheme.accentOnSurface, darkScheme.card) >= 4.5,
-                )
-                assertTrue(
-                    "${preset.name} $modeLabel menuCheckboxAccent/menuSurface contrast >= 4.5",
-                    contrastRatio(darkScheme.menuCheckboxAccent, darkScheme.menuSurface) >= 4.5,
-                )
-            }
-        }
+        val darkColors = libraryColors(dark = true)
+        val darkScheme = couiColorSchemeOf(darkColors, isDark = true)
+        assertEquals(darkColors.surfaceContainerHigh, darkScheme.card)
+        assertTrue(
+            "library dark accentOnSurface/surface contrast >= 3.0",
+            contrastRatio(darkScheme.accentOnSurface, darkScheme.surface) >= 3.0,
+        )
+        assertTrue(
+            "library dark accentOnSurface/card contrast >= 3.0",
+            contrastRatio(darkScheme.accentOnSurface, darkScheme.card) >= 3.0,
+        )
     }
 
     @Test
-    fun `system fallback palette meets contrast threshold and pure black surface separation`() {
-        val defaultLightColors = lightColorScheme()
-        val systemLight = couiColorSchemeOf(defaultLightColors, isDark = false)
-        // Miuix 零参 lightColorScheme() 自身将 background 与 surfaceContainer 均设为纯白，桥接层保持原样透传
-        assertEquals(defaultLightColors.surfaceContainer, systemLight.card)
+    fun `pure black keeps library foreground with black surfaces`() {
+        val pureBlackColors = libraryColors(dark = true).toPureBlackColors()
+        val scheme = couiColorSchemeOf(pureBlackColors, isDark = true)
+        assertEquals(Color.Black, scheme.background)
+        assertEquals(Color.Black, scheme.surface)
+        assertEquals(Color(0xFF1B1B1B), scheme.card)
+        assertEquals(Color(0xFF111111), scheme.container)
         assertTrue(
-            "SYSTEM fallback light accentOnSurface/surface contrast >= 3.0",
-            contrastRatio(systemLight.accentOnSurface, systemLight.surface) >= 3.0,
+            "pureBlack accentOnSurface/surface contrast >= 3.0",
+            contrastRatio(scheme.accentOnSurface, scheme.surface) >= 3.0,
         )
         assertTrue(
-            "SYSTEM fallback light menuCheckboxAccent/menuSurface contrast >= 3.0",
-            contrastRatio(systemLight.menuCheckboxAccent, systemLight.menuSurface) >= 3.0,
+            "pureBlack menuCheckboxAccent/menuSurface contrast >= 3.0",
+            contrastRatio(scheme.menuCheckboxAccent, scheme.menuSurface) >= 3.0,
         )
+    }
 
-        // Android 12+ 动态取色在浅色下会给出独立的 surfaceContainer 阶差，验证 card 与 background 拉开区分
+    @Test
+    fun `dynamic light palette separates card from background`() {
         val dynamicLightColors = lightColorScheme(
             primary = Color(0xFF0061A4),
             background = Color(0xFFFDFCFF),
             surface = Color(0xFFFDFCFF),
             surfaceContainer = Color(0xFFEFEFF5),
             surfaceContainerHigh = Color(0xFFE9E8EE),
-        ).toThemePalette().toMiuixColors(dark = false)
+        )
         val dynamicLight = couiColorSchemeOf(dynamicLightColors, isDark = false)
         assertNotEquals(dynamicLight.background, dynamicLight.card)
         assertTrue(
-            "SYSTEM dynamic light accentOnSurface/surface contrast >= 4.5",
+            "dynamic light accentOnSurface/surface contrast >= 4.5",
             contrastRatio(dynamicLight.accentOnSurface, dynamicLight.surface) >= 4.5,
         )
+    }
 
-        val systemDarkColors = darkColorScheme()
-        val systemDark = couiColorSchemeOf(systemDarkColors, isDark = true)
-        assertTrue(
-            "SYSTEM fallback dark accentOnSurface/surface contrast >= 3.0",
-            contrastRatio(systemDark.accentOnSurface, systemDark.surface) >= 3.0,
+    @Test
+    fun `dynamic dark palette keeps contrast on both skins`() {
+        val dynamicDarkColors = darkColorScheme(
+            primary = Color(0xFFA5C8FF),
+            background = Color(0xFF101319),
+            surface = Color(0xFF101319),
+            surfaceContainer = Color(0xFF1D2025),
+            surfaceContainerHigh = Color(0xFF272A30),
         )
+        val scheme = couiColorSchemeOf(dynamicDarkColors, isDark = true)
         assertTrue(
-            "SYSTEM fallback dark accentOnSurface/card contrast >= 3.0",
-            contrastRatio(systemDark.accentOnSurface, systemDark.card) >= 3.0,
-        )
-
-        val systemPureBlack = couiColorSchemeOf(
-            systemDarkColors.toThemePalette().toPureBlackPalette().toMiuixColors(dark = true),
-            isDark = true,
-        )
-        assertEquals(Color.Black, systemPureBlack.background)
-        assertEquals(Color.Black, systemPureBlack.surface)
-        assertEquals(Color(0xFF1B1B1B), systemPureBlack.card)
-        assertEquals(Color(0xFF111111), systemPureBlack.container)
-        assertTrue(
-            "SYSTEM fallback pureBlack accentOnSurface/surface contrast >= 3.0",
-            contrastRatio(systemPureBlack.accentOnSurface, systemPureBlack.surface) >= 3.0,
-        )
-        assertTrue(
-            "SYSTEM fallback pureBlack menuCheckboxAccent/menuSurface contrast >= 3.0",
-            contrastRatio(systemPureBlack.menuCheckboxAccent, systemPureBlack.menuSurface) >= 3.0,
+            "dynamic dark accentOnSurface/surface contrast >= 4.5",
+            contrastRatio(scheme.accentOnSurface, scheme.surface) >= 4.5,
         )
     }
 }

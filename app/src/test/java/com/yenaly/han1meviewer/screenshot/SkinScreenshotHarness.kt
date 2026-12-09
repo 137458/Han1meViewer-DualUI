@@ -13,9 +13,7 @@ import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
 import com.yenaly.han1meviewer.ui.skin.SkinTokens
 import com.yenaly.han1meviewer.ui.skin.UiSkin
 import com.yenaly.han1meviewer.ui.skin.resolveAppThemeSpec
-import com.yenaly.han1meviewer.ui.theme.ThemeColorPreset
-import com.yenaly.han1meviewer.ui.theme.colorScheme
-import com.yenaly.han1meviewer.ui.theme.toMiuixColors
+import com.yenaly.han1meviewer.ui.theme.libraryColors
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.Colors
@@ -39,10 +37,8 @@ internal fun SkinHarness(
     fontScale: Float? = null,
     content: @Composable () -> Unit,
 ) {
-    val lightColors: Colors = ThemeColorPreset.DEFAULT.colorScheme(darkTheme = false)
-        .toMiuixColors(dark = false)
-    val darkColors: Colors = ThemeColorPreset.DEFAULT.colorScheme(darkTheme = true)
-        .toMiuixColors(dark = true)
+    val lightColors: Colors = libraryColors(dark = false)
+    val darkColors: Colors = libraryColors(dark = true)
     val spec = resolveAppThemeSpec(
         settings = AppThemeSettings(
             darkMode = if (dark) {

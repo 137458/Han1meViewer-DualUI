@@ -857,17 +857,9 @@ hanime1.me以外のドメインは、特定の時間帯にhanime1.meにリダイ
     </string-array>
     <string name="theme_color">テーマカラー</string>
     <string name="theme_color_preset_title">プリセット配色</string>
-    <string name="theme_color_preset_subtitle">アクセントカラーを選択</string>
-    <string name="theme_color_system">システムに従う</string>
-    <string name="theme_color_default">クリムゾンレッド</string>
-    <string name="theme_color_blue">アズールブルー</string>
-    <string name="theme_color_light_green">エメラルドグリーン</string>
-    <string name="theme_color_purple">ロイヤルパープル</string>
-    <string name="theme_color_pink">ブロッサムピンク</string>
-    <string name="theme_color_orange">サンセットオレンジ</string>
-    <string name="theme_color_teal">ミントティール</string>
-    <string name="theme_color_yellow">ゴールデンイエロー</string>
-    <string name="theme_color_high_contrast">ハイコントラスト</string>
+    <string name="theme_color_preset_subtitle">動的カラーまたはライブラリの配色を選択</string>
+    <string name="theme_color_system">システムに従う（動的カラー）</string>
+    <string name="theme_color_default">ライブラリの配色</string>
     <string name="ui_skin_coloros">ColorOS 風のインターフェース</string>
     <string name="ui_skin_coloros_summary">オンにすると ColorOS 風の画面になります。オフで HyperOS 既定に戻ります</string>
     <string name="pure_black_dark_mode">ピュアブラック (OLED)</string>

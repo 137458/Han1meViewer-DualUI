@@ -36,8 +36,6 @@ import com.yenaly.han1meviewer.ui.skin.resolveAppThemeSpec
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
-import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 
 /** 外观的解析视图：原始值来自 AppSettings.appearance，字体缩放在这里转成枚举。 */
 data class AppearanceState(
@@ -87,21 +85,23 @@ fun HanimeTheme(
     }
     val preset = ThemeColorPreset.fromKey(appearance.themeColor)
 
-    // 双皮肤：预设色板换算成 Miuix Colors，再交给 AppThemeSpec 统一装配。
-    // SYSTEM 仅在当前命中的明暗分支按需取色，避免每次重组双次调用 platformDynamicColors；
+    // 双皮肤共用一份组件库 Colors：动态取色只在当前命中的明暗分支按需调用，
+    // 未命中的分支回落到组件库默认色板，避免每次重组双次调用 platformDynamicColors。
     // 深色下 pureBlack 同时作用于两套皮肤，并在 SYSTEM + pureBlack + isDark 时关闭动态模式标记，
     // 让 Miuix ThemeController 走 ColorSchemeMode.Dark 消费已叠加纯黑处理的 skinColorsDark。
-    val skinColorsLight = if (preset == ThemeColorPreset.SYSTEM && isDark) {
-        miuixLightColorScheme()
+    val skinColorsLight = if (preset == ThemeColorPreset.SYSTEM && !isDark) {
+        dynamicColors(dark = false)
     } else {
-        resolvePresetPalette(preset, darkTheme = false).toMiuixColors(dark = false)
+        libraryColors(dark = false)
     }
-    val skinColorsDark = if (preset == ThemeColorPreset.SYSTEM && !isDark) {
-        miuixDarkColorScheme()
-    } else {
-        val darkPalette = resolvePresetPalette(preset, darkTheme = true)
-        (if (appearance.pureBlack) darkPalette.toPureBlackPalette() else darkPalette)
-            .toMiuixColors(dark = true)
+    val skinColorsDark = when {
+        preset == ThemeColorPreset.SYSTEM && !isDark -> libraryColors(dark = true)
+        preset == ThemeColorPreset.SYSTEM -> {
+            val dynamic = dynamicColors(dark = true)
+            if (appearance.pureBlack) dynamic.toPureBlackColors() else dynamic
+        }
+        appearance.pureBlack -> libraryColors(dark = true).toPureBlackColors()
+        else -> libraryColors(dark = true)
     }
     val usePureBlackDynamicFallback =
         preset == ThemeColorPreset.SYSTEM && appearance.pureBlack && isDark
@@ -203,16 +203,6 @@ fun HanimeTheme(
 }
 
 /**
- * 按预设解析出色板；SYSTEM 预设走动态取色（低版本由 Miuix 内部回落），其余取手写色板。
- */
-@Composable
-private fun resolvePresetPalette(preset: ThemeColorPreset, darkTheme: Boolean): ThemePalette =
-    when (preset) {
-        ThemeColorPreset.SYSTEM -> dynamicColorScheme(darkTheme)
-        else -> preset.colorScheme(darkTheme)
-    }
-
-/**
  * 主题装配壳：Miuix（HyperOS）→ COUI（ColorOS 色板派生）→ 皮肤 CompositionLocal。
  *
  * 用覆盖后的 [density] 提供 `LocalDensity`；对已覆盖的输入再算一次结果不变，嵌套调用安全。
@@ -243,18 +233,6 @@ private fun AppThemeHost(
         }
     }
 }
-
-/**
- * 纯黑（OLED）模式：保留主题色的同时，将背景与表面色替换为纯黑，
- * 以在 OLED 屏幕上实现熄屏省电效果。
- */
-internal fun ThemePalette.toPureBlackPalette(): ThemePalette = copy(
-    background = Color.Black,
-    surface = Color.Black,
-    surfaceContainer = Color(0xFF111111),
-    surfaceContainerHigh = Color(0xFF1B1B1B),
-    surfaceContainerHighest = Color(0xFF242424),
-)
 
 /**
  * 主题切换不再重建 Activity，`enableEdgeToEdge` 初始化时算好的系统栏图标颜色

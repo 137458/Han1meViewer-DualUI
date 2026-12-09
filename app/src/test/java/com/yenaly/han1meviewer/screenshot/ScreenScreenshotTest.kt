@@ -221,7 +221,6 @@ class ScreenScreenshotTest {
             versionSummary = "v1.5.7",
             updatePopupIntervalSummary = "7 days",
             updatePopupIntervalDays = 7,
-            dynamicColorEnabled = false,
             themeColorKey = "default",
             themeColorName = "Default",
             pureBlackDarkMode = false,

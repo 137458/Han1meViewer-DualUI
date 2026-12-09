@@ -168,8 +168,7 @@ fun HomeSettingsScreen(
 
     ThemeColorPresetDialog(
         visible = activeDialog == HomeSettingsChoiceDialog.ThemeColor,
-        presets = ThemeColorPreset.entries
-            .filter { state.dynamicColorEnabled || it != ThemeColorPreset.SYSTEM },
+        presets = ThemeColorPreset.entries,
         selectedKey = state.themeColorKey,
         onDismiss = { activeDialog = null },
         onSelect = {

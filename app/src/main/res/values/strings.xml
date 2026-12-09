@@ -901,17 +901,9 @@
 
     <string name="theme_color">主題色</string>
     <string name="theme_color_preset_title">預設配色</string>
-    <string name="theme_color_preset_subtitle">選擇一套強調色</string>
-    <string name="theme_color_system">跟隨系統</string>
-    <string name="theme_color_default">（預設）姨媽紅</string>
-    <string name="theme_color_blue">胖次藍</string>
-    <string name="theme_color_light_green">早苗綠</string>
-    <string name="theme_color_purple">基佬紫</string>
-    <string name="theme_color_pink">少女粉</string>
-    <string name="theme_color_orange">橙留香</string>
-    <string name="theme_color_teal">初音藍(綠)</string>
-    <string name="theme_color_yellow">鹹蛋黃</string>
-    <string name="theme_color_high_contrast">高對比</string>
+    <string name="theme_color_preset_subtitle">選擇動態取色或元件庫預設配色</string>
+    <string name="theme_color_system">跟隨系統（動態取色）</string>
+    <string name="theme_color_default">元件庫預設</string>
     <string name="ui_skin_coloros">ColorOS 風格介面</string>
     <string name="ui_skin_coloros_summary">開啟後頁面改用 ColorOS 風格；關閉回到 HyperOS 預設</string>
     <string name="pure_black_dark_mode">純黑模式 (OLED)</string>

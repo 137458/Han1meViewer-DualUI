@@ -2,7 +2,6 @@ package com.yenaly.han1meviewer.ui.settings
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.os.Build
 import androidx.annotation.DrawableRes
 import com.yenaly.han1meviewer.BuildConfig
 import com.yenaly.han1meviewer.R
@@ -100,7 +99,6 @@ internal fun buildHomeSettingsUiState(
             Preferences.updatePopupIntervalDays
         ),
         updatePopupIntervalDays = Preferences.updatePopupIntervalDays,
-        dynamicColorEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
         themeColorKey = Preferences.themeColor ?: ThemeColorPreset.DEFAULT.key,
         themeColorName = context.getString(ThemeColorPreset.fromKey(Preferences.themeColor).displayNameRes),
         pureBlackDarkMode = Preferences.pureBlackDarkMode,
