@@ -253,14 +253,23 @@ class HanimeApplication : BaseApplication(), SingletonImageLoader.Factory, Confi
         )
 
         allAliases.forEach { a ->
-            val state = if (a == alias)
+            val desired = if (a == alias)
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED
             else
                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            val current = pm.getComponentEnabledSetting(ComponentName(this, a))
+            // 已处于目标状态时不重复写入：每次冷启动 4 次 PackageManager 写会拖慢启动。
+            val unchanged = when (desired) {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED ->
+                    current == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+                        current == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+                else -> current == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            }
+            if (unchanged) return@forEach
 
             pm.setComponentEnabledSetting(
                 ComponentName(this, a),
-                state,
+                desired,
                 PackageManager.DONT_KILL_APP
             )
         }

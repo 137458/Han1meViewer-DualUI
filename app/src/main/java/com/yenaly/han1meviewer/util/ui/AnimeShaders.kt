@@ -8,6 +8,9 @@ import java.io.IOException
 
 object AnimeShaders {
     const val SHADERS_DIRECTORY = "shaders"
+
+    private const val SHADER_PREFS = "shader_assets"
+    private const val KEY_INSTALL_STAMP = "install_stamp"
     // 超分辨率滤镜 (质量) A
     val mpvSuperResolutionArray = arrayOf(
         "Anime4K_Clamp_Highlights.glsl",
@@ -35,12 +38,20 @@ object AnimeShaders {
     fun copyShaderAssets(context: Context): Int {
         try {
             val targetDir = File(context.filesDir, SHADERS_DIRECTORY)
+            val assetManager = context.assets
+            val assetFiles = assetManager.list(SHADERS_DIRECTORY) ?: return 0
+            val prefs = context.getSharedPreferences(SHADER_PREFS, Context.MODE_PRIVATE)
+            val installStamp = installStamp(context)
+            // 资源随 APK 安装包固定，安装未变化且文件齐全时直接跳过，避免每次冷启动重复拷贝。
+            val alreadyCopied = prefs.getLong(KEY_INSTALL_STAMP, 0L) == installStamp &&
+                targetDir.isDirectory &&
+                assetFiles.all { File(targetDir, it).exists() }
+            if (alreadyCopied) {
+                return assetFiles.size
+            }
             if (!targetDir.exists()) {
                 targetDir.mkdirs()
             }
-
-            val assetManager = context.assets
-            val assetFiles = assetManager.list(SHADERS_DIRECTORY) ?: return 0
 
             var copiedCount = 0
             for (filename in assetFiles) {
@@ -52,12 +63,17 @@ object AnimeShaders {
                     }
                 }
             }
+            prefs.edit().putLong(KEY_INSTALL_STAMP, installStamp).apply()
             return copiedCount
         } catch (e: IOException) {
             e.printStackTrace()
             return -1
         }
     }
+
+    @Suppress("DEPRECATION")
+    private fun installStamp(context: Context): Long =
+        context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
 
     /**
      * 获取应用私有目录的 shaders/ 文件夹路径
