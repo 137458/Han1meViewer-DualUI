@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -70,6 +71,19 @@ fun VideoCardItem(
     val iconSize = dimensionResource(id = R.dimen.view_view_and_time_icon_size)
     val shapes = currentSkinShapes()
     val imageAspectRatio = if (isHorizontalCard) 16f / 9f else 3f / 4f
+    // 列表滚动时卡片会反复进出组合，文案本地化与渐变画刷只随数据/配色变化，避免每次重组重建。
+    val viewsText = remember(videoItem.views) {
+        videoItem.views?.let { DisplayTextLocalizer.localizeViews(it) }
+    }
+    val relativeTime = remember(videoItem.uploadTime) {
+        videoItem.uploadTime
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { DisplayTextLocalizer.localizeRelativeTime(it) }
+    }
+    val surfaceVariant = MiuixTheme.colorScheme.surfaceVariant
+    val scrimBrush = remember(surfaceVariant) {
+        Brush.verticalGradient(colors = listOf(Color.Transparent, surfaceVariant))
+    }
     // Miuix Card 没有 enabled 参数：不可点击态由「不传 onClick/onLongPress」表达，
     // 与原 combinedClickable(enabled = !isPlaying) 的语义一致。
     Card(
@@ -129,16 +143,11 @@ fun VideoCardItem(
                         .fillMaxWidth()
                         .align(Alignment.BottomCenter)
                         .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    MiuixTheme.colorScheme.surfaceVariant
-                                ),
-                            ),
+                            scrimBrush,
                         )
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                 ) {
-                    videoItem.views?.let {
+                    viewsText?.let {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_baseline_play_circle_outline_24),
                             contentDescription = null,
@@ -147,7 +156,7 @@ fun VideoCardItem(
                         )
                         Text(
                             modifier = Modifier.padding(horizontal = 2.dp),
-                            text = DisplayTextLocalizer.localizeViews(it),
+                            text = it,
                             color = MiuixTheme.colorScheme.onSurface,
                             fontSize = textFontSize,
                         )
@@ -259,9 +268,9 @@ fun VideoCardItem(
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                if (!videoItem.uploadTime.isNullOrEmpty()) {
+                if (relativeTime != null) {
                     Text(
-                        text = DisplayTextLocalizer.localizeRelativeTime(videoItem.uploadTime!!),
+                        text = relativeTime,
                         fontSize = 11.sp,
                         lineHeight = 24.sp,
                         letterSpacing = 0.5.sp,

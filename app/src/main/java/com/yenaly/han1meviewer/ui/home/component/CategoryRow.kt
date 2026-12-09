@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,7 +83,7 @@ fun CategoryRow(
             )
         }
 
-        val uniqueVideos = videos.distinctBy { it.videoCode }
+        val uniqueVideos = remember(videos) { videos.distinctBy { it.videoCode } }
         val (cardWidth, _) = rememberCardResponsiveWidth()
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
