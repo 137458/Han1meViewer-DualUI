@@ -17,36 +17,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.search.SearchBar
+import com.itos.coui.search.rememberCouiSearchBarState
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
@@ -117,7 +106,12 @@ fun CouiSearchContent(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            CouiSearchField(query = query, onQueryChange = onQueryChange, onSearch = onSearch)
+            CouiSearchField(
+                query = query,
+                onQueryChange = onQueryChange,
+                onSearch = onSearch,
+                onCancel = onBack,
+            )
 
             if (criteria.isNotEmpty() || submitted) {
                 CouiCriteriaRow(
@@ -155,70 +149,39 @@ fun CouiSearchContent(
     }
 }
 
-/** 搜索输入行：COUI 胶囊底色的输入框 + 右侧「搜索」动作。 */
+/**
+ * 搜索输入行：COUI 官方 [SearchBar]，进入页面即为展开态（专用搜索页），
+ * 取消胶囊请求退出搜索页，兼容键盘搜索键提交。
+ *
+ * SearchBar 的浮动材质要采样自身之外的背景，页面正文没有现成背景源，
+ * 这里用一个同色背景节点作为采样源，搜索栏本身不参与采样。
+ */
 @Composable
 private fun CouiSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
+    onCancel: () -> Unit,
 ) {
-    val scheme = CouiTheme.colorScheme
-    val queryState = rememberTextFieldState(initialText = query)
-    val latestQuery by rememberUpdatedState(query)
-    val latestOnQueryChange by rememberUpdatedState(onQueryChange)
-    val latestOnSearch by rememberUpdatedState(onSearch)
-    LaunchedEffect(query) {
-        if (queryState.text.toString() != query) {
-            queryState.setTextAndPlaceCursorAtEnd(query)
-        }
-    }
-    LaunchedEffect(queryState) {
-        snapshotFlow { queryState.text.toString() }
-            .collect { text ->
-                if (text != latestQuery) {
-                    latestOnQueryChange(text)
-                }
-            }
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
-    ) {
+    val searchBarState = rememberCouiSearchBarState(expanded = true)
+    val backdrop = rememberCouiBackdrop()
+    Box(Modifier.fillMaxWidth()) {
         Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(40.dp)
-                .clip(CouiCapsuleShape)
-                .background(scheme.container)
-                .padding(horizontal = CouiDimens.Space16),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            if (queryState.text.isEmpty()) {
-                CouiText(
-                    text = stringResource(R.string.search_video_hint),
-                    kind = CouiTextKind.Search,
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            BasicTextField(
-                state = queryState,
-                modifier = Modifier.fillMaxWidth(),
-                lineLimits = TextFieldLineLimits.SingleLine,
-                textStyle = CouiTheme.typography.body.copy(fontSize = 15.sp, color = scheme.onSurface),
-                cursorBrush = SolidColor(scheme.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                onKeyboardAction = KeyboardActionHandler { latestOnSearch() },
-            )
-        }
-        CouiTopBarTextAction(
-            text = stringResource(R.string.search),
-            onClick = onSearch,
-            color = CouiTheme.colorScheme.accent,
+            Modifier
+                .matchParentSize()
+                .couiBackdrop(backdrop)
+                .background(CouiTheme.colorScheme.background)
+        )
+        SearchBar(
+            state = searchBarState,
+            query = query,
+            onQueryChange = onQueryChange,
+            onExpandedChange = { expanded -> if (!expanded) onCancel() },
+            placeholder = stringResource(R.string.search_video_hint),
+            cancelText = stringResource(R.string.cancel),
+            clearDescription = stringResource(R.string.delete),
+            backdrop = backdrop,
+            onSearch = onSearch,
         )
     }
 }

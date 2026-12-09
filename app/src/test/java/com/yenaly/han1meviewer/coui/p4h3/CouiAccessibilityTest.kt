@@ -18,6 +18,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -548,9 +549,9 @@ class CouiAccessibilityTest {
         clickableWithText(context.getString(R.string.advanced))
             .assertTouchTarget("CouiSearchPage 高级按钮")
             .assertRoleButton()
-        clickableWithText(context.getString(R.string.search))
-            .assertTouchTarget("CouiSearchPage 搜索按钮")
-            .assertRoleButton()
+        // 搜索输入已换成 COUI SearchBar 的常驻展开态：这里是可编辑输入框，
+        // 提交走输入法的搜索键，不再有独立的「搜索」文字按钮。
+        composeRule.onNode(hasSetTextAction()).assertExists()
         clickableWithText(context.getString(R.string.delete))
             .assertTouchTarget("CouiSearchPage 删除历史按钮")
             .assertRoleButton()
