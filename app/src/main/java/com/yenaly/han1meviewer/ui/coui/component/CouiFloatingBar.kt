@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -106,6 +107,8 @@ private fun CouiFloatingBarFlat(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            // API 34 以下的实心降级条没有 COUI NavigationBar 的内建手势避让，这里补上。
+            .navigationBarsPadding()
             .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space16)
             .shadow(CouiDimens.Space12, CouiCapsuleShape, clip = false)
             .background(scheme.container, CouiCapsuleShape)

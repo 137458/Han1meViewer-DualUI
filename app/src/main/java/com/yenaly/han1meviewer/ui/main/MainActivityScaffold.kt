@@ -4,12 +4,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,9 +58,10 @@ private val BottomBarHideThreshold = 4.dp
  * ColorOS 使用包装层 [CouiFloatingBar]。中等宽度起换成侧边 Miuix [NavigationRail]，
  * 展开宽度（≥ 840dp）下导航轨自动展开标签。
  *
- * 外层 [Scaffold] 显式置 `contentWindowInsets = WindowInsets(0)`，状态栏等系统栏内边距
- * 交给内层页面顶栏各自处理，防止与主壳产生双重留白；底栏隐藏时同步裁剪占位高度，
- * 避免底部残留空白死区。
+ * 外层 [Scaffold] 使用组件库默认的 `contentWindowInsets`（systemBars ∪ displayCutout）：
+ * 顶部状态栏与底部手势条留白统一由 Scaffold 负责，内层页面经
+ * `consumeWindowInsets` 消费后不会重复补 padding；底栏隐藏时同步裁剪占位高度，
+ * 此时正文底部仍保留系统导航栏留白，不会贴底。
  *
  * 详情页通过 [showNavigationSuite] 控制导航组件显示或隐藏。
  */
@@ -132,8 +131,6 @@ fun MainActivityScaffold(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MiuixTheme.colorScheme.background,
-        // 内层页面顶栏与脚手架各自处理系统栏 Insets，主壳清零以避免双重留白。
-        contentWindowInsets = WindowInsets(0),
         bottomBar = {
             if (isBottomNavigation && showNavigationSuite) {
                 Box(
@@ -168,7 +165,6 @@ fun MainActivityScaffold(
                             onSelect = { key ->
                                 (key as? MainTopLevelDestination)?.let(onDestinationSelected)
                             },
-                            modifier = Modifier.navigationBarsPadding(),
                         )
                     } else {
                         FloatingNavigationBar {
