@@ -1000,3 +1000,14 @@ var dialog by remember { mutableStateOf<DownloadDialog?>(null) }
 - 崩溃查看器（`:crashx_error`）自身崩溃 `lateinit property session`：非主进程的 `AppDataStore.init` 占位 store 被绕过。
 - 对话框点「取消」无反应：检查是不是写成了 `onDismiss = { onDismiss }`（返回函数引用而不调用），应为 `onDismiss = onDismiss` 或 `{ onDismiss() }`。
 - 更新依赖版本后，优先跑 `:app:compileDebugKotlin` 与 `:app:minifyReleaseWithR8`，播放器、导航和 KSP / Room / Hilt 是高风险区域。
+
+## 24. 组件库能力边界
+
+以下位置保留项目实现，不替换为组件库组件；它们是经过审计的边界，不要在后续"组件库收敛"中重复替换：
+
+- **导航转场**（`MainNavHost`）：Navigation 3 + 自定义 slide/fade/scale。Miuix 的官方转场只在 `miuix-nav` 独立运行时提供（`NavDisplay` / `NavTransitions`），与 Navigation 3 的 typed routes、Entry 装饰器不兼容；COUI 的 `defaultNavTransitionSpec` / `backCloseTransitionSpec` 为 `internal`，公开的 `PredictiveBackNavDisplay` 不接受 Navigation 3 的 `entryDecorators`。要换成官方转场需整体迁移导航栈。
+- **ColorOS 视频页**（`CouiVideoPage`）：B 路线，COUI 外壳 + 共享 `VideoRouteHostScreen`。折叠头、播放器、全屏 / PiP / 手势与播放内核强耦合，重写会让双皮肤行为漂移。
+- **全局提示**（`GlobalToasts`）：窗口级全局提示，可从非 Compose 上下文与任意页面调用；Miuix `Snackbar` 绑定 Scaffold 宿主，替换会丢失跨页面能力。
+- **首页搜索入口**（`HomePageTopBar`）：伪搜索框是导航入口，点击进入搜索页；Miuix `SearchBar` 是可展开的就地输入容器，交互语义不同。
+- **顶栏**（`HanimeTopAppBar`）：Miuix `TopAppBar` 的标题槽只接受 `String`，无法承载 `titleContent` / `subtitle`，保留基础件拼装。
+- **单标签**（`CouiTag`）：COUI `ChipTab` 依赖背景采样源，标签常叠在任意内容上，保留实心胶囊；分类栏 `CouiChipRow` 在 API 34+ 已使用 `ChipTabRow`。
