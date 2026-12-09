@@ -26,7 +26,6 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.ui.activity.MainActivity
-import com.yenaly.han1meviewer.ui.component.layout.BottomSheetHandler
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
@@ -186,7 +185,6 @@ fun PreviewCommentRouteScreen(
             LaunchedEffect(currentChildCommentId) {
                 viewModel.getCommentReply(currentChildCommentId)
             }
-            BottomSheetHandler()
             val mappedReportFlow = remember(viewModel.reportMessage) {
                 viewModel.reportMessage.map { message ->
                     val text = if (message.args.isNotEmpty()) {

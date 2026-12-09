@@ -1,6 +1,5 @@
 package com.yenaly.han1meviewer.ui.component.dialog
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,14 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -30,6 +27,7 @@ import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryListScaffold
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.skin.skinSurface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -67,8 +65,7 @@ fun LicenseDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = maxListHeight)
-                .clip(RoundedCornerShape(currentSkinShapes().controlCorner))
-                .background(MiuixTheme.colorScheme.surfaceContainer),
+                .skinSurface(MiuixTheme.colorScheme.surfaceContainer, currentSkinShapes().controlCorner),
         ) {
             val libraries by produceLibraries(R.raw.aboutlibraries)
 

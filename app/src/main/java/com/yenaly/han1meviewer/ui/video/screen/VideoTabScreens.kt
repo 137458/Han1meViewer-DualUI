@@ -23,7 +23,6 @@ import com.yenaly.han1meviewer.logic.entity.CheckInRecordEntity
 import com.yenaly.han1meviewer.logic.model.HanimeInfo
 import com.yenaly.han1meviewer.logic.model.HanimeVideo
 import com.yenaly.han1meviewer.logic.state.PageState
-import com.yenaly.han1meviewer.ui.component.layout.BottomSheetHandler
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.content.LoadingContent
@@ -277,7 +276,6 @@ fun RenderVideoCommentContent(
                 LaunchedEffect(currentChildCommentId) {
                     viewModel.getCommentReply(currentChildCommentId)
                 }
-                BottomSheetHandler()
                 ChildCommentScreen(
                     commentStateFlow = viewModel.videoReplyStateFlow,
                     reportMessageFlow = vmReportFlow,

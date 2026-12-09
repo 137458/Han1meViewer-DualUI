@@ -55,7 +55,6 @@ import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.logic.state.isLoadingNextPage
-import com.yenaly.han1meviewer.ui.component.layout.BottomSheetHandler
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.list.LoadMoreFooter
@@ -273,8 +272,6 @@ private fun PlaylistSheetContent(
                 .fillMaxWidth()
                 .height(headerHeight),
         ) {
-            BottomSheetHandler()
-
             if (playlist.isNotEmpty()) {
                 RetryableImage(
                     model = playlist.first().coverUrl,

@@ -36,7 +36,6 @@ import com.yenaly.han1meviewer.ui.comment.viewmodel.CommentViewModel
 import com.yenaly.han1meviewer.ui.comment.viewmodel.PreviewCommentPrefetcher
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
-import com.yenaly.han1meviewer.ui.component.layout.BottomSheetHandler
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
@@ -244,7 +243,6 @@ fun CouiPreviewCommentScreen(key: PreviewCommentRoute) {
             LaunchedEffect(currentChildCommentId) {
                 viewModel.getCommentReply(currentChildCommentId)
             }
-            BottomSheetHandler()
             ChildCommentScreen(
                 commentStateFlow = viewModel.videoReplyStateFlow,
                 reportMessageFlow = reportMessages,

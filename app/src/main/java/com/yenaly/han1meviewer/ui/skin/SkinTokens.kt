@@ -2,11 +2,18 @@
 
 package com.yenaly.han1meviewer.ui.skin
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.Colors
 
 /**
@@ -66,4 +73,26 @@ private val DefaultSkinShapes = SkinShapes()
 
 /** 组合期内读取当前皮肤的圆角令牌，未注入时回落到默认规格。 */
 @Composable
+@ReadOnlyComposable
 fun currentSkinShapes(): SkinShapes = LocalSkinTokens.current?.shapes ?: DefaultSkinShapes
+
+/**
+ * 当前皮肤是否使用超椭圆圆角。
+ *
+ * 只有 HyperOS 皮肤启用；COUI 保持系统自有的圆角表现。[useSquircle] 为皮肤级开关，
+ * 供需要按皮肤选择形状的绘制代码读取。
+ */
+@Composable
+@ReadOnlyComposable
+private fun useSquircleShapes(): Boolean =
+    LocalUiSkin.current == UiSkin.HYPEROS && currentSkinShapes().useSquircle
+
+/**
+ * 按皮肤绘制「填充 + 裁剪」的表面，等价于 `.clip(RoundedCornerShape(corner)).background(color)`。
+ *
+ * HyperOS 用超椭圆，其余皮肤用圆角矩形；API 33 以下由 Miuix 自动降级为圆角矩形。
+ */
+@Composable
+fun Modifier.skinSurface(color: Color, corner: Dp): Modifier =
+    if (useSquircleShapes()) squircleSurface(color, corner)
+    else clip(RoundedCornerShape(corner)).background(color)
