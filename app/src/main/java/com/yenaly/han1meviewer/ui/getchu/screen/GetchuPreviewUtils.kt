@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import coil3.ImageLoader
+import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.ImageRequest
 import com.yenaly.han1meviewer.constant.DESKTOP_USER_AGENT
@@ -67,8 +68,17 @@ internal fun createGetchuImageLoader(context: Context): ImageLoader {
         }
         .build()
     return ImageLoader.Builder(context)
+        // getchu 需要独立的 Referer/DNS，无法复用全局 ImageLoader；
+        // 这里显式限制内存缓存，否则会再按堆比例开一份缓存，与全局那份叠加。
+        .memoryCache {
+            MemoryCache.Builder()
+                .maxSizeBytes(GETCHU_IMAGE_MEMORY_CACHE_BYTES)
+                .build()
+        }
         .components {
             add(OkHttpNetworkFetcherFactory(callFactory = { imageClient }))
         }
         .build()
 }
+
+private const val GETCHU_IMAGE_MEMORY_CACHE_BYTES = 8L * 1024 * 1024
