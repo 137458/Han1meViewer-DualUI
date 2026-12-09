@@ -29,7 +29,6 @@ import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.ui.activity.MainActivity
-import com.yenaly.han1meviewer.ui.comment.screen.ChildCommentScreen
 import com.yenaly.han1meviewer.ui.comment.screen.CommentMessage
 import com.yenaly.han1meviewer.ui.comment.screen.CommentSortType
 import com.yenaly.han1meviewer.ui.comment.viewmodel.CommentViewModel
@@ -47,7 +46,6 @@ import com.yenaly.han1meviewer.util.ext.findActivityOrNull
 import com.yenaly.han1meviewer.util.text.parseTimeStrToMinutes
 import com.yenaly.han1meviewer.util.text.safeSortedBy
 import kotlinx.coroutines.flow.MutableSharedFlow
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 import com.yenaly.han1meviewer.ui.preview.screen.currentDateCode as currentMonthCode
 
 /**
@@ -228,55 +226,50 @@ fun CouiPreviewCommentScreen(key: PreviewCommentRoute) {
         }
     }
 
-    // 子评论面板沿用 HyperOS 的无状态内容（WindowBottomSheet + ChildCommentScreen），
-    // 数据与回调由本页装配，避免重写回复/点赞/检举链。
+    // 子评论面板：COUI BottomSheet + COUI 评论卡片，数据与回调仍由本页装配，
+    // 复用 HyperOS 的回复、点赞与检举链，不重写网络层。
     val currentChildCommentId = childCommentId
-    WindowBottomSheet(
-        show = currentChildCommentId != null,
-        onDismissRequest = {
+    LaunchedEffect(currentChildCommentId) {
+        currentChildCommentId?.let { viewModel.getCommentReply(it) }
+    }
+    CouiChildCommentSheet(
+        visible = currentChildCommentId != null,
+        commentStateFlow = viewModel.videoReplyStateFlow,
+        reportMessageFlow = reportMessages,
+        postReplyStateFlow = viewModel.postReplyFlow,
+        commentLikeStateFlow = viewModel.commentLikeFlow,
+        reportReasons = viewModel.reportReason,
+        isAlreadyLogin = Preferences.isAlreadyLogin,
+        onRefresh = { currentChildCommentId?.let { viewModel.getCommentReply(it) } },
+        onReply = { _, text -> currentChildCommentId?.let { viewModel.postReply(it, text) } },
+        onReport = { comment, reason ->
+            viewModel.reportComment(
+                reason.reasonKey ?: reason.value,
+                viewModel.currentUserId,
+                previewPageUrl,
+                comment.reportableType,
+                comment.reportableId,
+            )
+        },
+        onThumbUp = { comment ->
+            viewModel.likeChildComment(
+                true, 0, comment,
+                likeCommentStatus = comment.post.likeCommentStatus,
+            )
+        },
+        onThumbDown = { comment ->
+            viewModel.likeChildComment(
+                false, 0, comment,
+                unlikeCommentStatus = comment.post.unlikeCommentStatus,
+            )
+        },
+        onCommentLikeSuccess = viewModel::handleCommentLike,
+        onDismiss = {
             childCommentId = null
             viewModel.setChildCommentId(currentDateCode, null)
             viewModel.clearVideoReplyList()
         },
-    ) {
-        if (currentChildCommentId != null) {
-            LaunchedEffect(currentChildCommentId) {
-                viewModel.getCommentReply(currentChildCommentId)
-            }
-            ChildCommentScreen(
-                commentStateFlow = viewModel.videoReplyStateFlow,
-                reportMessageFlow = reportMessages,
-                postReplyStateFlow = viewModel.postReplyFlow,
-                commentLikeStateFlow = viewModel.commentLikeFlow,
-                reportReasons = viewModel.reportReason,
-                isAlreadyLogin = Preferences.isAlreadyLogin,
-                onRefresh = { viewModel.getCommentReply(currentChildCommentId) },
-                onReply = { _, text -> viewModel.postReply(currentChildCommentId, text) },
-                onReport = { comment, reason ->
-                    viewModel.reportComment(
-                        reason.reasonKey ?: reason.value,
-                        viewModel.currentUserId,
-                        previewPageUrl,
-                        comment.reportableType,
-                        comment.reportableId,
-                    )
-                },
-                onThumbUp = { comment ->
-                    viewModel.likeChildComment(
-                        true, 0, comment,
-                        likeCommentStatus = comment.post.likeCommentStatus,
-                    )
-                },
-                onThumbDown = { comment ->
-                    viewModel.likeChildComment(
-                        false, 0, comment,
-                        unlikeCommentStatus = comment.post.unlikeCommentStatus,
-                    )
-                },
-                onCommentLikeSuccess = viewModel::handleCommentLike,
-            )
-        }
-    }
+    )
 
     CouiScaffold(
         title = stringResource(R.string.latest_hanime_comment, currentDateLabel),

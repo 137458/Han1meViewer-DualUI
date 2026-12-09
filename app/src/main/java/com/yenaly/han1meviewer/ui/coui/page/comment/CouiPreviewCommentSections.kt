@@ -326,7 +326,7 @@ private fun CouiCommentList(
 
 /** 单条评论卡片：头像 + 作者/时间 + 检举入口 + 正文 + 赞踩/回复操作行。 */
 @Composable
-private fun CouiCommentCard(
+internal fun CouiCommentCard(
     comment: VideoComments.VideoComment,
     onReply: () -> Unit,
     onThumbUp: () -> Unit,
