@@ -1,6 +1,7 @@
 package com.yenaly.han1meviewer.ui.component.dialog
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yenaly.han1meviewer.R
@@ -22,12 +23,15 @@ fun PermissionSettingsDialog(
     message: String = stringResource(R.string.storage_permission_settings_message),
 ) {
     if (!visible) return
+    // 须在父 composition 读窗口高度：对话框正文运行在自己的窗口里，见 DialogBody
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
     WindowDialog(
         show = true,
         title = title,
         onDismissRequest = onDismiss,
     ) {
-        Text(text = message)
+        // 长文案 / 小屏下正文按窗口高度滚动，按钮行不会被挤出窗口
+        DialogBody(windowHeightPx) { Text(text = message) }
         DialogActions(
             listOf(
                 DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
