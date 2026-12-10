@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
@@ -75,7 +76,15 @@ fun LoadMoreFooter(
                     text = stringResource(R.string.load_failed_retry),
                     color = MiuixTheme.colorScheme.error,
                     style = MiuixTheme.textStyles.body2,
-                    modifier = if (onRetry != null) Modifier.clickable(onClick = onRetry) else Modifier,
+                    // 可重试时把单行文本的命中区撑到 48dp（20dp 行高 + 上下各 14dp），
+                    // 并声明按钮角色；padding 在 clickable 之后，按压区域才包含这段留白。
+                    modifier = if (onRetry != null) {
+                        Modifier
+                            .clickable(role = Role.Button, onClick = onRetry)
+                            .padding(vertical = 14.dp)
+                    } else {
+                        Modifier
+                    },
                 )
             }
 

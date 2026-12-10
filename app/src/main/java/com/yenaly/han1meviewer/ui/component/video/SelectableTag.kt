@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -20,14 +22,18 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 /** 标签圆角，与原 RoundedCornerShape(10.dp) 一致。 */
 private val SelectableTagCornerRadius = 10.dp
 
-/** 标签内边距，与原 padding(horizontal = 16.dp, vertical = 8.dp) 一致。 */
-private val SelectableTagInsideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+/**
+ * 标签内边距：水平沿用原 padding 的 16dp，垂直取 14dp，
+ * 让「14sp/20sp 文字 + 28dp 内边距」正好达到 48dp 无障碍触达下限。
+ */
+private val SelectableTagInsideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
 
 /**
  * 可选中标签：选中态与未选中态的底色/文字色都带过渡动画。
  *
  * 载体为 Miuix [Card]（圆角、内边距、按压反馈与卡片族一致），选中态配色走
  * [MiuixTheme] 色板；标签文字用显式度量复刻原 Material 3 labelLarge（14/20/0.1sp/Medium）。
+ * 选中态除配色外还写入 [semantics] 的 selected，读屏才会播报“已选中”。
  */
 @Composable
 fun SelectableTag(
@@ -46,7 +52,7 @@ fun SelectableTag(
         label = "contentColor"
     )
     Card(
-        modifier = modifier,
+        modifier = modifier.semantics { this.selected = selected },
         cornerRadius = SelectableTagCornerRadius,
         insideMargin = SelectableTagInsideMargin,
         colors = CardDefaults.defaultColors(

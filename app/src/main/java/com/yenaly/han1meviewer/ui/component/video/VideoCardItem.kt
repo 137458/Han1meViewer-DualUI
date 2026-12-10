@@ -107,7 +107,8 @@ fun VideoCardItem(
             ) {
                 RetryableImage(
                     model = videoItem.coverUrl,
-                    contentDescription = videoItem.title,
+                    // 封面纯装饰：标题在卡片下方已渲染为文本，卡片合并语义后同一标题会被读两遍
+                    contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     placeholder = painterResource(R.drawable.h_chan_loading),
                     error = painterResource(R.drawable.h_chan_load_failed),

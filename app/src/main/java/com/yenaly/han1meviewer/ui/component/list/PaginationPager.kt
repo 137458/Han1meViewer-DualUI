@@ -33,6 +33,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -214,7 +218,7 @@ private fun JumpEllipsisItem(
             onClick = { isEditing = true },
             shape = CircleShape,
             color = MiuixTheme.colorScheme.surface,
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(48.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
@@ -231,7 +235,8 @@ private fun JumpEllipsisItem(
  * 单个页码按钮组件。
  *
  * 使用 [Surface] 实现圆形按钮，选中状态和未选中状态
- * 分别使用不同的主题色进行区分。
+ * 分别使用不同的主题色进行区分。触达区 48dp；选中态同时以语义表达，
+ * 读屏才能播报“已选中”，而不只是靠颜色区分。
  *
  * @param page 页码（从 1 开始）
  * @param isSelected 是否为当前选中页
@@ -250,7 +255,12 @@ private fun PageItem(
         onClick = onClick,
         shape = CircleShape,
         color = containerColor,
-        modifier = Modifier.size(40.dp)
+        modifier = Modifier
+            .size(48.dp)
+            .semantics {
+                this.selected = isSelected
+                this.role = Role.Button
+            }
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(

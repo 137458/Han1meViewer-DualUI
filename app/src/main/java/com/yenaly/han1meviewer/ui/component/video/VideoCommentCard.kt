@@ -35,21 +35,22 @@ import top.yukonga.miuix.kmp.basic.Icon
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /** 评论卡片内边距，与原 Column 的 12dp 内边距一致。 */
 private val VideoCommentCardInsideMargin = PaddingValues(12.dp)
 
-/** 评论操作按钮内边距：Material 3 TextButton 的 contentPadding（水平 12dp / 垂直 8dp）。 */
-private val CommentActionInsideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+/**
+ * 评论操作按钮内边距：水平沿用 Material 3 TextButton 的 12dp，
+ * 垂直取 14dp 让「14sp/20sp 文字 + 28dp 内边距」正好达到 48dp 无障碍触达下限。
+ */
+private val CommentActionInsideMargin = PaddingValues(horizontal = 12.dp, vertical = 14.dp)
 
 /**
  * 评论操作按钮。
  *
- * 用 Miuix [Button] 复刻 Material 3 TextButton 的几何与取色：Miuix 的
- * [ButtonDefaults.MinWidth] / [ButtonDefaults.MinHeight]（58dp / 40dp）与 M3 一致，
- * 所以只把内边距换成 M3 TextButton 的 12dp / 8dp，容器透明、内容色取主题主色，
+ * 用 Miuix [Button] 复刻 Material 3 TextButton 的取色：容器透明、内容色取主题主色，
  * 等价于原来的 textButtonColors(contentColor = primary)。
+ * 内边距见 [CommentActionInsideMargin]：水平 12dp 沿用 M3，垂直加大到 14dp 以满足 48dp 触达区。
  *
  * Miuix [Button] 只向下提供 LocalContentColor、不提供 LocalTextStyle，
  * 因此按钮内文字必须显式传 M3 labelLarge（14/20/0.1sp/Medium）的度量。
@@ -83,8 +84,9 @@ private fun CommentActionButton(
  * 载体为 Miuix [Card]（含报告图标按钮 [IconButton]）；文字用显式度量复刻原 Material 3
  * Typography（titleSmall / bodySmall / bodyMedium / labelLarge），以免破坏行数与卡片高度，
  * 取色统一走 [MiuixTheme] 色板。
- * 卡片整体原来就带一对空点击回调，用于吃掉事件、避免列表项被误触，这里用
- * 无副作用的 onClick/onLongPress 保留同一语义。
+ * 卡片只是容器：不再注册点击回调。空 lambda 的 onClick 会建立真正的「可点」语义节点，
+ * 读屏把整张卡片播报成按钮而点击毫无反馈；列表项本身不可点，无需再靠卡片吞事件。
+ * 正文在 SelectionContainer 内，长按选字不受影响。
  *
  * @param modifier 修饰符
  * @param comment 评论数据
@@ -108,9 +110,6 @@ fun VideoCommentCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = currentSkinShapes().cardCorner,
         insideMargin = VideoCommentCardInsideMargin,
-        pressFeedbackType = PressFeedbackType.Sink,
-        onClick = {},
-        onLongPress = {},
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -122,7 +121,8 @@ fun VideoCommentCard(
             ) {
                 AsyncImage(
                     model = comment.avatar,
-                    contentDescription = comment.username,
+                    // 头像纯装饰：用户名在右侧已渲染为文本，再给同一描述会让读屏重复播报
+                    contentDescription = null,
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape),

@@ -121,8 +121,10 @@ fun ExpandableRichText(
                     modifier = Modifier
                         .fillMaxWidth()
                         .wrapContentWidth(Alignment.End)
+                        // padding 放在 clickable 之后，按压区域才包含这段留白：
+                        // 20dp 行高 + 上下各 14dp = 48dp 触达区，文字仍居中、位置不变。
                         .clickable { expanded = true }
-                        .padding(4.dp)
+                        .padding(horizontal = 4.dp, vertical = 14.dp)
                 )
             }
 
@@ -137,8 +139,9 @@ fun ExpandableRichText(
                     modifier = Modifier
                         .fillMaxWidth()
                         .wrapContentWidth(Alignment.End)
+                        // 与上方“展开”同口径：可点区域 48dp，文字居中不变。
                         .clickable { expanded = false }
-                        .padding(4.dp)
+                        .padding(horizontal = 4.dp, vertical = 14.dp)
                 )
             }
         }

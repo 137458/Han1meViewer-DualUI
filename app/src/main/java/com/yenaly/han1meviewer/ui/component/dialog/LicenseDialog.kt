@@ -168,10 +168,11 @@ private fun LicenseDetailDialog(
                         color = MiuixTheme.colorScheme.primary,
                         modifier = Modifier
                             .fillMaxWidth()
+                            // padding 在 clickable 之后：按压区含留白，20dp 行高 + 上下各 14dp = 48dp
                             .clickable(role = Role.Button) {
                                 runCatching { uriHandler.openUri(website) }
                             }
-                            .padding(vertical = 4.dp),
+                            .padding(vertical = 14.dp),
                     )
                 }
                 library.licenses.forEach { license ->
@@ -187,10 +188,11 @@ private fun LicenseDetailDialog(
                             color = MiuixTheme.colorScheme.primary,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                // 与上方主页链接同口径：可点区域 48dp
                                 .clickable(role = Role.Button) {
                                     runCatching { uriHandler.openUri(url) }
                                 }
-                                .padding(vertical = 2.dp),
+                                .padding(vertical = 14.dp),
                         )
                     }
                     license.licenseContent?.takeIf { it.isNotBlank() }?.let { content ->

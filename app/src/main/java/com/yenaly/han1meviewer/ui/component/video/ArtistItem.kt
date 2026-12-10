@@ -58,7 +58,8 @@ fun ArtistItem(
     ) {
         RetryableImage(
             model = artist.avatar,
-            contentDescription = artist.artistName,
+            // 头像纯装饰：名字在下方已渲染为文本，整项合并语义后重复描述会被读两遍
+            contentDescription = null,
             modifier = Modifier
                 .size(56.dp)
                 .clip(CircleShape)

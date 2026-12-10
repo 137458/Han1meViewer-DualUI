@@ -52,7 +52,8 @@ fun ErrorContent(
         Image(
             modifier = Modifier.size(150.dp),
             painter = painterResource(R.drawable.h_chan_sad),
-            contentDescription = resolvedTitle
+            // 插画纯装饰：同一文案紧接着由下方标题文本播报，重复描述会被读两遍
+            contentDescription = null
         )
         Text(
             text = resolvedTitle,
