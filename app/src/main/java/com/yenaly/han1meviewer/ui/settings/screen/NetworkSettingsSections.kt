@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -86,7 +87,11 @@ internal fun ProxyDialog(
         onDismiss = { onDismiss() },
         cancelable = true,
         content = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // 键盘弹出时把内容顶起来，避免 IP / 端口输入框被遮挡（T-e-14）
+            Column(
+                modifier = Modifier.imePadding(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 ProxyTypeOption.entries.forEach { option ->
                     Row(
                         modifier = Modifier
@@ -138,6 +143,7 @@ internal fun ProxyDialog(
 internal fun DelayTestDialog(
     currentHost: String,
     results: List<DelayResultUi>,
+    errorMessage: String?,
     onDismiss: () -> Unit,
 ) {
     val semanticColors = hanimeSemanticColors()
@@ -156,6 +162,14 @@ internal fun DelayTestDialog(
                     text = currentHost,
                     style = MiuixTheme.textStyles.body1,
                 )
+                // 解析失败时给出错误态，否则弹窗只剩一张永远为空的列表（T-e-31）
+                if (errorMessage != null) {
+                    Text(
+                        text = errorMessage,
+                        style = MiuixTheme.textStyles.body1,
+                        color = MiuixTheme.colorScheme.error,
+                    )
+                }
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 320.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -293,7 +307,11 @@ internal fun DohDialog(
         onDismiss = { onDismiss() },
         cancelable = true,
         content = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // 键盘弹出时把内容顶起来，避免 DoH 各输入框被遮挡（T-e-14）
+            Column(
+                modifier = Modifier.imePadding(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -361,7 +379,11 @@ internal fun CustomHostsDialog(
         onDismiss = { onDismiss() },
         cancelable = true,
         content = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // 键盘弹出时把内容顶起来，避免 hosts 输入框被遮挡（T-e-14）
+            Column(
+                modifier = Modifier.imePadding(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 SettingsTextField(
                     value = text,
                     onValueChange = { text = it },
@@ -403,6 +425,7 @@ internal fun CustomMirrorSiteDialog(
             Column(
                 modifier = Modifier
                     .heightIn(max = 520.dp)
+                    .imePadding()
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -545,6 +568,7 @@ fun DelayTestDialogPreview() {
                 DelayResultUi("8.8.8.8", 164),
                 DelayResultUi("9.9.9.9", -1),
             ),
+            errorMessage = null,
             onDismiss = { }
         )
     }

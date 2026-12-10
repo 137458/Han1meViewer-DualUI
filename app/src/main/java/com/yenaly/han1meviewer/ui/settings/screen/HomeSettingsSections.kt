@@ -8,6 +8,7 @@ import com.yenaly.han1meviewer.ui.component.settings.SettingSliderItem
 import com.yenaly.han1meviewer.ui.component.settings.SettingSwitchItem
 import com.yenaly.han1meviewer.ui.component.settings.SettingsGroupTitle
 import com.yenaly.han1meviewer.ui.settings.model.HomeSettingsUiState
+import com.yenaly.han1meviewer.ui.skin.AppThemeSettings
 
 internal fun AnimatedLazyListScope.appearanceSettingsSection(
     state: HomeSettingsUiState,
@@ -17,7 +18,7 @@ internal fun AnimatedLazyListScope.appearanceSettingsSection(
     onUiSkinColorOsChange: (Boolean) -> Unit,
     onIgnoreSystemDisplaySizeChange: (Boolean) -> Unit,
     onSearchPaginationChange: (Boolean) -> Unit,
-    onRelatedVideoAsTabChange: (Boolean) -> Unit,
+    onSearchArtistIgnoreVideoTypeChange: (Boolean) -> Unit,
     onShowExitConfirmChange: (Boolean) -> Unit,
     onDisablePredictiveBackChange: (Boolean) -> Unit,
 ) {
@@ -45,6 +46,8 @@ internal fun AnimatedLazyListScope.appearanceSettingsSection(
             checked = state.pureBlackDarkMode,
             iconRes = R.drawable.ic_baseline_contrast_24,
             onCheckedChange = onPureBlackDarkModeChange,
+            // 一律浅色时纯黑配色无效，置灰并禁止操作（T-e-29）
+            enabled = state.darkMode != AppThemeSettings.DARK_MODE_ALWAYS_OFF,
         )
     }
     // P1-06：界面风格开关。由 Route 层注入写入回调，保持 Screen 无状态。
@@ -118,11 +121,11 @@ internal fun AnimatedLazyListScope.appearanceSettingsSection(
     }
     item {
         SettingSwitchItem(
-            title = stringResource(R.string.related_video_as_tab),
-            summary = stringResource(R.string.related_video_as_tab_summary),
-            checked = state.relatedVideoAsTab,
-            iconRes = R.drawable.ic_baseline_list_24,
-            onCheckedChange = onRelatedVideoAsTabChange,
+            title = stringResource(R.string.search_artist_ignore_video_type),
+            summary = stringResource(R.string.search_artist_ignore_video_type_summary),
+            checked = state.searchArtistIgnoreVideoType,
+            iconRes = R.drawable.baseline_prohibit_24,
+            onCheckedChange = onSearchArtistIgnoreVideoTypeChange,
         )
     }
 
@@ -164,7 +167,7 @@ internal fun AnimatedLazyListScope.playbackSettingsSection(
     onAllowResumePlaybackChange: (Boolean) -> Unit,
     onShowPlayedIndicatorChange: (Boolean) -> Unit,
     onWatchedProgressThresholdChange: (Int) -> Unit,
-    onSearchArtistIgnoreVideoTypeChange: (Boolean) -> Unit,
+    onRelatedVideoAsTabChange: (Boolean) -> Unit,
     onDisableMobileDataWarningChange: (Boolean) -> Unit,
     onDisableCommentsChange: (Boolean) -> Unit,
 ) {
@@ -190,6 +193,15 @@ internal fun AnimatedLazyListScope.playbackSettingsSection(
             title = stringResource(R.string.player_settings),
             iconRes = R.drawable.ic_baseline_play_circle_outline_24,
             onClick = onOpenPlayerSettings,
+        )
+    }
+    item {
+        SettingSwitchItem(
+            title = stringResource(R.string.related_video_as_tab),
+            summary = stringResource(R.string.related_video_as_tab_summary),
+            checked = state.relatedVideoAsTab,
+            iconRes = R.drawable.ic_baseline_list_24,
+            onCheckedChange = onRelatedVideoAsTabChange,
         )
     }
     item {
@@ -230,16 +242,9 @@ internal fun AnimatedLazyListScope.playbackSettingsSection(
             valueRange = 0..100,
             step = 10,
             iconRes = R.drawable.baseline_flag_24,
+            // 关闭「显示已观看标记」后阈值不再参与任何判断，置灰避免空调整（T-e-29）
+            enabled = state.showPlayedIndicator,
             onValueChange = onWatchedProgressThresholdChange,
-        )
-    }
-    item {
-        SettingSwitchItem(
-            title = stringResource(R.string.search_artist_ignore_video_type),
-            summary = stringResource(R.string.search_artist_ignore_video_type_summary),
-            checked = state.searchArtistIgnoreVideoType,
-            iconRes = R.drawable.baseline_prohibit_24,
-            onCheckedChange = onSearchArtistIgnoreVideoTypeChange,
         )
     }
     item {

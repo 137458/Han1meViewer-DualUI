@@ -142,6 +142,8 @@ fun AnnouncementPanel(
                     fontSize = HanimeTypeScale.BodyMedium.fontSize,
                     lineHeight = HanimeTypeScale.BodyMedium.lineHeight,
                     letterSpacing = HanimeTypeScale.BodyMedium.letterSpacing,
+                    // 只设 overflow 不设 maxLines 时，被高度裁切的正文不会有省略号（T-e-40）
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )

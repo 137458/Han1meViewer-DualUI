@@ -54,6 +54,8 @@ internal fun NetworkSettingsDialogs(
     pendingAppendCustomMirrorPath: Boolean,
     onResetPendingDomain: () -> Unit,
     onResetPendingMirror: () -> Unit,
+    onHostsRestartConfirm: () -> Unit,
+    onHostsRestartCancel: () -> Unit,
     dohConflictTarget: DohConflictTarget,
     pendingDohEnabled: Boolean,
     pendingDohPreset: String,
@@ -111,12 +113,17 @@ internal fun NetworkSettingsDialogs(
         dismissText = stringResource(R.string.cancel),
         cancelable = false,
         onConfirm = {
+            // 先落盘再重启；取消分支不写盘，设置项显示与实际生效状态一致（T-e-30）
+            onHostsRestartConfirm()
             onDialogChange(null)
             coroutineScope.runAfterUiSettles {
                 ActivityManager.restart(killProcess = true)
             }
         },
-        onDismiss = { onDialogChange(null) },
+        onDismiss = {
+            onHostsRestartCancel()
+            onDialogChange(null)
+        },
     )
 
     val validationErrors = dialog as? NetworkDialog.CustomHostsValidation

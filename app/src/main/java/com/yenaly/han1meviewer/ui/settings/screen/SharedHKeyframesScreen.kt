@@ -1,9 +1,13 @@
 package com.yenaly.han1meviewer.ui.settings.screen
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -27,7 +31,10 @@ fun SharedHKeyframesScreen(
     onOpenVideo: (String) -> Unit,
 ) {
     if (items.isEmpty()) {
-        EmptyContent(hint = stringResource(R.string.here_is_empty))
+        // 与列表页一致：空态居中，不贴左上角（T-e-33）
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            EmptyContent(hint = stringResource(R.string.here_is_empty))
+        }
         return
     }
 
@@ -80,7 +87,7 @@ private fun SharedEntityCard(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = stringResource(R.string.h_keyframe_title_prefix) + entity.videoCode,
+                text = stringResource(R.string.settings_audit_video_code_label, entity.videoCode),
                 color = MiuixTheme.colorScheme.primary,
             )
             Text(

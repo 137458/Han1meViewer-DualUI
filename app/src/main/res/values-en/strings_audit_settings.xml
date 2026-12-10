@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Batch 2-B (settings &amp; announcements) strings: kept in a separate file so parallel agents never edit the same resource file. -->
+<resources>
+    <!-- Network settings: DoH summary followed by bootstrap addresses (T-e-34) -->
+    <string name="settings_audit_doh_summary_bootstrap">%1$s\nBootstrap: %2$s</string>
+    <!-- Network settings: latency test failure (T-e-31) -->
+    <string name="settings_audit_delay_test_failed">Latency test failed: %1$s</string>
+    <!-- Network settings: empty CDN node list (T-e-31) -->
+    <string name="settings_audit_delay_test_no_nodes">No node address available</string>
+    <!-- Keyframes: video code label as a placeholder resource (T-e-34) -->
+    <string name="settings_audit_video_code_label">Video code: %1$s</string>
+    <!-- Player settings: kernel display names (T-e-34) -->
+    <string name="settings_audit_kernel_exoplayer">ExoPlayer</string>
+    <string name="settings_audit_kernel_mpv_player">MpvPlayer</string>
+    <!-- Player settings: summary with a parenthesized value instead of concatenation (T-e-34) -->
+    <string name="settings_audit_parenthesized_value">%1$s (%2$s)</string>
+    <!-- Player settings: summary with a seconds value (T-e-34) -->
+    <string name="settings_audit_seconds_value">%1$s (%2$d s)</string>
+    <!-- About: full version format (T-e-34) -->
+    <string name="settings_audit_version_full">v%1$s (%2$d)</string>
+    <!-- About: localized build type (T-e-34) -->
+    <string name="settings_audit_build_type_debug">Debug</string>
+    <string name="settings_audit_build_type_release">Release</string>
+    <!-- Keyframes: edit validation hints (T-e-35) -->
+    <string name="settings_audit_title_required">Title is required</string>
+    <string name="settings_audit_position_invalid">Position must be a valid millisecond value</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- バッチ 2-B（設定・お知らせ）の追加文言：並列エージェントの資源ファイル衝突を避けるため別ファイルに分離。 -->
+<resources>
+    <!-- ネットワーク設定：DoH 概要に Bootstrap アドレスを付記（T-e-34） -->
+    <string name="settings_audit_doh_summary_bootstrap">%1$s\nBootstrap アドレス：%2$s</string>
+    <!-- ネットワーク設定：遅延テスト失敗（T-e-31） -->
+    <string name="settings_audit_delay_test_failed">遅延テストに失敗しました：%1$s</string>
+    <!-- ネットワーク設定：CDN ノード一覧が空（T-e-31） -->
+    <string name="settings_audit_delay_test_no_nodes">ノードアドレスを取得できませんでした</string>
+    <!-- キーフレーム：動画コードのラベルをプレースホルダー資源に（T-e-34） -->
+    <string name="settings_audit_video_code_label">動画コード：%1$s</string>
+    <!-- プレイヤー設定：カーネルの表示名（T-e-34） -->
+    <string name="settings_audit_kernel_exoplayer">ExoPlayer</string>
+    <string name="settings_audit_kernel_mpv_player">MpvPlayer</string>
+    <!-- プレイヤー設定：文字列連結の代わりに括弧付きの値（T-e-34） -->
+    <string name="settings_audit_parenthesized_value">%1$s（%2$s）</string>
+    <!-- プレイヤー設定：秒数を付記（T-e-34） -->
+    <string name="settings_audit_seconds_value">%1$s（%2$d 秒）</string>
+    <!-- このアプリについて：バージョン表記（T-e-34） -->
+    <string name="settings_audit_version_full">v%1$s（%2$d）</string>
+    <!-- このアプリについて：ビルド種別のローカライズ（T-e-34） -->
+    <string name="settings_audit_build_type_debug">デバッグ版</string>
+    <string name="settings_audit_build_type_release">リリース版</string>
+    <!-- キーフレーム：編集時の検証メッセージ（T-e-35） -->
+    <string name="settings_audit_title_required">タイトルは必須です</string>
+    <string name="settings_audit_position_invalid">位置は有効なミリ秒値で入力してください</string>
+</resources>

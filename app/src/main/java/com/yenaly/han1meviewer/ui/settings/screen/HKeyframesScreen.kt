@@ -3,6 +3,7 @@ package com.yenaly.han1meviewer.ui.settings.screen
 import android.util.Base64
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -145,7 +147,10 @@ fun HKeyframesScreen(
         }
 
     if (items.isEmpty()) {
-        EmptyContent(hint = stringResource(R.string.here_is_empty))
+        // 与下载 / 观看历史页一致：空态居中，不贴左上角（T-e-33）
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            EmptyContent(hint = stringResource(R.string.here_is_empty))
+        }
         return
     }
 
@@ -220,7 +225,7 @@ private fun HKeyframeEntityCard(
             }
 
             Text(
-                text = stringResource(R.string.h_keyframe_title_prefix) + entity.videoCode,
+                text = stringResource(R.string.settings_audit_video_code_label, entity.videoCode),
                 modifier = Modifier.clickable(onClick = onOpenVideo),
                 color = MiuixTheme.colorScheme.primary,
             )
@@ -282,6 +287,7 @@ private fun EditEntityDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
+    val titleRequired = stringResource(R.string.settings_audit_title_required)
     TextInputDialog(
         visible = true,
         title = stringResource(R.string.modify_h_keyframe),
@@ -289,6 +295,8 @@ private fun EditEntityDialog(
             TextInputField(
                 label = stringResource(R.string.title),
                 initialValue = entity.title,
+                // 空标题写回后会变成无标题条目，先在这里拦下（T-e-35）
+                errorText = { value -> titleRequired.takeIf { value.isBlank() } },
             ),
             TextInputField(
                 label = stringResource(R.string.video_code),
@@ -299,7 +307,8 @@ private fun EditEntityDialog(
         confirmText = stringResource(R.string.confirm),
         dismissText = stringResource(R.string.cancel),
         onDismiss = onDismiss,
-        onConfirm = { onConfirm(it[0]) },
+        confirmEnabled = { values -> values[0].isNotBlank() },
+        onConfirm = { onConfirm(it[0].trim()) },
     )
 }
 
@@ -309,6 +318,7 @@ private fun EditKeyframeDialog(
     onDismiss: () -> Unit,
     onConfirm: (HKeyframeEntity.Keyframe) -> Unit,
 ) {
+    val positionInvalid = stringResource(R.string.settings_audit_position_invalid)
     TextInputDialog(
         visible = true,
         title = stringResource(R.string.modify_h_keyframe),
@@ -318,6 +328,10 @@ private fun EditKeyframeDialog(
                 initialValue = keyframe.position.toString(),
                 keyboardType = KeyboardType.Number,
                 inputFilter = { it.isDigit() },
+                // 空位置过去会被静默丢弃、沿用旧值，用户看不到任何反馈（T-e-35）
+                errorText = { value ->
+                    positionInvalid.takeIf { value.toLongOrNull() == null }
+                },
             ),
             TextInputField(
                 label = stringResource(R.string.prompt),
@@ -327,13 +341,17 @@ private fun EditKeyframeDialog(
         confirmText = stringResource(R.string.confirm),
         dismissText = stringResource(R.string.cancel),
         onDismiss = onDismiss,
+        confirmEnabled = { values -> values[0].toLongOrNull() != null },
         onConfirm = { values ->
-            onConfirm(
-                HKeyframeEntity.Keyframe(
-                    position = values[0].toLongOrNull() ?: keyframe.position,
-                    prompt = values[1],
+            val position = values[0].toLongOrNull()
+            if (position != null) {
+                onConfirm(
+                    HKeyframeEntity.Keyframe(
+                        position = position,
+                        prompt = values[1],
+                    )
                 )
-            )
+            }
         },
     )
 }
@@ -359,7 +377,12 @@ private fun ShareEntityDialog(
         dismissText = stringResource(R.string.cancel),
         onDismiss = onDismiss,
         content = {
-            Text(text = stringResource(R.string.share_to_others_tip, content))
+            // 分享串是整段 base64，不限行会撑破弹窗（T-e-35）
+            Text(
+                text = stringResource(R.string.share_to_others_tip, content),
+                maxLines = 6,
+                overflow = TextOverflow.Ellipsis,
+            )
         },
         onConfirm = { onCopy(content) },
     )

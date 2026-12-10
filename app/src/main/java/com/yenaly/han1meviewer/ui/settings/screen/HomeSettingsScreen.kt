@@ -224,7 +224,7 @@ fun HomeSettingsScreen(
                 onUiSkinColorOsChange = onUiSkinColorOsChange,
                 onIgnoreSystemDisplaySizeChange = onIgnoreSystemDisplaySizeChange,
                 onSearchPaginationChange = onSearchPaginationChange,
-                onRelatedVideoAsTabChange = onRelatedVideoAsTabChange,
+                onSearchArtistIgnoreVideoTypeChange = onSearchArtistIgnoreVideoTypeChange,
                 onShowExitConfirmChange = onShowExitConfirmChange,
                 onDisablePredictiveBackChange = onDisablePredictiveBackChange,
             )
@@ -237,7 +237,7 @@ fun HomeSettingsScreen(
                 onAllowResumePlaybackChange = onAllowResumePlaybackChange,
                 onShowPlayedIndicatorChange = onShowPlayedIndicatorChange,
                 onWatchedProgressThresholdChange = onWatchedProgressThresholdChange,
-                onSearchArtistIgnoreVideoTypeChange = onSearchArtistIgnoreVideoTypeChange,
+                onRelatedVideoAsTabChange = onRelatedVideoAsTabChange,
                 onDisableMobileDataWarningChange = onDisableMobileDataWarningChange,
                 onDisableCommentsChange = onDisableCommentsChange,
             )

@@ -64,6 +64,12 @@ fun AboutAppScreen() {
     val context = LocalContext.current
     var easterEggTapCount by remember { mutableIntStateOf(0) }
     val easterEggToast = stringResource(R.string.about_easter_egg_toast)
+    // 构建类型是 BuildConfig 里的英文标识，需要映射成本地化文案（T-e-34）
+    val buildTypeDisplay = when (BuildConfig.BUILD_TYPE) {
+        "debug" -> stringResource(R.string.settings_audit_build_type_debug)
+        "release" -> stringResource(R.string.settings_audit_build_type_release)
+        else -> BuildConfig.BUILD_TYPE
+    }
 
     LaunchedEffect(easterEggTapCount) {
         if (easterEggTapCount in 1 until EASTER_EGG_TAP_COUNT) {
@@ -101,7 +107,7 @@ fun AboutAppScreen() {
         item {
             SettingInfoItem(
                 title = stringResource(R.string.about_build_type),
-                valueText = BuildConfig.BUILD_TYPE,
+                valueText = buildTypeDisplay,
                 iconRes = R.drawable.baseline_custom_24,
             )
         }
@@ -268,7 +274,11 @@ private fun AboutHeaderCard(onClick: () -> Unit) {
                     color = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                 )
                 Text(
-                    text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    text = stringResource(
+                        R.string.settings_audit_version_full,
+                        BuildConfig.VERSION_NAME,
+                        BuildConfig.VERSION_CODE,
+                    ),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                 )

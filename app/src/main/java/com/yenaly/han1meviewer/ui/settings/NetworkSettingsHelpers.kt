@@ -20,6 +20,16 @@ internal enum class DohConflictTarget {
     EnableBuiltInHosts,
 }
 
+/**
+ * 内建 Hosts / 备用 CDN 开关的重启确认：只有用户确认重启后才把待提交的改动落到设置上。
+ *
+ * 传 null 表示用户取消了重启，此时必须原样返回，避免出现「设置项显示已开启但实际不生效」（T-e-30）。
+ */
+internal fun applyPendingNetworkChange(
+    current: NetworkSettings,
+    transform: ((NetworkSettings) -> NetworkSettings)?,
+): NetworkSettings = transform?.invoke(current) ?: current
+
 internal fun saveDohSettings(
     enabled: Boolean,
     preset: String,
@@ -177,5 +187,9 @@ private fun buildDohSummary(context: Context): String {
         DohConfig.selectedPreset().title
     }
     val bootstrap = DohConfig.bootstrapIps().takeIf { it.isNotEmpty() }?.joinToString()
-    return if (bootstrap != null) "$core\nBootstrap: $bootstrap" else core
+    return if (bootstrap != null) {
+        context.getString(R.string.settings_audit_doh_summary_bootstrap, core, bootstrap)
+    } else {
+        core
+    }
 }

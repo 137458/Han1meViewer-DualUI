@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 批次 2-B（设置与公告）新增文案：与主 strings.xml 分档，避免多代理同时改同一档冲突。 -->
+<resources>
+    <!-- 网络设置：DoH 摘要附带 Bootstrap 地址（T-e-34） -->
+    <string name="settings_audit_doh_summary_bootstrap">%1$s\nBootstrap 地址：%2$s</string>
+    <!-- 网络设置：延迟测试异常提示（T-e-31） -->
+    <string name="settings_audit_delay_test_failed">延迟测试失败：%1$s</string>
+    <!-- 网络设置：CDN 节点列表为空（T-e-31） -->
+    <string name="settings_audit_delay_test_no_nodes">未获取到任何节点地址</string>
+    <!-- 关键帧：视频代号前缀改为带占位符资源（T-e-34） -->
+    <string name="settings_audit_video_code_label">视频代号：%1$s</string>
+    <!-- 播放器设置：内核显示名称（T-e-34） -->
+    <string name="settings_audit_kernel_exoplayer">ExoPlayer</string>
+    <string name="settings_audit_kernel_mpv_player">MpvPlayer</string>
+    <!-- 播放器设置：摘要后附带括号取值，取代字符串拼接（T-e-34） -->
+    <string name="settings_audit_parenthesized_value">%1$s（%2$s）</string>
+    <!-- 播放器设置：摘要后附带秒数（T-e-34） -->
+    <string name="settings_audit_seconds_value">%1$s（%2$d 秒）</string>
+    <!-- 关于页：版本号格式（T-e-34） -->
+    <string name="settings_audit_version_full">v%1$s（%2$d）</string>
+    <!-- 关于页：构建类型本地化（T-e-34） -->
+    <string name="settings_audit_build_type_debug">调试版</string>
+    <string name="settings_audit_build_type_release">正式版</string>
+    <!-- 关键帧：编辑校验提示（T-e-35） -->
+    <string name="settings_audit_title_required">标题不能为空</string>
+    <string name="settings_audit_position_invalid">位置需为有效的毫秒数</string>
+</resources>

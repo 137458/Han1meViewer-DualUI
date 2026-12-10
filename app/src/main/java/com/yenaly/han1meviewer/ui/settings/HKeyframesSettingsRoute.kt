@@ -125,10 +125,27 @@ fun HKeyframesRouteScreen(
 
 private val shareRegex = Regex(">>>(.+)<<<")
 
+/**
+ * 分享串长度上限。
+ *
+ * 分享串来自剪贴板，长度完全由外部决定；先按长度拒绝，既能避免超长内容进入
+ * base64 解码 / JSON 反序列化，也能规避 "(.+)" 在超长输入上的回溯（T-e-35）。
+ */
+internal const val MAX_SHARED_H_KEYFRAME_CHARS = 64 * 1024
+
+/** 从分享文本中取出 >>>…<<< 包裹的 base64 负载；超长或不匹配时返回 null。 */
+internal fun extractSharedHKeyframePayload(
+    content: String,
+    maxChars: Int = MAX_SHARED_H_KEYFRAME_CHARS,
+): String? {
+    if (content.length > maxChars) return null
+    val matchResult = shareRegex.find(content) ?: return null
+    return matchResult.destructured.toList().firstOrNull()
+}
+
 private fun parseSharedHKeyframe(content: String): HKeyframeEntity? {
     return runCatching {
-        val matchResult = shareRegex.find(content) ?: return@runCatching null
-        val (toBase64) = matchResult.destructured
+        val toBase64 = extractSharedHKeyframePayload(content) ?: return@runCatching null
         val toJson = String(Base64.decode(toBase64.toByteArray(), Base64.DEFAULT))
         Json.decodeFromString<HKeyframeEntity>(toJson)
     }.getOrNull()

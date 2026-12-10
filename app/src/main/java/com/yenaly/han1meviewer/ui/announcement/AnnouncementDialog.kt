@@ -116,19 +116,17 @@ fun AnnouncementDialog(
             }
         }
 
-        val actions = buildList {
-            announcementData.negativeText?.takeIf { it.isNotBlank() }?.let { negative ->
-                add(DialogAction(text = negative, onClick = onDismiss))
-            }
-            add(
-                DialogAction(
-                    text = announcementData.positiveText?.takeIf { it.isNotBlank() }
-                        ?: stringResource(R.string.i_understand),
-                    onClick = onDismiss,
-                    primary = true,
-                ),
-            )
-        }
+        // negativeText 在模型里没有配对的动作文案，也没有可执行的语义：
+        // 它渲染出来的按钮与确认按钮完全同效（都只是关闭弹窗），等于给用户一个假动作（T-e-39）。
+        // 因此这里不再下发该按钮，只保留确认动作。
+        val actions = listOf(
+            DialogAction(
+                text = announcementData.positiveText?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.i_understand),
+                onClick = onDismiss,
+                primary = true,
+            ),
+        )
         DialogActions(actions)
     }
 

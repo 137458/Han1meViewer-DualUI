@@ -90,12 +90,24 @@ private fun buildMpvPlayerSettingsUiState(context: Context): MpvPlayerSettingsUi
         deband = Preferences.mpvDeband,
         framedrop = Preferences.mpvFramedrop,
         hwdec = hwdec,
-        hwdecDisplay = "${context.getString(R.string.mpv_hwdec_summary)} ($hwdec)",
+        hwdecDisplay = context.getString(
+            R.string.settings_audit_parenthesized_value,
+            context.getString(R.string.mpv_hwdec_summary),
+            hwdec,
+        ),
         cacheSecs = Preferences.mpvCacheSecs,
-        cacheSecsSummary = "${context.getString(R.string.mpv_cache_secs_summary)} (${Preferences.mpvCacheSecs} S)",
+        cacheSecsSummary = context.getString(
+            R.string.settings_audit_seconds_value,
+            context.getString(R.string.mpv_cache_secs_summary),
+            Preferences.mpvCacheSecs,
+        ),
         tlsVerify = Preferences.mpvTlsVerify,
         networkTimeout = Preferences.mpvNetworkTimeout,
-        networkTimeoutSummary = "${context.getString(R.string.mpv_network_timeout_summary)} (${Preferences.mpvNetworkTimeout} S)",
+        networkTimeoutSummary = context.getString(
+            R.string.settings_audit_seconds_value,
+            context.getString(R.string.mpv_network_timeout_summary),
+            Preferences.mpvNetworkTimeout,
+        ),
         customParams = Preferences.customMpvParams,
     )
 }

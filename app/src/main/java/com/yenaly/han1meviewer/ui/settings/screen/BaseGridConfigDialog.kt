@@ -47,6 +47,27 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import java.util.Locale
 
+/** 栅格配置的合法取值下界，与两个具体配置的校验区间一致。 */
+internal const val GRID_MIN_VALUE = 1f
+
+/** 栅格配置的合法取值上界，与 SearchGridColumnsConfig / HorizontalCardCountConfig 的 1..12 一致。 */
+internal const val GRID_MAX_VALUE = 12f
+
+/**
+ * 「减 / 加」按钮的步进计算：结果必须夹在合法区间内，
+ * 否则连点「加」可以越过上限、落到确认按钮拦不住的值（T-e-38）。
+ */
+internal fun stepGridValue(
+    current: Float,
+    step: Float,
+    isIncrement: Boolean,
+    minValue: Float = GRID_MIN_VALUE,
+    maxValue: Float = GRID_MAX_VALUE,
+): Float {
+    val stepped = if (isIncrement) current + step else current - step
+    return stepped.coerceIn(minValue, maxValue)
+}
+
 /**
  * 栅格配置弹窗骨架：说明卡片 + 若干「减 / 数值 / 加」行。
  *
@@ -106,7 +127,12 @@ fun BaseGridConfigDialog(
                 }
 
                 options.forEach { option ->
-                    GridConfigInputRow(option = option, isDecimal = isDecimal)
+                    GridConfigInputRow(
+                        option = option,
+                        isDecimal = isDecimal,
+                        minValue = GRID_MIN_VALUE,
+                        maxValue = GRID_MAX_VALUE,
+                    )
                 }
             }
         }
@@ -126,7 +152,12 @@ fun BaseGridConfigDialog(
 }
 
 @Composable
-private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
+private fun GridConfigInputRow(
+    option: GridRangeOption,
+    isDecimal: Boolean,
+    minValue: Float,
+    maxValue: Float,
+) {
     val containerColor = if (option.isHighlighted) {
         MiuixTheme.colorScheme.surfaceContainerHigh
     } else {
@@ -141,9 +172,8 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
 
     val step = if (isDecimal) 0.1f else 1.0f
     val convertAndStep = { isIncrement: Boolean ->
-        val currentValue = option.value.toFloatOrNull() ?: 0f
-        val newValue = if (isIncrement) currentValue + step else currentValue - step
-        val finalValue = newValue.coerceAtLeast(0f)
+        val currentValue = option.value.toFloatOrNull() ?: minValue
+        val finalValue = stepGridValue(currentValue, step, isIncrement, minValue, maxValue)
 
         val textValue = if (isDecimal) {
             String.format(Locale.US, "%.1f", finalValue)
@@ -262,8 +292,9 @@ private fun GridConfigInputRow(option: GridRangeOption, isDecimal: Boolean) {
                         ),
                         decorator = { innerTextField ->
                             Box(
+                                // 40dp 装不下两位数，数值会被裁切（T-e-38）
                                 modifier = Modifier
-                                    .width(40.dp)
+                                    .width(56.dp)
                                     .height(32.dp)
                                     .border(
                                         width = 1.dp,

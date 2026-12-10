@@ -486,6 +486,7 @@ class RouteScreenshotTest {
                     ),
                     currentHost = "https://hanime1.me/",
                     delayResults = emptyList(),
+                    delayTestError = null,
                     isDelayTesting = false,
                     proxyType = 0,
                     proxyIp = "",
@@ -503,7 +504,7 @@ class RouteScreenshotTest {
                     customMirrorTestResult = null,
                     isCustomMirrorTesting = false,
                     onDomainChange = {},
-                    onSaveCustomMirrorSite = { _, _, _ -> },
+                    onSaveCustomMirrorSite = { _, _, _ -> true },
                     onTestCustomMirrorSite = { _, _ -> },
                     useBackupMediaCdn = false,
                     onUseBackupMediaCdnChange = {},
@@ -515,7 +516,7 @@ class RouteScreenshotTest {
                     onOpenDohTest = {},
                     onDismissDelayTest = {},
                     onDismissDohTest = {},
-                    onApplyProxy = { _, _, _ -> },
+                    onApplyProxy = { _, _, _ -> true },
                     onOpenApplyDeepLinks = {},
                 )
             }
@@ -791,7 +792,6 @@ class RouteScreenshotTest {
                             reasonKey = "spam",
                         ),
                     ),
-                    isPreviewCommentPrefetched = false,
                     isAlreadyLogin = true,
                     onRefresh = {},
                     onReply = { _, _ -> },

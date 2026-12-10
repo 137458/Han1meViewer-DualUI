@@ -21,6 +21,7 @@ import com.yenaly.han1meviewer.logic.network.HDns
 import com.yenaly.han1meviewer.logic.network.HProxySelector
 import com.yenaly.han1meviewer.logic.network.HanimeNetwork
 import com.yenaly.han1meviewer.logic.prefs.AppDataStore
+import com.yenaly.han1meviewer.logic.prefs.NetworkSettings
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.navigation.settings.buildDomainOptions
@@ -28,6 +29,7 @@ import com.yenaly.han1meviewer.ui.settings.screen.DelayResultUi
 import com.yenaly.han1meviewer.ui.settings.screen.DohTestResultUi
 import com.yenaly.han1meviewer.ui.settings.screen.NetworkSettingsScreen
 import com.yenaly.han1meviewer.util.ext.applicationContext
+import kotlinx.coroutines.launch
 import java.net.InetAddress
 import java.util.concurrent.Executors
 
@@ -43,6 +45,11 @@ fun NetworkSettingsRouteScreen() {
     var customMirrorTestResult by remember { mutableStateOf<String?>(null) }
     // 本页所有对话框互斥，用一个 sealed 状态代替一组布尔
     var dialog by remember { mutableStateOf<NetworkDialog?>(null) }
+    // 备用 CDN / 内建 Hosts 的改动等用户在重启确认里点「确认」后才落盘（T-e-30）
+    var pendingNetworkChange by remember {
+        mutableStateOf<((NetworkSettings) -> NetworkSettings)?>(null)
+    }
+    var delayTestError by remember { mutableStateOf<String?>(null) }
     var pendingDomainValue by remember { mutableStateOf("") }
     var pendingUseCustomMirrorSite by remember { mutableStateOf(Preferences.useCustomMirrorSite) }
     var pendingCustomMirrorSite by remember { mutableStateOf(Preferences.customMirrorSite) }
@@ -153,6 +160,7 @@ fun NetworkSettingsRouteScreen() {
         domainOptions = buildDomainOptions(context),
         currentHost = currentHost,
         delayResults = delayResults,
+        delayTestError = delayTestError,
         dohTestResults = dohTestResults,
         isDelayTesting = isDelayTesting,
         isDohTesting = isDohTesting,
@@ -181,9 +189,10 @@ fun NetworkSettingsRouteScreen() {
         },
         onSaveCustomMirrorSite = { enabled, url, appendPath ->
             val normalizedUrl = normalizeCustomMirrorSite(url)
+            // 校验失败时不关闭弹窗，保住用户已输入的地址（T-e-32）
             if (enabled && normalizedUrl == null) {
                 dialog = NetworkDialog.CustomMirrorValidation
-                return@NetworkSettingsScreen
+                return@NetworkSettingsScreen false
             }
             val customMirrorSite = normalizedUrl.orEmpty()
             if (enabled != Preferences.useCustomMirrorSite ||
@@ -199,6 +208,7 @@ fun NetworkSettingsRouteScreen() {
                     dialog = NetworkDialog.DomainRestart
                 }
             }
+            true
         },
         onTestCustomMirrorSite = { url, appendPath ->
             val normalizedUrl = normalizeCustomMirrorSite(url)
@@ -219,7 +229,7 @@ fun NetworkSettingsRouteScreen() {
         },
         useBackupMediaCdn = Preferences.useBackupMediaCdn,
         onUseBackupMediaCdnChange = { value ->
-            AppDataStore.settings.set { it.copy(network = it.network.copy(useBackupMediaCdn = value)) }
+            pendingNetworkChange = { it.copy(useBackupMediaCdn = value) }
             dialog = NetworkDialog.HostsRestart
         },
         onUseBuiltInHostsChange = { value ->
@@ -228,7 +238,7 @@ fun NetworkSettingsRouteScreen() {
                 pendingDohConflictTarget = DohConflictTarget.EnableBuiltInHosts
                 return@NetworkSettingsScreen
             }
-            AppDataStore.settings.set { it.copy(network = it.network.copy(useBuiltInHosts = value)) }
+            pendingNetworkChange = { it.copy(useBuiltInHosts = value) }
             dialog = NetworkDialog.HostsRestart
         },
         onSaveCustomHosts = { data ->
@@ -263,14 +273,30 @@ fun NetworkSettingsRouteScreen() {
                 Preferences.baseUrl.toUri().host ?: applicationContext.getString(R.string.unknow)
             currentHost = Preferences.baseUrl
             delayResults.clear()
+            delayTestError = null
             isDelayTesting = true
             executor.execute {
-                val ipList = HDns().getCDNList(host)
+                // 异常曾被线程池吞掉，弹窗只剩一张永久为空的列表（T-e-31）
+                val ipList = runCatching { HDns().getCDNList(host) }
                 Handler(Looper.getMainLooper()).post {
-                    Log.i("delayTest", ipList.toString())
-                    delayResults.clear()
-                    delayResults.addAll(ipList.map { DelayResultUi(it, -1) })
-                    scheduleNextTest(ipList)
+                    if (!isDelayTesting) return@post
+                    ipList.onSuccess { rawList ->
+                        Log.i("delayTest", rawList.toString())
+                        val ips = rawList.filter { it.isNotBlank() }.distinct()
+                        if (ips.isEmpty()) {
+                            delayTestError =
+                                context.getString(R.string.settings_audit_delay_test_no_nodes)
+                            return@onSuccess
+                        }
+                        delayResults.clear()
+                        delayResults.addAll(ips.map { DelayResultUi(it, -1) })
+                        scheduleNextTest(ips)
+                    }.onFailure { throwable ->
+                        delayTestError = context.getString(
+                            R.string.settings_audit_delay_test_failed,
+                            throwable.message ?: throwable::class.java.simpleName,
+                        )
+                    }
                 }
             }
         },
@@ -286,9 +312,10 @@ fun NetworkSettingsRouteScreen() {
 
                 else -> false
             }
+            // 校验不通过时返回 false，让编辑弹窗保持打开并保留已填的 IP / 端口（T-e-32）
             if (!valid) {
                 GlobalToasts.show(invalidIpOrPort, level = GlobalToasts.ToastLevel.WARNING)
-                return@NetworkSettingsScreen
+                return@NetworkSettingsScreen false
             }
             if (type == HProxySelector.TYPE_SOCKS) {
                 dialog = NetworkDialog.Socks5Warning
@@ -304,6 +331,7 @@ fun NetworkSettingsRouteScreen() {
             }
             HProxySelector.rebuildNetwork()
             HanimeNetwork.rebuildNetwork()
+            true
         },
         onOpenApplyDeepLinks = { dialog = NetworkDialog.ApplyDeepLinks },
     )
@@ -330,6 +358,17 @@ fun NetworkSettingsRouteScreen() {
             pendingAppendCustomMirrorPath = Preferences.appendCustomMirrorPath
             dialog = null
         },
+        onHostsRestartConfirm = {
+            val transform = pendingNetworkChange
+            // DataStore 写入是挂起函数：确认重启后才落盘，取消分支不写（T-e-30）
+            coroutineScope.launch {
+                AppDataStore.settings.update { settings ->
+                    settings.copy(network = applyPendingNetworkChange(settings.network, transform))
+                }
+                pendingNetworkChange = null
+            }
+        },
+        onHostsRestartCancel = { pendingNetworkChange = null },
         dohConflictTarget = pendingDohConflictTarget,
         pendingDohEnabled = pendingDohEnabled,
         pendingDohPreset = pendingDohPreset,

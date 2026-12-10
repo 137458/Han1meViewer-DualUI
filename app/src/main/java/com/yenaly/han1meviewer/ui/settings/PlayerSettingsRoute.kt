@@ -26,7 +26,10 @@ fun PlayerSettingsRouteScreen(
 
     PlayerSettingsScreen(
         state = uiState,
-        kernelOptions = KernelType.entries.map { it.name to it.name },
+        kernelOptions = KernelType.entries.map { kernel ->
+            // 直接展示枚举名等于把开发者标识暴露在界面上（T-e-34）
+            stringResource(kernel.labelRes()) to kernel.name
+        },
         speedOptions = PlayerDefaults.speedStringArray.zip(PlayerDefaults.speedArray.map { it.toString() }),
         longPressSpeedOptions = listOf(
             stringResource(R.string.d_speed_times, 1f) to "1",
@@ -68,6 +71,12 @@ fun PlayerSettingsRouteScreen(
     )
 }
 
+/** 内核显示名走字符串资源，避免把枚举名当作界面文案。 */
+private fun KernelType.labelRes(): Int = when (this) {
+    KernelType.ExoPlayer -> R.string.settings_audit_kernel_exoplayer
+    KernelType.MpvPlayer -> R.string.settings_audit_kernel_mpv_player
+}
+
 private fun buildPlayerSettingsUiState(context: Context): PlayerSettingsUiState {
     val kernel = Preferences.switchPlayerKernel
     val isMpvPlayer = kernel == KernelType.MpvPlayer.name
@@ -80,7 +89,7 @@ private fun buildPlayerSettingsUiState(context: Context): PlayerSettingsUiState 
     val longPressDisplay = context.getString(R.string.d_speed_times, currentLongPressSpeed)
     return PlayerSettingsUiState(
         kernel = kernel,
-        kernelDisplay = kernel,
+        kernelDisplay = context.getString(KernelType.fromString(kernel).labelRes()),
         mpvSettingsEnabled = isMpvPlayer,
         mpvSettingsSummary = if (isMpvPlayer) {
             context.getString(R.string.mpv_advanced_settings_summary)

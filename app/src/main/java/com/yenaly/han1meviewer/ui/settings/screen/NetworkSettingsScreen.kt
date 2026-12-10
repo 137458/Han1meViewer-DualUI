@@ -72,6 +72,7 @@ fun NetworkSettingsScreen(
     domainOptions: List<Pair<String, String>>,
     currentHost: String,
     delayResults: List<DelayResultUi>,
+    delayTestError: String?,
     isDelayTesting: Boolean,
     proxyType: Int,
     proxyIp: String,
@@ -89,7 +90,8 @@ fun NetworkSettingsScreen(
     customMirrorTestResult: String?,
     isCustomMirrorTesting: Boolean,
     onDomainChange: (String) -> Unit,
-    onSaveCustomMirrorSite: (Boolean, String, Boolean) -> Unit,
+    // 返回 false 表示校验未通过，编辑弹窗保持打开（T-e-32）
+    onSaveCustomMirrorSite: (Boolean, String, Boolean) -> Boolean,
     onTestCustomMirrorSite: (String, Boolean) -> Unit,
     useBackupMediaCdn: Boolean,
     onUseBackupMediaCdnChange: (Boolean) -> Unit,
@@ -101,7 +103,7 @@ fun NetworkSettingsScreen(
     onOpenDohTest: () -> Unit,
     onDismissDelayTest: () -> Unit,
     onDismissDohTest: () -> Unit,
-    onApplyProxy: (Int, String, Int) -> Unit,
+    onApplyProxy: (Int, String, Int) -> Boolean,
     onOpenApplyDeepLinks: () -> Unit,
 ) {
     // 本页编辑类对话框互斥，用一个可保存的 sealed 状态代替一组布尔
@@ -127,8 +129,8 @@ fun NetworkSettingsScreen(
             initialPort = proxyPort,
             onDismiss = { dialog = null },
             onConfirm = { type, ip, port ->
-                dialog = null
-                onApplyProxy(type, ip, port)
+                // 校验通过后再关弹窗，失败时用户不必重填（T-e-32）
+                if (onApplyProxy(type, ip, port)) dialog = null
             },
         )
     }
@@ -168,8 +170,7 @@ fun NetworkSettingsScreen(
             isTesting = isCustomMirrorTesting,
             onDismiss = { dialog = null },
             onConfirm = { enabled, url, appendPath ->
-                dialog = null
-                onSaveCustomMirrorSite(enabled, url, appendPath)
+                if (onSaveCustomMirrorSite(enabled, url, appendPath)) dialog = null
             },
             onTest = onTestCustomMirrorSite,
         )
@@ -179,6 +180,7 @@ fun NetworkSettingsScreen(
         DelayTestDialog(
             currentHost = currentHost,
             results = delayResults,
+            errorMessage = delayTestError,
             onDismiss = onDismissDelayTest,
         )
     }
@@ -322,6 +324,7 @@ private fun NetworkSettingsScreenPreview() {
                 DelayResultUi("8.8.8.8", 164),
                 DelayResultUi("9.9.9.9", -1),
             ),
+            delayTestError = null,
             dohTestResults = listOf(
                 DohTestResultUi("hanime1.me", listOf("1.1.1.1"), 82, ""),
             ),
@@ -341,7 +344,7 @@ private fun NetworkSettingsScreenPreview() {
             dohBootstrapIps = "1.1.1.1, 8.8.8.8",
             dohTimeoutSeconds = 10,
             onDomainChange = {},
-            onSaveCustomMirrorSite = { _, _, _ -> },
+            onSaveCustomMirrorSite = { _, _, _ -> true },
             onTestCustomMirrorSite = { _, _ -> },
             useBackupMediaCdn = false,
             onUseBackupMediaCdnChange = {},
@@ -353,7 +356,7 @@ private fun NetworkSettingsScreenPreview() {
             onOpenDohTest = {},
             onDismissDelayTest = {},
             onDismissDohTest = {},
-            onApplyProxy = { _, _, _ -> },
+            onApplyProxy = { _, _, _ -> true },
             onOpenApplyDeepLinks = {},
         )
     }
