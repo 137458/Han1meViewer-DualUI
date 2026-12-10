@@ -42,10 +42,12 @@ fun ConfirmDialog(
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
     // 对话框自带独立窗口，不依赖 Miuix Scaffold 宿主
+    val show = rememberDismissProofShow()
     WindowDialog(
-        show = true,
+        show = show.value,
         title = title,
-        onDismissRequest = { if (cancelable) onDismiss() },
+        // 不可取消时拒绝关闭，但要先隐藏再显示，让库重置预测性返回的手势进度（T-00-P0）
+        onDismissRequest = { if (cancelable) onDismiss() else show.value = false },
     ) {
         // 自定义 content 自行决定滚动（多数已带 verticalScroll），不能再套一层 DialogBody，否则无限高约束崩溃
         val body: (@Composable () -> Unit)? = content ?: message?.let { text ->

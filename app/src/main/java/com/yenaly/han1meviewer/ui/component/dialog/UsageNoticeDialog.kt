@@ -76,11 +76,12 @@ fun UsageNoticeDialog(
         }
     }
 
+    val show = rememberDismissProofShow()
     WindowDialog(
-        show = true,
+        show = show.value,
         title = stringResource(R.string.usage_notice_title),
-        // 必须点按钮才能关闭，点外部 / 返回键不生效
-        onDismissRequest = {},
+        // 必须点按钮才能关闭：拒绝返回手势时先隐藏再显示，让库重置手势进度（T-00-P0）
+        onDismissRequest = { show.value = false },
     ) {
         Text(
             text = stringResource(R.string.usage_notice_content),

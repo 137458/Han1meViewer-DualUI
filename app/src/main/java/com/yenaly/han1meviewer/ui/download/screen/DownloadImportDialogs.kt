@@ -12,6 +12,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
+import com.yenaly.han1meviewer.ui.component.dialog.rememberDismissProofShow
 import com.yenaly.han1meviewer.ui.download.viewmodel.DownloadViewModel
 import com.yenaly.han1meviewer.util.file.SafFileManager
 import com.yenaly.han1meviewer.util.file.SafFileManager.ImportFailureReason
@@ -22,10 +23,12 @@ import top.yukonga.miuix.kmp.window.WindowDialog
 /** 导入已下载影片的不可取消进度弹窗，HyperOS 与 COUI 页面共用。 */
 @Composable
 fun DownloadImportProgressDialog(progress: DownloadViewModel.ImportState.Running) {
+    val show = rememberDismissProofShow()
     WindowDialog(
-        show = true,
+        show = show.value,
         title = stringResource(R.string.read_download_dir_title),
-        onDismissRequest = {},
+        // 不可取消：拒绝返回手势时先隐藏再显示，让库重置手势进度（T-00-P0）
+        onDismissRequest = { show.value = false },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text = stringResource(R.string.reading_download_dir))

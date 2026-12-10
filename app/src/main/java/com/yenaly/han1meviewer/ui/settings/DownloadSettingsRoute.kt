@@ -36,6 +36,7 @@ import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.dialog.TripleButtonDialog
+import com.yenaly.han1meviewer.ui.component.dialog.rememberDismissProofShow
 import com.yenaly.han1meviewer.ui.navigation.settings.toDownloadCountLimitPrettyString
 import com.yenaly.han1meviewer.ui.navigation.settings.toDownloadSpeedPrettyString
 import com.yenaly.han1meviewer.ui.settings.screen.DownloadSettingsScreen
@@ -264,10 +265,12 @@ fun DownloadSettingsRouteScreen(
 
     if (importInProgress) {
         // 不可交互的进度弹窗（无按钮、不可取消）：WindowDialog 不强制按钮，正好承接原 AlertDialog
+        val progressDialogShow = rememberDismissProofShow()
         WindowDialog(
-            show = true,
+            show = progressDialogShow.value,
             title = stringResource(R.string.import_progress),
-            onDismissRequest = {},
+            // 不可取消：拒绝返回手势时先隐藏再显示，让库重置手势进度（T-00-P0）
+            onDismissRequest = { progressDialogShow.value = false },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.importing))

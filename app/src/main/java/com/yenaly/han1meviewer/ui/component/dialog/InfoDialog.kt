@@ -32,10 +32,12 @@ fun InfoDialog(
     if (!visible) return
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
+    val show = rememberDismissProofShow()
     WindowDialog(
-        show = true,
+        show = show.value,
         title = title,
-        onDismissRequest = { if (cancelable) onDismiss() },
+        // 不可取消时拒绝关闭，但要先隐藏再显示，让库重置预测性返回的手势进度（T-00-P0）
+        onDismissRequest = { if (cancelable) onDismiss() else show.value = false },
     ) {
         // 自定义 content 自行决定滚动，不能再套一层 DialogBody
         val body: (@Composable () -> Unit)? = content ?: message?.let { text ->
