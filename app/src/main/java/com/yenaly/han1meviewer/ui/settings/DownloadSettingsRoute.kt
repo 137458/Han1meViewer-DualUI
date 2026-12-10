@@ -38,6 +38,7 @@ import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.dialog.TripleButtonDialog
 import com.yenaly.han1meviewer.ui.component.dialog.rememberDismissProofShow
 import com.yenaly.han1meviewer.ui.coui.component.CouiLoadingDialog
+import com.yenaly.han1meviewer.ui.coui.page.settings.CouiDownloadSettingsBody
 import com.yenaly.han1meviewer.ui.navigation.settings.toDownloadCountLimitPrettyString
 import com.yenaly.han1meviewer.ui.navigation.settings.toDownloadSpeedPrettyString
 import com.yenaly.han1meviewer.ui.settings.screen.DownloadSettingsScreen
@@ -116,36 +117,71 @@ fun DownloadSettingsRouteScreen(
         }
     }
 
-    DownloadSettingsScreen(
-        state = uiState,
-        maxDownloadCountLimit = 10,
-        maxDownloadSpeedLimitIndex = SpeedLimitInterceptor.SPEED_BYTES.lastIndex,
-        onOpenDownloadPath = { dialog = DownloadDialog.DownloadPath },
-        onRestoreDefaultPath = { },
-        onImportDownloadedFiles = {
-            if (!Preferences.isUsePrivateStorage &&
-                !Preferences.safDownloadPath.isNullOrBlank() &&
-                SafFileManager.checkSafPermissions(context)
-            ) {
-                dialog = DownloadDialog.ImportConfirm
-            } else {
-                dialog = DownloadDialog.ImportPathHint
-            }
-        },
-        onDownloadCountLimitChange = { value ->
-            AppDataStore.settings.set { it.copy(download = it.download.copy(countLimit = value)) }
-            HanimeDownloadManager.maxConcurrentDownloadCount = value
-        },
-        onDownloadSpeedLimitChange = { value ->
-            AppDataStore.settings.set { it.copy(download = it.download.copy(speedLimitIndex = value)) }
-        },
-        onDownloadAutoGroupChange = { checked ->
-            AppDataStore.settings.set { it.copy(download = it.download.copy(autoGroup = checked)) }
-        },
-        onCollapseDownloadedGroupChange = { checked ->
-            AppDataStore.settings.set { it.copy(download = it.download.copy(collapseDownloadedGroup = checked)) }
-        },
-    )
+    // 两套皮肤共用同一份状态机与同一批回调，只在正文载体上分派：
+    // ColorOS 用 COUI 分组/行，HyperOS 保留原 Miuix Preference 正文。
+    if (LocalUiSkin.current == UiSkin.COLOROS) {
+        CouiDownloadSettingsBody(
+            state = uiState,
+            maxDownloadCountLimit = 10,
+            maxDownloadSpeedLimitIndex = SpeedLimitInterceptor.SPEED_BYTES.lastIndex,
+            onOpenDownloadPath = { dialog = DownloadDialog.DownloadPath },
+            onRestoreDefaultPath = { },
+            onImportDownloadedFiles = {
+                if (!Preferences.isUsePrivateStorage &&
+                    !Preferences.safDownloadPath.isNullOrBlank() &&
+                    SafFileManager.checkSafPermissions(context)
+                ) {
+                    dialog = DownloadDialog.ImportConfirm
+                } else {
+                    dialog = DownloadDialog.ImportPathHint
+                }
+            },
+            onDownloadCountLimitChange = { value ->
+                AppDataStore.settings.set { it.copy(download = it.download.copy(countLimit = value)) }
+                HanimeDownloadManager.maxConcurrentDownloadCount = value
+            },
+            onDownloadSpeedLimitChange = { value ->
+                AppDataStore.settings.set { it.copy(download = it.download.copy(speedLimitIndex = value)) }
+            },
+            onDownloadAutoGroupChange = { checked ->
+                AppDataStore.settings.set { it.copy(download = it.download.copy(autoGroup = checked)) }
+            },
+            onCollapseDownloadedGroupChange = { checked ->
+                AppDataStore.settings.set { it.copy(download = it.download.copy(collapseDownloadedGroup = checked)) }
+            },
+        )
+    } else {
+        DownloadSettingsScreen(
+            state = uiState,
+            maxDownloadCountLimit = 10,
+            maxDownloadSpeedLimitIndex = SpeedLimitInterceptor.SPEED_BYTES.lastIndex,
+            onOpenDownloadPath = { dialog = DownloadDialog.DownloadPath },
+            onRestoreDefaultPath = { },
+            onImportDownloadedFiles = {
+                if (!Preferences.isUsePrivateStorage &&
+                    !Preferences.safDownloadPath.isNullOrBlank() &&
+                    SafFileManager.checkSafPermissions(context)
+                ) {
+                    dialog = DownloadDialog.ImportConfirm
+                } else {
+                    dialog = DownloadDialog.ImportPathHint
+                }
+            },
+            onDownloadCountLimitChange = { value ->
+                AppDataStore.settings.set { it.copy(download = it.download.copy(countLimit = value)) }
+                HanimeDownloadManager.maxConcurrentDownloadCount = value
+            },
+            onDownloadSpeedLimitChange = { value ->
+                AppDataStore.settings.set { it.copy(download = it.download.copy(speedLimitIndex = value)) }
+            },
+            onDownloadAutoGroupChange = { checked ->
+                AppDataStore.settings.set { it.copy(download = it.download.copy(autoGroup = checked)) }
+            },
+            onCollapseDownloadedGroupChange = { checked ->
+                AppDataStore.settings.set { it.copy(download = it.download.copy(collapseDownloadedGroup = checked)) }
+            },
+        )
+    }
 
     if (!Preferences.isUsePrivateStorage) {
         TripleButtonDialog(

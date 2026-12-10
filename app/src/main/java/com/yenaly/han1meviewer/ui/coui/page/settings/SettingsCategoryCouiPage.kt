@@ -120,11 +120,13 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /**
  * 设置一级分类详情（ColorOS 版）。
  *
- * 分类分三种落法：
+ * 分类分两种落法：
  * - [SettingsCategory.Keyframes]：直接转交 COUI 关键帧页；
- * - [SettingsCategory.Network] / [SettingsCategory.Download]：B 路线例外，正文含域名/代理/DoH
- *   与 SAF 目录迁移等系统集成状态机，保留 HyperOS 正文，只换 [CouiScaffold] 外壳；
- * - 其余 5 个分类：A 路线，正文用 COUI [CouiSettingGroup] 与
+ * - 其余 6 个分类（含 Network / Download）：正文一律 COUI 行。Network / Download 的正文在
+ *   ui/settings 的两个 Route 里按皮肤分派，ColorOS 落 CouiNetworkSettingsBody /
+ *   CouiDownloadSettingsBody，HyperOS 保留原 Miuix 正文；这里只是把路由转交给它们，
+ *   页面壳仍是本页的 [CouiScaffold]。[SettingsCategory.Appearance] 等 5 个分类由
+ *   [CouiCategorySettingsRoute] 用 [CouiSettingGroup] 与
  *   [com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow] 组合重写。
  */
 @Composable
@@ -133,7 +135,7 @@ fun CouiSettingsCategoryScreen(key: SettingsCategoryRoute) {
     val category = couiSettingsCategoryOf(key.categoryKey)
     when (category) {
         SettingsCategory.Keyframes -> CouiHKeyframeSettingsScreen(HKeyframeSettingsRoute)
-        SettingsCategory.Network, SettingsCategory.Download -> CouiHyperOsBodyCategoryScreen(category)
+        SettingsCategory.Network, SettingsCategory.Download -> CouiRouteBodyCategoryScreen(category)
         else -> CouiCategorySettingsRoute(category)
     }
 }
@@ -143,13 +145,13 @@ internal fun couiSettingsCategoryOf(categoryKey: String?): SettingsCategory =
     SettingsCategory.fromKey(categoryKey) ?: SettingsCategory.Appearance
 
 /**
- * B 路线分类页：COUI 外壳 + HyperOS 正文。
+ * 路由转交型分类页：COUI 外壳 + 由 Route 分派的正文（Network / Download）。
  *
  * 正文自带滚动节点且不接受 contentPadding，这里只能整块让出页面壳的 padding：
  * 这两页的顶栏拿不到正文采样对象属预期。
  */
 @Composable
-private fun CouiHyperOsBodyCategoryScreen(category: SettingsCategory) {
+private fun CouiRouteBodyCategoryScreen(category: SettingsCategory) {
     val navigator = rememberCouiNavigator()
     val activity = LocalContext.current.findActivityOrNull<MainActivity>()
     CouiScaffold(

@@ -24,10 +24,13 @@ import com.yenaly.han1meviewer.logic.prefs.AppDataStore
 import com.yenaly.han1meviewer.logic.prefs.NetworkSettings
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
+import com.yenaly.han1meviewer.ui.coui.page.settings.CouiNetworkSettingsBody
 import com.yenaly.han1meviewer.ui.navigation.settings.buildDomainOptions
 import com.yenaly.han1meviewer.ui.settings.screen.DelayResultUi
 import com.yenaly.han1meviewer.ui.settings.screen.DohTestResultUi
 import com.yenaly.han1meviewer.ui.settings.screen.NetworkSettingsScreen
+import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
+import com.yenaly.han1meviewer.ui.skin.UiSkin
 import com.yenaly.han1meviewer.util.ext.applicationContext
 import kotlinx.coroutines.launch
 import java.net.InetAddress
@@ -155,186 +158,371 @@ fun NetworkSettingsRouteScreen() {
         }
     }
 
-    NetworkSettingsScreen(
-        state = uiState,
-        domainOptions = buildDomainOptions(context),
-        currentHost = currentHost,
-        delayResults = delayResults,
-        delayTestError = delayTestError,
-        dohTestResults = dohTestResults,
-        isDelayTesting = isDelayTesting,
-        isDohTesting = isDohTesting,
-        proxyType = Preferences.proxyType,
-        proxyIp = Preferences.proxyIp,
-        proxyPort = Preferences.proxyPort,
-        dohEnabled = Preferences.useDoH,
-        dohPreset = Preferences.dohPreset,
-        dohCustomUrl = Preferences.dohCustomUrl,
-        dohBootstrapIps = Preferences.dohBootstrapIps,
-        dohTimeoutSeconds = Preferences.dohTimeoutSeconds,
-        useCustomMirrorSite = Preferences.useCustomMirrorSite,
-        customMirrorSite = Preferences.customMirrorSite,
-        appendCustomMirrorPath = Preferences.appendCustomMirrorPath,
-        customMirrorTestResult = customMirrorTestResult,
-        isCustomMirrorTesting = isCustomMirrorTesting,
-        onDomainChange = { newValue ->
-            val origin = Preferences.baseUrl
-            if (newValue != origin) {
-                pendingDomainValue = newValue
-                pendingUseCustomMirrorSite = false
-                pendingCustomMirrorSite = Preferences.customMirrorSite
-                pendingAppendCustomMirrorPath = Preferences.appendCustomMirrorPath
-                dialog = NetworkDialog.DomainRestart
-            }
-        },
-        onSaveCustomMirrorSite = { enabled, url, appendPath ->
-            val normalizedUrl = normalizeCustomMirrorSite(url)
-            // 校验失败时不关闭弹窗，保住用户已输入的地址（T-e-32）
-            if (enabled && normalizedUrl == null) {
-                dialog = NetworkDialog.CustomMirrorValidation
-                return@NetworkSettingsScreen false
-            }
-            val customMirrorSite = normalizedUrl.orEmpty()
-            if (enabled != Preferences.useCustomMirrorSite ||
-                customMirrorSite != Preferences.customMirrorSite ||
-                appendPath != Preferences.appendCustomMirrorPath
-            ) {
-                pendingUseCustomMirrorSite = enabled
-                pendingCustomMirrorSite = customMirrorSite
-                pendingAppendCustomMirrorPath = appendPath
-                if (enabled) {
-                    dialog = NetworkDialog.CustomMirrorWarning
-                } else {
+    // 两套皮肤共用同一份状态机与同一批回调，只在正文载体上分派：
+    // ColorOS 用 COUI 分组/行，HyperOS 保留原 Miuix Preference 正文。
+    if (LocalUiSkin.current == UiSkin.COLOROS) {
+        CouiNetworkSettingsBody(
+            state = uiState,
+            domainOptions = buildDomainOptions(context),
+            currentHost = currentHost,
+            delayResults = delayResults,
+            delayTestError = delayTestError,
+            dohTestResults = dohTestResults,
+            isDelayTesting = isDelayTesting,
+            isDohTesting = isDohTesting,
+            proxyType = Preferences.proxyType,
+            proxyIp = Preferences.proxyIp,
+            proxyPort = Preferences.proxyPort,
+            dohEnabled = Preferences.useDoH,
+            dohPreset = Preferences.dohPreset,
+            dohCustomUrl = Preferences.dohCustomUrl,
+            dohBootstrapIps = Preferences.dohBootstrapIps,
+            dohTimeoutSeconds = Preferences.dohTimeoutSeconds,
+            useCustomMirrorSite = Preferences.useCustomMirrorSite,
+            customMirrorSite = Preferences.customMirrorSite,
+            appendCustomMirrorPath = Preferences.appendCustomMirrorPath,
+            customMirrorTestResult = customMirrorTestResult,
+            isCustomMirrorTesting = isCustomMirrorTesting,
+            onDomainChange = { newValue ->
+                val origin = Preferences.baseUrl
+                if (newValue != origin) {
+                    pendingDomainValue = newValue
+                    pendingUseCustomMirrorSite = false
+                    pendingCustomMirrorSite = Preferences.customMirrorSite
+                    pendingAppendCustomMirrorPath = Preferences.appendCustomMirrorPath
                     dialog = NetworkDialog.DomainRestart
                 }
-            }
-            true
-        },
-        onTestCustomMirrorSite = { url, appendPath ->
-            val normalizedUrl = normalizeCustomMirrorSite(url)
-            if (normalizedUrl == null) {
-                customMirrorTestResult = customMirrorSiteInvalid
-                return@NetworkSettingsScreen
-            }
-            if (isCustomMirrorTesting) return@NetworkSettingsScreen
-            isCustomMirrorTesting = true
-            customMirrorTestResult = customMirrorSiteTesting
-            executor.execute {
-                val result = testCustomMirrorSite(context, normalizedUrl, appendPath)
-                Handler(Looper.getMainLooper()).post {
-                    customMirrorTestResult = result
-                    isCustomMirrorTesting = false
+            },
+            onSaveCustomMirrorSite = { enabled, url, appendPath ->
+                val normalizedUrl = normalizeCustomMirrorSite(url)
+                // 校验失败时不关闭弹窗，保住用户已输入的地址（T-e-32）
+                if (enabled && normalizedUrl == null) {
+                    dialog = NetworkDialog.CustomMirrorValidation
+                    return@CouiNetworkSettingsBody false
                 }
-            }
-        },
-        useBackupMediaCdn = Preferences.useBackupMediaCdn,
-        onUseBackupMediaCdnChange = { value ->
-            pendingNetworkChange = { it.copy(useBackupMediaCdn = value) }
-            dialog = NetworkDialog.HostsRestart
-        },
-        onUseBuiltInHostsChange = { value ->
-            if (value && Preferences.useDoH) {
-                dialog = NetworkDialog.DohConflict
-                pendingDohConflictTarget = DohConflictTarget.EnableBuiltInHosts
-                return@NetworkSettingsScreen
-            }
-            pendingNetworkChange = { it.copy(useBuiltInHosts = value) }
-            dialog = NetworkDialog.HostsRestart
-        },
-        onSaveCustomHosts = { data ->
-            val errors = HDns.validateCustomHosts(data)
-            if (errors.isNotEmpty()) {
-                dialog = NetworkDialog.CustomHostsValidation(errors)
-                return@NetworkSettingsScreen
-            }
-            AppDataStore.settings.set { it.copy(network = it.network.copy(customHostsData = data)) }
-            if (Preferences.useBuiltInHosts) {
-                HanimeNetwork.rebuildNetwork()
-            }
-        },
-        customHostsData = Preferences.customHostsData,
-        onSaveDohSettings = { enabled, preset, url, bootstrapIps, timeoutSeconds ->
-            pendingDohEnabled = enabled
-            pendingDohPreset = preset
-            pendingDohCustomUrl = url
-            pendingDohBootstrapIps = bootstrapIps
-            pendingDohTimeoutSeconds = timeoutSeconds
-            if (enabled && Preferences.useBuiltInHosts) {
-                dialog = NetworkDialog.DohConflict
-                pendingDohConflictTarget = DohConflictTarget.EnableDoH
-                return@NetworkSettingsScreen
-            }
-            saveDohSettings(enabled, preset, url, bootstrapIps, timeoutSeconds)
-            currentHost = Preferences.baseUrl
-            HanimeNetwork.rebuildNetwork()
-        },
-        onOpenDelayTest = {
-            val host =
-                Preferences.baseUrl.toUri().host ?: applicationContext.getString(R.string.unknow)
-            currentHost = Preferences.baseUrl
-            delayResults.clear()
-            delayTestError = null
-            isDelayTesting = true
-            executor.execute {
-                // 异常曾被线程池吞掉，弹窗只剩一张永久为空的列表（T-e-31）
-                val ipList = runCatching { HDns().getCDNList(host) }
-                Handler(Looper.getMainLooper()).post {
-                    if (!isDelayTesting) return@post
-                    ipList.onSuccess { rawList ->
-                        Log.i("delayTest", rawList.toString())
-                        val ips = rawList.filter { it.isNotBlank() }.distinct()
-                        if (ips.isEmpty()) {
-                            delayTestError =
-                                context.getString(R.string.settings_audit_delay_test_no_nodes)
-                            return@onSuccess
-                        }
-                        delayResults.clear()
-                        delayResults.addAll(ips.map { DelayResultUi(it, -1) })
-                        scheduleNextTest(ips)
-                    }.onFailure { throwable ->
-                        delayTestError = context.getString(
-                            R.string.settings_audit_delay_test_failed,
-                            throwable.message ?: throwable::class.java.simpleName,
-                        )
+                val customMirrorSite = normalizedUrl.orEmpty()
+                if (enabled != Preferences.useCustomMirrorSite ||
+                    customMirrorSite != Preferences.customMirrorSite ||
+                    appendPath != Preferences.appendCustomMirrorPath
+                ) {
+                    pendingUseCustomMirrorSite = enabled
+                    pendingCustomMirrorSite = customMirrorSite
+                    pendingAppendCustomMirrorPath = appendPath
+                    if (enabled) {
+                        dialog = NetworkDialog.CustomMirrorWarning
+                    } else {
+                        dialog = NetworkDialog.DomainRestart
                     }
                 }
-            }
-        },
-        onOpenDohTest = { runDohTest() },
-        onDismissDelayTest = { stopDelayTest() },
-        onDismissDohTest = { stopDohTest() },
-        onApplyProxy = { type, ip, port ->
-            val valid = when (type) {
-                HProxySelector.TYPE_DIRECT, HProxySelector.TYPE_SYSTEM -> true
-                HProxySelector.TYPE_HTTP, HProxySelector.TYPE_SOCKS -> HProxySelector.validateIp(ip) && HProxySelector.validatePort(
-                    port
-                )
-
-                else -> false
-            }
-            // 校验不通过时返回 false，让编辑弹窗保持打开并保留已填的 IP / 端口（T-e-32）
-            if (!valid) {
-                GlobalToasts.show(invalidIpOrPort, level = GlobalToasts.ToastLevel.WARNING)
-                return@NetworkSettingsScreen false
-            }
-            if (type == HProxySelector.TYPE_SOCKS) {
-                dialog = NetworkDialog.Socks5Warning
-            }
-            AppDataStore.settings.set {
-                it.copy(
-                    network = it.network.copy(
-                        proxyType = type,
-                        proxyIp = ip,
-                        proxyPort = port,
+                true
+            },
+            onTestCustomMirrorSite = { url, appendPath ->
+                val normalizedUrl = normalizeCustomMirrorSite(url)
+                if (normalizedUrl == null) {
+                    customMirrorTestResult = customMirrorSiteInvalid
+                    return@CouiNetworkSettingsBody
+                }
+                if (isCustomMirrorTesting) return@CouiNetworkSettingsBody
+                isCustomMirrorTesting = true
+                customMirrorTestResult = customMirrorSiteTesting
+                executor.execute {
+                    val result = testCustomMirrorSite(context, normalizedUrl, appendPath)
+                    Handler(Looper.getMainLooper()).post {
+                        customMirrorTestResult = result
+                        isCustomMirrorTesting = false
+                    }
+                }
+            },
+            useBackupMediaCdn = Preferences.useBackupMediaCdn,
+            onUseBackupMediaCdnChange = { value ->
+                pendingNetworkChange = { it.copy(useBackupMediaCdn = value) }
+                dialog = NetworkDialog.HostsRestart
+            },
+            onUseBuiltInHostsChange = { value ->
+                if (value && Preferences.useDoH) {
+                    dialog = NetworkDialog.DohConflict
+                    pendingDohConflictTarget = DohConflictTarget.EnableBuiltInHosts
+                    return@CouiNetworkSettingsBody
+                }
+                pendingNetworkChange = { it.copy(useBuiltInHosts = value) }
+                dialog = NetworkDialog.HostsRestart
+            },
+            onSaveCustomHosts = { data ->
+                val errors = HDns.validateCustomHosts(data)
+                if (errors.isNotEmpty()) {
+                    dialog = NetworkDialog.CustomHostsValidation(errors)
+                    return@CouiNetworkSettingsBody
+                }
+                AppDataStore.settings.set { it.copy(network = it.network.copy(customHostsData = data)) }
+                if (Preferences.useBuiltInHosts) {
+                    HanimeNetwork.rebuildNetwork()
+                }
+            },
+            customHostsData = Preferences.customHostsData,
+            onSaveDohSettings = { enabled, preset, url, bootstrapIps, timeoutSeconds ->
+                pendingDohEnabled = enabled
+                pendingDohPreset = preset
+                pendingDohCustomUrl = url
+                pendingDohBootstrapIps = bootstrapIps
+                pendingDohTimeoutSeconds = timeoutSeconds
+                if (enabled && Preferences.useBuiltInHosts) {
+                    dialog = NetworkDialog.DohConflict
+                    pendingDohConflictTarget = DohConflictTarget.EnableDoH
+                    return@CouiNetworkSettingsBody
+                }
+                saveDohSettings(enabled, preset, url, bootstrapIps, timeoutSeconds)
+                currentHost = Preferences.baseUrl
+                HanimeNetwork.rebuildNetwork()
+            },
+            onOpenDelayTest = {
+                val host =
+                    Preferences.baseUrl.toUri().host ?: applicationContext.getString(R.string.unknow)
+                currentHost = Preferences.baseUrl
+                delayResults.clear()
+                delayTestError = null
+                isDelayTesting = true
+                executor.execute {
+                    // 异常曾被线程池吞掉，弹窗只剩一张永久为空的列表（T-e-31）
+                    val ipList = runCatching { HDns().getCDNList(host) }
+                    Handler(Looper.getMainLooper()).post {
+                        if (!isDelayTesting) return@post
+                        ipList.onSuccess { rawList ->
+                            Log.i("delayTest", rawList.toString())
+                            val ips = rawList.filter { it.isNotBlank() }.distinct()
+                            if (ips.isEmpty()) {
+                                delayTestError =
+                                    context.getString(R.string.settings_audit_delay_test_no_nodes)
+                                return@onSuccess
+                            }
+                            delayResults.clear()
+                            delayResults.addAll(ips.map { DelayResultUi(it, -1) })
+                            scheduleNextTest(ips)
+                        }.onFailure { throwable ->
+                            delayTestError = context.getString(
+                                R.string.settings_audit_delay_test_failed,
+                                throwable.message ?: throwable::class.java.simpleName,
+                            )
+                        }
+                    }
+                }
+            },
+            onOpenDohTest = { runDohTest() },
+            onDismissDelayTest = { stopDelayTest() },
+            onDismissDohTest = { stopDohTest() },
+            onApplyProxy = { type, ip, port ->
+                val valid = when (type) {
+                    HProxySelector.TYPE_DIRECT, HProxySelector.TYPE_SYSTEM -> true
+                    HProxySelector.TYPE_HTTP, HProxySelector.TYPE_SOCKS -> HProxySelector.validateIp(ip) && HProxySelector.validatePort(
+                        port
                     )
-                )
-            }
-            HProxySelector.rebuildNetwork()
-            HanimeNetwork.rebuildNetwork()
-            true
-        },
-        onOpenApplyDeepLinks = { dialog = NetworkDialog.ApplyDeepLinks },
-    )
+
+                    else -> false
+                }
+                // 校验不通过时返回 false，让编辑弹窗保持打开并保留已填的 IP / 端口（T-e-32）
+                if (!valid) {
+                    GlobalToasts.show(invalidIpOrPort, level = GlobalToasts.ToastLevel.WARNING)
+                    return@CouiNetworkSettingsBody false
+                }
+                if (type == HProxySelector.TYPE_SOCKS) {
+                    dialog = NetworkDialog.Socks5Warning
+                }
+                AppDataStore.settings.set {
+                    it.copy(
+                        network = it.network.copy(
+                            proxyType = type,
+                            proxyIp = ip,
+                            proxyPort = port,
+                        )
+                    )
+                }
+                HProxySelector.rebuildNetwork()
+                HanimeNetwork.rebuildNetwork()
+                true
+            },
+            onOpenApplyDeepLinks = { dialog = NetworkDialog.ApplyDeepLinks },
+        )
+    } else {
+        NetworkSettingsScreen(
+            state = uiState,
+            domainOptions = buildDomainOptions(context),
+            currentHost = currentHost,
+            delayResults = delayResults,
+            delayTestError = delayTestError,
+            dohTestResults = dohTestResults,
+            isDelayTesting = isDelayTesting,
+            isDohTesting = isDohTesting,
+            proxyType = Preferences.proxyType,
+            proxyIp = Preferences.proxyIp,
+            proxyPort = Preferences.proxyPort,
+            dohEnabled = Preferences.useDoH,
+            dohPreset = Preferences.dohPreset,
+            dohCustomUrl = Preferences.dohCustomUrl,
+            dohBootstrapIps = Preferences.dohBootstrapIps,
+            dohTimeoutSeconds = Preferences.dohTimeoutSeconds,
+            useCustomMirrorSite = Preferences.useCustomMirrorSite,
+            customMirrorSite = Preferences.customMirrorSite,
+            appendCustomMirrorPath = Preferences.appendCustomMirrorPath,
+            customMirrorTestResult = customMirrorTestResult,
+            isCustomMirrorTesting = isCustomMirrorTesting,
+            onDomainChange = { newValue ->
+                val origin = Preferences.baseUrl
+                if (newValue != origin) {
+                    pendingDomainValue = newValue
+                    pendingUseCustomMirrorSite = false
+                    pendingCustomMirrorSite = Preferences.customMirrorSite
+                    pendingAppendCustomMirrorPath = Preferences.appendCustomMirrorPath
+                    dialog = NetworkDialog.DomainRestart
+                }
+            },
+            onSaveCustomMirrorSite = { enabled, url, appendPath ->
+                val normalizedUrl = normalizeCustomMirrorSite(url)
+                // 校验失败时不关闭弹窗，保住用户已输入的地址（T-e-32）
+                if (enabled && normalizedUrl == null) {
+                    dialog = NetworkDialog.CustomMirrorValidation
+                    return@NetworkSettingsScreen false
+                }
+                val customMirrorSite = normalizedUrl.orEmpty()
+                if (enabled != Preferences.useCustomMirrorSite ||
+                    customMirrorSite != Preferences.customMirrorSite ||
+                    appendPath != Preferences.appendCustomMirrorPath
+                ) {
+                    pendingUseCustomMirrorSite = enabled
+                    pendingCustomMirrorSite = customMirrorSite
+                    pendingAppendCustomMirrorPath = appendPath
+                    if (enabled) {
+                        dialog = NetworkDialog.CustomMirrorWarning
+                    } else {
+                        dialog = NetworkDialog.DomainRestart
+                    }
+                }
+                true
+            },
+            onTestCustomMirrorSite = { url, appendPath ->
+                val normalizedUrl = normalizeCustomMirrorSite(url)
+                if (normalizedUrl == null) {
+                    customMirrorTestResult = customMirrorSiteInvalid
+                    return@NetworkSettingsScreen
+                }
+                if (isCustomMirrorTesting) return@NetworkSettingsScreen
+                isCustomMirrorTesting = true
+                customMirrorTestResult = customMirrorSiteTesting
+                executor.execute {
+                    val result = testCustomMirrorSite(context, normalizedUrl, appendPath)
+                    Handler(Looper.getMainLooper()).post {
+                        customMirrorTestResult = result
+                        isCustomMirrorTesting = false
+                    }
+                }
+            },
+            useBackupMediaCdn = Preferences.useBackupMediaCdn,
+            onUseBackupMediaCdnChange = { value ->
+                pendingNetworkChange = { it.copy(useBackupMediaCdn = value) }
+                dialog = NetworkDialog.HostsRestart
+            },
+            onUseBuiltInHostsChange = { value ->
+                if (value && Preferences.useDoH) {
+                    dialog = NetworkDialog.DohConflict
+                    pendingDohConflictTarget = DohConflictTarget.EnableBuiltInHosts
+                    return@NetworkSettingsScreen
+                }
+                pendingNetworkChange = { it.copy(useBuiltInHosts = value) }
+                dialog = NetworkDialog.HostsRestart
+            },
+            onSaveCustomHosts = { data ->
+                val errors = HDns.validateCustomHosts(data)
+                if (errors.isNotEmpty()) {
+                    dialog = NetworkDialog.CustomHostsValidation(errors)
+                    return@NetworkSettingsScreen
+                }
+                AppDataStore.settings.set { it.copy(network = it.network.copy(customHostsData = data)) }
+                if (Preferences.useBuiltInHosts) {
+                    HanimeNetwork.rebuildNetwork()
+                }
+            },
+            customHostsData = Preferences.customHostsData,
+            onSaveDohSettings = { enabled, preset, url, bootstrapIps, timeoutSeconds ->
+                pendingDohEnabled = enabled
+                pendingDohPreset = preset
+                pendingDohCustomUrl = url
+                pendingDohBootstrapIps = bootstrapIps
+                pendingDohTimeoutSeconds = timeoutSeconds
+                if (enabled && Preferences.useBuiltInHosts) {
+                    dialog = NetworkDialog.DohConflict
+                    pendingDohConflictTarget = DohConflictTarget.EnableDoH
+                    return@NetworkSettingsScreen
+                }
+                saveDohSettings(enabled, preset, url, bootstrapIps, timeoutSeconds)
+                currentHost = Preferences.baseUrl
+                HanimeNetwork.rebuildNetwork()
+            },
+            onOpenDelayTest = {
+                val host =
+                    Preferences.baseUrl.toUri().host ?: applicationContext.getString(R.string.unknow)
+                currentHost = Preferences.baseUrl
+                delayResults.clear()
+                delayTestError = null
+                isDelayTesting = true
+                executor.execute {
+                    // 异常曾被线程池吞掉，弹窗只剩一张永久为空的列表（T-e-31）
+                    val ipList = runCatching { HDns().getCDNList(host) }
+                    Handler(Looper.getMainLooper()).post {
+                        if (!isDelayTesting) return@post
+                        ipList.onSuccess { rawList ->
+                            Log.i("delayTest", rawList.toString())
+                            val ips = rawList.filter { it.isNotBlank() }.distinct()
+                            if (ips.isEmpty()) {
+                                delayTestError =
+                                    context.getString(R.string.settings_audit_delay_test_no_nodes)
+                                return@onSuccess
+                            }
+                            delayResults.clear()
+                            delayResults.addAll(ips.map { DelayResultUi(it, -1) })
+                            scheduleNextTest(ips)
+                        }.onFailure { throwable ->
+                            delayTestError = context.getString(
+                                R.string.settings_audit_delay_test_failed,
+                                throwable.message ?: throwable::class.java.simpleName,
+                            )
+                        }
+                    }
+                }
+            },
+            onOpenDohTest = { runDohTest() },
+            onDismissDelayTest = { stopDelayTest() },
+            onDismissDohTest = { stopDohTest() },
+            onApplyProxy = { type, ip, port ->
+                val valid = when (type) {
+                    HProxySelector.TYPE_DIRECT, HProxySelector.TYPE_SYSTEM -> true
+                    HProxySelector.TYPE_HTTP, HProxySelector.TYPE_SOCKS -> HProxySelector.validateIp(ip) && HProxySelector.validatePort(
+                        port
+                    )
+
+                    else -> false
+                }
+                // 校验不通过时返回 false，让编辑弹窗保持打开并保留已填的 IP / 端口（T-e-32）
+                if (!valid) {
+                    GlobalToasts.show(invalidIpOrPort, level = GlobalToasts.ToastLevel.WARNING)
+                    return@NetworkSettingsScreen false
+                }
+                if (type == HProxySelector.TYPE_SOCKS) {
+                    dialog = NetworkDialog.Socks5Warning
+                }
+                AppDataStore.settings.set {
+                    it.copy(
+                        network = it.network.copy(
+                            proxyType = type,
+                            proxyIp = ip,
+                            proxyPort = port,
+                        )
+                    )
+                }
+                HProxySelector.rebuildNetwork()
+                HanimeNetwork.rebuildNetwork()
+                true
+            },
+            onOpenApplyDeepLinks = { dialog = NetworkDialog.ApplyDeepLinks },
+        )
+    }
 
     NetworkSettingsDialogs(
         dialog = dialog,
