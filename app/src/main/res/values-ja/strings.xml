@@ -976,4 +976,5 @@ hanime1.me以外のドメインは、特定の時間帯にhanime1.meにリダイ
     <string name="exit_fullscreen">全画面解除</string>
     <string name="lock_gesture">ジェスチャーをロック</string>
     <string name="unlock_gesture">ジェスチャーロックを解除</string>
+    <string name="unknown_artist">作者不明</string>
 </resources>

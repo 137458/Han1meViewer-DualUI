@@ -231,7 +231,7 @@ fun VideoCardItem(
                     .padding(horizontal = 8.dp),
             )
             Text(
-                text = videoItem.currentArtist ?: "作者",
+                text = videoItem.currentArtist ?: stringResource(R.string.unknown_artist),
                 maxLines = 1,
                 fontSize = HanimeTypeScale.LabelSmall.fontSize,
                 lineHeight = HanimeTypeScale.LabelSmall.lineHeight,

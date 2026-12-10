@@ -972,4 +972,5 @@ Recommendations are as follows:\n
     <string name="exit_fullscreen">Exit fullscreen</string>
     <string name="lock_gesture">Lock gestures</string>
     <string name="unlock_gesture">Unlock gestures</string>
+    <string name="unknown_artist">Unknown artist</string>
 </resources>
