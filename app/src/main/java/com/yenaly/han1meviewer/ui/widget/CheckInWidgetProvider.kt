@@ -42,8 +42,9 @@ class CheckInWidgetProvider : AppWidgetProvider() {
         if (intent.action != ACTION_CHECK_IN) return
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
         val mgr = AppWidgetManager.getInstance(context)
-        // 该 action 对第三方可见（manifest 内 exported），只有本应用注册过的 widget id
-        // 才可能来自小组件自己的 PendingIntent，其余来源静默丢弃。
+        // 该 action 不声明在 intent-filter 里，正常路径只有小组件自己的显式 PendingIntent；
+        // 但 receiver 仍需 exported（系统 APPWIDGET_UPDATE 由宿主显式投递），第三方仍可指定
+        // 组件显式发送本 action，所以只接受本应用已注册的 widget id，其余来源静默丢弃。
         if (id !in mgr.getAppWidgetIds(ComponentName(context, CheckInWidgetProvider::class.java))) {
             return
         }
