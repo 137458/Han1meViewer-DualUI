@@ -21,20 +21,19 @@ import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.Announcement
 import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
-import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
 import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
+import com.yenaly.han1meviewer.ui.component.dialog.SkinDialogFrame
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 显示完整公告列表弹窗。
  *
- * 基于 Miuix [WindowDialog]，对话框自负窗口，不依赖 Miuix Scaffold 宿主。
+ * 窗口与底部按钮按皮肤分派（见 [SkinDialogFrame]），对话框自负窗口，不依赖 Scaffold 宿主。
  *
  * @param announcements 可供选择的公告列表。
  * @param onDismiss 关闭弹窗时调用。
@@ -49,47 +48,47 @@ fun AnnouncementListDialog(
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
-    WindowDialog(
-        show = true,
+    SkinDialogFrame(
+        visible = true,
         title = stringResource(R.string.announcement_list),
         onDismissRequest = onDismiss,
-    ) {
-        // 正文的限高与滚动由 DialogBody 负责，这里不能再套 verticalScroll。
-        DialogBody(windowHeightPx) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                announcements.forEach { item ->
-                    Surface(
-                        color = MiuixTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(currentSkinShapes().smallCorner),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { selectedAnnouncement = item },
-                    ) {
-                        Column(
+        actions = listOf(DialogAction(text = stringResource(R.string.close), onClick = onDismiss)),
+        windowHeightPx = windowHeightPx,
+        content = {
+            // 正文的限高与滚动由 DialogBody 负责，这里不能再套 verticalScroll。
+            DialogBody(windowHeightPx) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    announcements.forEach { item ->
+                        Surface(
+                            color = MiuixTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(currentSkinShapes().smallCorner),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp),
+                                .clickable { selectedAnnouncement = item },
                         ) {
-                            Text(
-                                text = item.title,
-                                color = MiuixTheme.colorScheme.onSurface,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
-                                letterSpacing = 0.1.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                            ) {
+                                Text(
+                                    text = item.title,
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                    fontSize = 14.sp,
+                                    lineHeight = 20.sp,
+                                    letterSpacing = 0.1.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
-        DialogActions(
-            listOf(DialogAction(text = stringResource(R.string.close), onClick = onDismiss)),
-        )
-    }
+        },
+    )
 
     selectedAnnouncement?.let { announcement ->
         AnnouncementDialog(

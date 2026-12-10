@@ -52,6 +52,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /**
  * 预览图片查看器弹窗。支持翻页浏览、双击/双指缩放。
  *
+ * 皮肤例外（T-00-C5）：COUI 没有全屏图片查看器容器（库的 Dialog / BottomSheet 都是内容面板，
+ * 不能承担全屏手势层），本窗口两皮肤共用同一个裸 [Dialog] + 自绘全屏层，不按皮肤分派。
+ *
  * @param imageUrls 图片 URL 列表
  * @param initialPage 初始展示的图片索引
  * @param onDismiss 关闭回调

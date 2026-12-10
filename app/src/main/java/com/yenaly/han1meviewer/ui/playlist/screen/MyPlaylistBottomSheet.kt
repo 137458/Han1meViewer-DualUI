@@ -49,7 +49,7 @@ import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import com.yenaly.han1meviewer.ui.coui.component.SkinBottomSheet
 import com.yenaly.han1meviewer.logic.model.HanimeInfo
 import com.yenaly.han1meviewer.logic.model.MyListItems
 import com.yenaly.han1meviewer.logic.state.PageState
@@ -112,7 +112,7 @@ fun PlaylistBottomSheet(
     val deleteSuccess = stringResource(R.string.delete_success)
     val modifySuccess = stringResource(R.string.modify_success)
     val deleteFailed = stringResource(R.string.delete_failed)
-    // 弹窗自身的可见性：Miuix WindowBottomSheet 用布尔驱动，关闭后由父层卸载
+    // 弹窗自身的可见性：底部面板用布尔驱动，关闭后由父层卸载
     var sheetVisible by remember { mutableStateOf(true) }
     LaunchedEffect(listCode, playListTitle) {
         if (listCode.isNotEmpty()) {
@@ -168,12 +168,15 @@ fun PlaylistBottomSheet(
         }
     }
 
-    WindowBottomSheet(
-        show = sheetVisible,
+    // 窗口按皮肤分派：HyperOS 走 Miuix WindowBottomSheet，ColorOS 走 COUI BottomSheet。
+    SkinBottomSheet(
+        visible = sheetVisible,
         onDismissRequest = {
             sheetVisible = false
             onDismiss()
         },
+        // 正文自带纵向滚动（LazyVerticalGrid），面板不再包一层滚动
+        scrollableContent = false,
     ) {
         if (playlist.isEmpty() && playlistState is PageState.Loading) {
             Box(

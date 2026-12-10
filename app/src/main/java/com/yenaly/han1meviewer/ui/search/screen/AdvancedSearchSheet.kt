@@ -25,6 +25,7 @@ import com.yenaly.han1meviewer.logic.DatabaseRepo
 import com.yenaly.han1meviewer.logic.model.SearchOption
 import com.yenaly.han1meviewer.logic.model.SearchOption.Companion.flatten
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.coui.component.SkinBottomSheet
 import com.yenaly.han1meviewer.ui.search.model.AdvancedSearchDialogState
 import com.yenaly.han1meviewer.ui.search.model.SearchScopeSection
 import com.yenaly.han1meviewer.ui.search.model.searchDateLabel
@@ -33,7 +34,6 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 @Composable
 fun AdvancedSearchSheet(
@@ -46,7 +46,7 @@ fun AdvancedSearchSheet(
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     var dialogState by remember { mutableStateOf<AdvancedSearchDialogState?>(null) }
     var selectionVersion by remember { mutableIntStateOf(0) }
-    // 弹层可见性：Miuix WindowBottomSheet 用布尔驱动，关闭后由路由卸载
+    // 弹层可见性：底部面板用布尔驱动，关闭后由路由卸载
     var sheetVisible by remember { mutableStateOf(true) }
     val typeLabel = stringResource(R.string.type)
     val sortLabel = stringResource(R.string.sort_option)
@@ -118,12 +118,15 @@ fun AdvancedSearchSheet(
         with(LocalDensity.current) { (windowHeightPx * 0.85f).toDp() }
     }
 
-    WindowBottomSheet(
-        show = sheetVisible,
-        // 只置 show：库在退场动画结束后回调 onDismissFinished，再由路由卸载弹层。
+    // 窗口按皮肤分派：HyperOS 走 Miuix WindowBottomSheet，ColorOS 走 COUI BottomSheet。
+    SkinBottomSheet(
+        visible = sheetVisible,
+        // 只置可见性：库在退场动画结束后回调 onDismissFinished，再由路由卸载弹层。
         // 此前 onDismissRequest 里顺手 onDismiss()，弹层立刻卸载，退出动画根本没有机会播放。
         onDismissRequest = { sheetVisible = false },
         onDismissFinished = onDismiss,
+        // 正文是 LazyColumn，自带纵向滚动，面板不再包一层滚动
+        scrollableContent = false,
     ) {
         Surface(
             modifier = Modifier

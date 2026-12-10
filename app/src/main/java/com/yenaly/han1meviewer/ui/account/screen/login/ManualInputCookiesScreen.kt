@@ -32,22 +32,37 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.dialog.InfoDialog
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
+import com.yenaly.han1meviewer.ui.coui.component.CouiButton
+import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
+import com.yenaly.han1meviewer.ui.coui.component.CouiTextField
+import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
+import com.yenaly.han1meviewer.ui.skin.UiSkin
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * 手动输入 / 扫码回填 Cookies 页（独立 Activity）。
+ *
+ * 页面壳按皮肤分派：HyperOS 用 [HanimeScaffold]，ColorOS 用 [CouiScaffold]。输入框与提交按钮
+ * 在 ColorOS 下换成 COUI 组件（[CouiTextField] / [CouiButton]），回传逻辑与长度门槛两皮肤一致。
+ */
 @Composable
 fun ManualInputCookiesScreen(
     onBack: () -> Unit,
     onCookieScanned: (String) -> Unit,
 ) {
-    HanimeScaffold(
-        title = stringResource(R.string.title_activity_qrcode_scanner),
-        onBack = onBack,
-    ) { innerPadding ->
-        ScanCookieContent(innerPadding, onCookieScanned)
+    val title = stringResource(R.string.title_activity_qrcode_scanner)
+    if (LocalUiSkin.current == UiSkin.COLOROS) {
+        CouiScaffold(title = title, onBack = onBack) { innerPadding ->
+            ScanCookieContent(innerPadding, onCookieScanned, colorOs = true)
+        }
+    } else {
+        HanimeScaffold(title = title, onBack = onBack) { innerPadding ->
+            ScanCookieContent(innerPadding, onCookieScanned, colorOs = false)
+        }
     }
 }
 
@@ -55,6 +70,7 @@ fun ManualInputCookiesScreen(
 private fun ScanCookieContent(
     innerPadding: PaddingValues,
     onCookieScanned: (String) -> Unit,
+    colorOs: Boolean,
 ) {
     // 已粘贴的内容要能扛住旋转 / 分屏重建，否则用户得重新去网页复制一遍（T-e-28）
     val scannedText = rememberSaveable { mutableStateOf("") }
@@ -77,15 +93,28 @@ private fun ScanCookieContent(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
-            val cookieState = rememberSyncedTextFieldState(scannedText.value) { scannedText.value = it }
-            TextField(
-                state = cookieState,
-                label = stringResource(R.string.cookies_label),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 100.dp, max = 300.dp),
-                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 20),
-            )
+            if (colorOs) {
+                CouiTextField(
+                    value = scannedText.value,
+                    onValueChange = { scannedText.value = it },
+                    placeholder = stringResource(R.string.cookies_label),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 100.dp),
+                    singleLine = false,
+                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 20),
+                )
+            } else {
+                val cookieState = rememberSyncedTextFieldState(scannedText.value) { scannedText.value = it }
+                TextField(
+                    state = cookieState,
+                    label = stringResource(R.string.cookies_label),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 100.dp, max = 300.dp),
+                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 20),
+                )
+            }
             // 提交门槛（>100 字元）此前没有任何说明，短 Cookies 只会让按钮无声灰掉（T-e-28）
             Text(
                 text = stringResource(
@@ -97,18 +126,29 @@ private fun ScanCookieContent(
                 modifier = Modifier.padding(top = 4.dp),
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Button(
-                enabled = scannedText.value.length > 100,
-                onClick = {
-                    if (scannedText.value.isEmpty() || scannedText.value.length < 100) return@Button
+            val submit = {
+                if (scannedText.value.isNotEmpty() && scannedText.value.length >= 100) {
                     onCookieScanned(scannedText.value)
-                },
-                modifier = Modifier.align(Alignment.End),
-            ) {
-                Text(
+                }
+            }
+            if (colorOs) {
+                CouiButton(
                     text = stringResource(R.string.confirm),
-                    style = MiuixTheme.textStyles.button,
+                    onClick = submit,
+                    modifier = Modifier.align(Alignment.End),
+                    enabled = scannedText.value.length > 100,
                 )
+            } else {
+                Button(
+                    enabled = scannedText.value.length > 100,
+                    onClick = submit,
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Text(
+                        text = stringResource(R.string.confirm),
+                        style = MiuixTheme.textStyles.button,
+                    )
+                }
             }
         }
     }

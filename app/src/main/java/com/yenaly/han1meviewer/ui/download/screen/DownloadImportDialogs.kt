@@ -13,16 +13,35 @@ import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.dialog.rememberDismissProofShow
+import com.yenaly.han1meviewer.ui.coui.component.CouiLoadingDialog
 import com.yenaly.han1meviewer.ui.download.viewmodel.DownloadViewModel
+import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
+import com.yenaly.han1meviewer.ui.skin.UiSkin
 import com.yenaly.han1meviewer.util.file.SafFileManager
 import com.yenaly.han1meviewer.util.file.SafFileManager.ImportFailureReason
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.window.WindowDialog
 
-/** 导入已下载影片的不可取消进度弹窗，HyperOS 与 COUI 页面共用。 */
+/**
+ * 导入已下载影片的不可取消进度弹窗，HyperOS 与 COUI 页面共用。
+ *
+ * 窗口按皮肤分派：HyperOS 用 Miuix [WindowDialog]（确定进度条 + 文件名），ColorOS 用 COUI
+ * [CouiLoadingDialog]。库的加载弹窗只有转圈与单行文案，没有确定进度形态，因此 ColorOS 分支把
+ * 计数与百分比折进提示行，两个分支的进度口径一致（T-F-14）。
+ */
 @Composable
 fun DownloadImportProgressDialog(progress: DownloadViewModel.ImportState.Running) {
+    val percent = if (progress.total > 0) progress.imported * 100 / progress.total else 0
+    val progressText = stringResource(R.string.import_progress_format)
+        .format(progress.imported, progress.total, percent)
+
+    if (LocalUiSkin.current == UiSkin.COLOROS) {
+        // 不可取消：不下发 onDismissRequest，返回键与外部点击都不会关闭窗口
+        CouiLoadingDialog(visible = true, message = progressText)
+        return
+    }
+
     val show = rememberDismissProofShow()
     WindowDialog(
         show = show.value,
@@ -41,11 +60,7 @@ fun DownloadImportProgressDialog(progress: DownloadViewModel.ImportState.Running
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            val percent = if (progress.total > 0) progress.imported * 100 / progress.total else 0
-            Text(
-                text = stringResource(R.string.import_progress_format)
-                    .format(progress.imported, progress.total, percent),
-            )
+            Text(text = progressText)
         }
     }
 }

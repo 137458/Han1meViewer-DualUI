@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -59,7 +60,7 @@ import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.component.dialog.ChoiceDialog
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
-import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
+import com.yenaly.han1meviewer.ui.component.dialog.SkinDialogFrame
 import com.yenaly.han1meviewer.ui.component.dialog.LicenseDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
@@ -115,7 +116,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 设置一级分类详情（ColorOS 版）。
@@ -548,59 +548,56 @@ private fun CouiCategorySettingsRoute(category: SettingsCategory) {
 
     if (dialog == HomeSettingsDialog.LauncherPicker) {
         // 假图标预览需要保留原始配色，因此用可点击 Card 行而不是会统一染色的设置行组件；
-        // 该弹层属 T-00-C5（弹层按皮肤分派）范围，当前沿用 HyperOS 的 Miuix 弹窗。
-        WindowDialog(
-            show = true,
+        // 窗口与底部按钮按皮肤分派，见 SkinDialogFrame。
+        SkinDialogFrame(
+            visible = true,
             title = stringResource(R.string.fake_app_icon),
             onDismissRequest = { dialog = null },
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                launcherItems.forEach { item ->
-                    Card(
-                        onClick = {
-                            AppDataStore.settings.set {
-                                it.copy(misc = it.misc.copy(fakeLauncherIcon = item.alias))
-                            }
-                            (context.applicationContext as? HanimeApplication)?.switchLauncher(item.alias)
-                            GlobalToasts.show(fakeIconHint, level = GlobalToasts.ToastLevel.INFO)
-                            dialog = null
-                        },
-                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            actions = listOf(
+                DialogAction(text = stringResource(R.string.cancel), onClick = { dialog = null }),
+            ),
+            windowHeightPx = LocalWindowInfo.current.containerSize.height,
+            content = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    launcherItems.forEach { item ->
+                        Card(
+                            onClick = {
+                                AppDataStore.settings.set {
+                                    it.copy(misc = it.misc.copy(fakeLauncherIcon = item.alias))
+                                }
+                                (context.applicationContext as? HanimeApplication)?.switchLauncher(item.alias)
+                                GlobalToasts.show(fakeIconHint, level = GlobalToasts.ToastLevel.INFO)
+                                dialog = null
+                            },
+                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         ) {
-                            Icon(
-                                painter = painterResource(item.iconRes),
-                                contentDescription = null,
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(30.dp),
-                            )
-                            MiuixText(
-                                text = item.name,
-                                style = MiuixTheme.textStyles.body1,
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(item.iconRes),
+                                    contentDescription = null,
+                                    tint = Color.Unspecified,
+                                    modifier = Modifier.size(30.dp),
+                                )
+                                MiuixText(
+                                    text = item.name,
+                                    style = MiuixTheme.textStyles.body1,
+                                )
+                            }
                         }
                     }
                 }
-            }
-            DialogActions(
-                listOf(
-                    DialogAction(
-                        text = stringResource(R.string.cancel),
-                        onClick = { dialog = null },
-                    ),
-                ),
-            )
-        }
+            },
+        )
     }
 }
 

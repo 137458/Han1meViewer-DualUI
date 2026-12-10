@@ -14,6 +14,7 @@ import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.dialog.CouiSingleChoiceItem
 import com.itos.coui.dialog.Dialog
+import com.itos.coui.dialog.LoadingDialog
 import com.itos.coui.dialog.SingleChoiceDialog
 import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
@@ -109,6 +110,28 @@ fun CouiSingleChoiceDialog(
         // 面板材质需要宿主窗口源，属材质接入的后续工作，这里固定纯色表面
         backdrop = null,
         material = null,
+    )
+}
+
+/**
+ * 无按钮的加载弹窗：库自带的循环转圈 + 单行提示。
+ *
+ * 库对提示文案有非空要求（`require(message.isNotBlank())`），调用方必须传入非空文案。
+ * [onDismissRequest] 为 null 时返回键与外部点击都不会关闭窗口，对应不可取消的导入 / 导出进度；
+ * 传入回调时返回键会请求宿主关闭，外部点击仍需库的 `dismissOnClickOutside`（默认关闭）。
+ *
+ * 库没有确定进度形态，进度只能用 [message] 文案表达（见 T-F-14）。
+ */
+@Composable
+fun CouiLoadingDialog(
+    visible: Boolean,
+    message: String,
+    onDismissRequest: (() -> Unit)? = null,
+) {
+    LoadingDialog(
+        visible = visible,
+        message = message,
+        onDismissRequest = onDismissRequest,
     )
 }
 

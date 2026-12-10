@@ -33,8 +33,8 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.Announcement
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
-import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
 import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
+import com.yenaly.han1meviewer.ui.component.dialog.SkinDialogFrame
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
 import com.yenaly.han1meviewer.ui.home.saveImageToGallery
@@ -44,13 +44,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 公告详情弹窗。
  *
- * 基于 Miuix [WindowDialog]：标题走对话框标题，正文限高由 [DialogBody] 负责，
- * 底部按钮走 [DialogActions]；正文内的图片点按全屏、长按保存。
+ * 弹窗窗口与底部按钮按皮肤分派（见 [SkinDialogFrame]）：标题走对话框标题，正文限高由
+ * [DialogBody] 负责；正文内的图片点按全屏、长按保存。全屏图片查看器是独立的全屏窗口，
+ * COUI 没有等价容器，仍用裸 [Dialog]。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -66,72 +66,76 @@ fun AnnouncementDialog(
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
     val saveImageHint = stringResource(R.string.long_press_to_save_image)
 
-    WindowDialog(
-        show = true,
+    // negativeText 在模型里没有配对的动作文案，也没有可执行的语义：
+    // 它渲染出来的按钮与确认按钮完全同效（都只是关闭弹窗），等于给用户一个假动作（T-e-39）。
+    // 因此这里不再下发该按钮，只保留确认动作。
+    val actions = listOf(
+        DialogAction(
+            text = announcementData.positiveText?.takeIf { it.isNotBlank() }
+                ?: stringResource(R.string.i_understand),
+            onClick = onDismiss,
+            primary = true,
+        ),
+    )
+
+    // 窗口与按钮排布按皮肤交给所属库（HyperOS 走 Miuix WindowDialog，ColorOS 走 COUI Dialog），
+    // 正文仍是同一份 Miuix 排版，见 SkinDialogFrame。
+    SkinDialogFrame(
+        visible = true,
         title = announcementData.title,
         onDismissRequest = onDismiss,
-    ) {
-        DialogBody(windowHeightPx) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (announcementData.timestamp > 0) {
-                    Text(
-                        text = announcementData.getFormattedDate(),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        letterSpacing = 0.4.sp,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                }
-
-                Text(
-                    text = announcementData.getFormatedContent(),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    letterSpacing = 0.25.sp,
+        actions = actions,
+        windowHeightPx = windowHeightPx,
+        content = {
+            DialogBody(windowHeightPx) {
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (announcementData.timestamp > 0) {
+                        Text(
+                            text = announcementData.getFormattedDate(),
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            letterSpacing = 0.4.sp,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    }
 
-                if (!announcementData.imageUrl.isNullOrBlank()) {
-                    Spacer(Modifier.height(16.dp))
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(announcementData.imageUrl)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp)
-                            .clip(RoundedCornerShape(currentSkinShapes().controlCorner))
-                            .combinedClickable(
-                                onLongClickLabel = saveImageHint,
-                                onClick = { fullScreenImageVisible = true },
-                                onLongClick = { saveImageConfirmVisible = true },
-                            ),
+                    Text(
+                        text = announcementData.getFormatedContent(),
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        letterSpacing = 0.25.sp,
+                        modifier = Modifier.fillMaxWidth(),
                     )
+
+                    if (!announcementData.imageUrl.isNullOrBlank()) {
+                        Spacer(Modifier.height(16.dp))
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(announcementData.imageUrl)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(180.dp)
+                                .clip(RoundedCornerShape(currentSkinShapes().controlCorner))
+                                .combinedClickable(
+                                    onLongClickLabel = saveImageHint,
+                                    onClick = { fullScreenImageVisible = true },
+                                    onLongClick = { saveImageConfirmVisible = true },
+                                ),
+                        )
+                    }
                 }
             }
-        }
-
-        // negativeText 在模型里没有配对的动作文案，也没有可执行的语义：
-        // 它渲染出来的按钮与确认按钮完全同效（都只是关闭弹窗），等于给用户一个假动作（T-e-39）。
-        // 因此这里不再下发该按钮，只保留确认动作。
-        val actions = listOf(
-            DialogAction(
-                text = announcementData.positiveText?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.i_understand),
-                onClick = onDismiss,
-                primary = true,
-            ),
-        )
-        DialogActions(actions)
-    }
+        },
+    )
 
     if (fullScreenImageVisible && !announcementData.imageUrl.isNullOrBlank()) {
         Dialog(

@@ -37,10 +37,13 @@ import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.dialog.TripleButtonDialog
 import com.yenaly.han1meviewer.ui.component.dialog.rememberDismissProofShow
+import com.yenaly.han1meviewer.ui.coui.component.CouiLoadingDialog
 import com.yenaly.han1meviewer.ui.navigation.settings.toDownloadCountLimitPrettyString
 import com.yenaly.han1meviewer.ui.navigation.settings.toDownloadSpeedPrettyString
 import com.yenaly.han1meviewer.ui.settings.screen.DownloadSettingsScreen
 import com.yenaly.han1meviewer.ui.settings.screen.DownloadSettingsUiState
+import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
+import com.yenaly.han1meviewer.ui.skin.UiSkin
 import com.yenaly.han1meviewer.util.file.SafFileManager
 import com.yenaly.han1meviewer.worker.HanimeDownloadManager
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
@@ -264,27 +267,31 @@ fun DownloadSettingsRouteScreen(
     }
 
     if (importInProgress) {
-        // 不可交互的进度弹窗（无按钮、不可取消）：WindowDialog 不强制按钮，正好承接原 AlertDialog
-        val progressDialogShow = rememberDismissProofShow()
-        WindowDialog(
-            show = progressDialogShow.value,
-            title = stringResource(R.string.import_progress),
-            // 不可取消：拒绝返回手势时先隐藏再显示，让库重置手势进度（T-00-P0）
-            onDismissRequest = { progressDialogShow.value = false },
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.importing))
-                LinearProgressIndicator(
-                    progress = {
-                        if (importTotal > 0) importMigrated.toFloat() / importTotal else 0f
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val percent = if (importTotal > 0) importMigrated * 100 / importTotal else 0
-                Text(
-                    stringResource(R.string.import_progress_format)
-                        .format(importMigrated, importTotal, percent)
-                )
+        val percent = if (importTotal > 0) importMigrated * 100 / importTotal else 0
+        val progressText = stringResource(R.string.import_progress_format)
+            .format(importMigrated, importTotal, percent)
+        if (LocalUiSkin.current == UiSkin.COLOROS) {
+            // 无按钮、不可取消的进度弹窗：库的加载弹窗只有转圈与单行文案，进度折进提示行（T-F-14）
+            CouiLoadingDialog(visible = true, message = progressText)
+        } else {
+            // 不可交互的进度弹窗（无按钮、不可取消）：WindowDialog 不强制按钮，正好承接原 AlertDialog
+            val progressDialogShow = rememberDismissProofShow()
+            WindowDialog(
+                show = progressDialogShow.value,
+                title = stringResource(R.string.import_progress),
+                // 不可取消：拒绝返回手势时先隐藏再显示，让库重置手势进度（T-00-P0）
+                onDismissRequest = { progressDialogShow.value = false },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.importing))
+                    LinearProgressIndicator(
+                        progress = {
+                            if (importTotal > 0) importMigrated.toFloat() / importTotal else 0f
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(progressText)
+                }
             }
         }
     }
