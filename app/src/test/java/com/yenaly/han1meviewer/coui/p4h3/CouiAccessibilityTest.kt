@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -64,8 +65,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 
 /**
  * P4H-3 无障碍抽样：可点击控件的真实触达区与 TalkBack 标签。
@@ -182,8 +181,8 @@ class CouiAccessibilityTest {
             SkinHarness(skin = UiSkin.COLOROS) {
                 CouiFloatingBar(
                     items = listOf(
-                        CouiBarItem("home", "首页", MiuixIcons.Regular.Back),
-                        CouiBarItem("mine", "我的", MiuixIcons.Regular.Back),
+                        CouiBarItem("home", "首页", Icons.AutoMirrored.Filled.ArrowBack),
+                        CouiBarItem("mine", "我的", Icons.AutoMirrored.Filled.ArrowBack),
                     ),
                     selectedKey = "home",
                     onSelect = {},
@@ -200,8 +199,8 @@ class CouiAccessibilityTest {
             SkinHarness(skin = UiSkin.COLOROS) {
                 CouiFloatingBar(
                     items = listOf(
-                        CouiBarItem("home", "首页", MiuixIcons.Regular.Back),
-                        CouiBarItem("mine", "我的", MiuixIcons.Regular.Back),
+                        CouiBarItem("home", "首页", Icons.AutoMirrored.Filled.ArrowBack),
+                        CouiBarItem("mine", "我的", Icons.AutoMirrored.Filled.ArrowBack),
                     ),
                     selectedKey = "mine",
                     onSelect = {},

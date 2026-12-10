@@ -247,7 +247,6 @@ dependencies {
 
     // 双主题 UI 库：HyperOS（Miuix）+ ColorOS（COUI-Kit）
     implementation(libs.miuix.ui)
-    implementation(libs.miuix.icons)
     implementation(libs.miuix.preference)
     implementation(libs.coui)
     implementation(libs.coui.icons)
