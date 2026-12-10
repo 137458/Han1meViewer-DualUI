@@ -20,6 +20,7 @@ import com.yenaly.han1meviewer.logic.model.HanimeResolution
 import com.yenaly.han1meviewer.logic.model.HanimeVideo
 import com.yenaly.han1meviewer.logic.session.AppSession
 import com.yenaly.han1meviewer.logic.state.PageState
+import com.yenaly.han1meviewer.logic.state.PageStateCache
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.viewmodel.UiEffect
 import com.yenaly.han1meviewer.util.text.TagLocalizer
@@ -51,8 +52,9 @@ import javax.inject.Inject
 import kotlin.math.abs
 
 /**
- * 播放页。页面级状态在 [videoHostUiStateFlow]，播放器内部状态由 HanimePlayerController 持有；
- * 写操作的结果只通过 [effects] 发给页面一次性消费。
+ * 播放页。页面级状态按字段拆成独立流（见 [selectedTabIndex] / [isInPipMode] /
+ * [playerHeightDp] / [hideRelatedInIntro]），任一字段变化只失效真正消费它的子组合；
+ * 播放器内部状态由 HanimePlayerController 持有。写操作的结果只通过 [effects] 发给页面一次消费。
  */
 @HiltViewModel
 class VideoViewModel @Inject constructor(
@@ -63,15 +65,6 @@ class VideoViewModel @Inject constructor(
     data class IntroScrollState(
         val firstVisibleItemIndex: Int = 0,
         val firstVisibleItemScrollOffset: Int = 0,
-    )
-
-    data class VideoHostUiState(
-        val selectedTabIndex: Int = 0,
-        val isAppBarExpanded: Boolean = true,
-        val isInPipMode: Boolean = false,
-        val playerHeightDp: Int = 250.dp,
-        // 相关影片在别处展示时（独立标签页开关开启，或平板横屏分栏布局），简介底部不显示相关列表
-        val hideRelatedInIntro: Boolean = false,
     )
 
     /** 按 videoCode 记录的简介页 UI 状态：系列列表与简介列表的位置。 */
@@ -87,9 +80,18 @@ class VideoViewModel @Inject constructor(
          * 最小的 HKeyframe 保存間隔，暫定 5s
          */
         const val MIN_H_KEYFRAME_SAVE_INTERVAL = 5_000 // ms
+
+        /** 简介页位置缓存的条目上限。 */
+        private const val INTRO_STATE_CACHE_SIZE = 20
     }
 
-    private val videoIntroUiStateMap = mutableMapOf<String, VideoIntroUiState>()
+    /**
+     * 按 videoCode 记录的简介页位置缓存（LRU）。
+     *
+     * 只服务"返回同一影片时恢复位置"，条目上限 [INTRO_STATE_CACHE_SIZE]，
+     * 长时间连续浏览不会无限增长。仅在主线程（组合回调）访问。
+     */
+    private val videoIntroUiStateMap = PageStateCache<String, VideoIntroUiState>(INTRO_STATE_CACHE_SIZE)
 
     private val _hanimeVideoStateFlow =
         MutableStateFlow<PageState<HanimeVideo>>(PageState.Loading)
@@ -98,16 +100,29 @@ class VideoViewModel @Inject constructor(
     private val _hanimeVideoFlow = MutableStateFlow<HanimeVideo?>(null)
     val hanimeVideoFlow = _hanimeVideoFlow.asStateFlow()
 
-    private val _videoHostUiStateFlow = MutableStateFlow(VideoHostUiState())
-    val videoHostUiStateFlow = _videoHostUiStateFlow.asStateFlow()
+    // 页面级状态拆流：宿主只消费 isInPipMode / playerHeightDp，Tab 选中与简介相关开关
+    // 下沉到 tabs 子树，避免切 Tab / 折叠头阈值 / 视频尺寸变化重组整页宿主
+    private val _selectedTabIndex = MutableStateFlow(0)
+    val selectedTabIndex: StateFlow<Int> = _selectedTabIndex.asStateFlow()
+
+    // 折叠头状态只在组合时读一次（initialCollapsed），没有流消费方，不占用流
+    private var isAppBarExpandedState = true
+
+    private val _isInPipMode = MutableStateFlow(false)
+    val isInPipMode: StateFlow<Boolean> = _isInPipMode.asStateFlow()
+
+    private val _playerHeightDp = MutableStateFlow(250.dp)
+    val playerHeightDp: StateFlow<Int> = _playerHeightDp.asStateFlow()
+
+    private val _hideRelatedInIntro = MutableStateFlow(false)
+    val hideRelatedInIntro: StateFlow<Boolean> = _hideRelatedInIntro.asStateFlow()
 
     private val _effects = MutableSharedFlow<UiEffect>(extraBufferCapacity = 8)
     val effects: SharedFlow<UiEffect> = _effects.asSharedFlow()
 
     /**
-     * 评论数角标独立成流：评论数据在进场后异步到达，若放在
-     * [VideoHostUiState] 里会让整个播放页宿主随之重组（播放器子树等），
-     * 只有 tabs 需要消费它。
+     * 评论数角标独立成流：评论数据在进场后异步到达，若与页面级状态同流，
+     * 会让整个播放页宿主随之重组（播放器子树等），只有 tabs 需要消费它。
      */
     private val _commentBadgeCount = MutableStateFlow(0)
     val commentBadgeCount = _commentBadgeCount.asStateFlow()
@@ -147,7 +162,7 @@ class VideoViewModel @Inject constructor(
             )
 
     fun getPlaylistFirstVisibleIndex(videoCode: String): Int? {
-        return videoIntroUiStateMap[videoCode]?.playlistFirstVisibleIndex
+        return videoIntroUiStateMap.get(videoCode)?.playlistFirstVisibleIndex
     }
 
     fun setPlaylistFirstVisibleIndex(videoCode: String, index: Int) {
@@ -155,7 +170,7 @@ class VideoViewModel @Inject constructor(
     }
 
     fun getIntroScrollState(videoCode: String): IntroScrollState {
-        return videoIntroUiStateMap[videoCode]?.scrollState ?: IntroScrollState()
+        return videoIntroUiStateMap.get(videoCode)?.scrollState ?: IntroScrollState()
     }
 
     fun setIntroScrollState(
@@ -177,23 +192,23 @@ class VideoViewModel @Inject constructor(
         videoCode: String,
         transform: VideoIntroUiState.() -> VideoIntroUiState,
     ) {
-        val current = videoIntroUiStateMap[videoCode] ?: VideoIntroUiState()
-        videoIntroUiStateMap[videoCode] = current.transform()
+        val current = videoIntroUiStateMap.get(videoCode) ?: VideoIntroUiState()
+        videoIntroUiStateMap.put(videoCode, current.transform())
     }
 
     val isAppBarExpanded: Boolean
-        get() = _videoHostUiStateFlow.value.isAppBarExpanded
+        get() = isAppBarExpandedState
 
     fun setAppBarExpanded(isExpanded: Boolean) {
-        _videoHostUiStateFlow.update { it.copy(isAppBarExpanded = isExpanded) }
+        isAppBarExpandedState = isExpanded
     }
 
     fun setSelectedTabIndex(selectedTabIndex: Int) {
-        _videoHostUiStateFlow.update { it.copy(selectedTabIndex = selectedTabIndex) }
+        _selectedTabIndex.value = selectedTabIndex
     }
 
     fun setHideRelatedInIntro(hide: Boolean) {
-        _videoHostUiStateFlow.update { it.copy(hideRelatedInIntro = hide) }
+        _hideRelatedInIntro.value = hide
     }
 
     fun setCommentBadgeCount(commentBadgeCount: Int) {
@@ -201,7 +216,7 @@ class VideoViewModel @Inject constructor(
     }
 
     fun setPipMode(isInPipMode: Boolean, videoCode: String) {
-        _videoHostUiStateFlow.update { it.copy(isInPipMode = isInPipMode) }
+        _isInPipMode.value = isInPipMode
         // 画中画使用埋点（只在进入时记录，避免退出时重复）
         if (isInPipMode) {
             HAnalytics.logEvent(
@@ -212,7 +227,7 @@ class VideoViewModel @Inject constructor(
     }
 
     fun setPlayerHeightDp(playerHeightDp: Int) {
-        _videoHostUiStateFlow.update { it.copy(playerHeightDp = playerHeightDp) }
+        _playerHeightDp.value = playerHeightDp
     }
 
     fun resolveTagSearchKey(tag: String): String = TagLocalizer.resolveSearchKey(tag)

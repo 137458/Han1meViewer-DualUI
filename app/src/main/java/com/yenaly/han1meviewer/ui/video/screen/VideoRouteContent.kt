@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun VideoRouteContent(
     videoCode: String,
-    videoState: PageState<*>,
+    videoState: PageState<HanimeVideo>,
     videoViewModel: VideoViewModel,
     commentViewModel: CommentViewModel,
     fromDownload: Boolean,
@@ -55,7 +55,8 @@ fun VideoRouteContent(
     tabRow: (@Composable (tabs: List<VideoTabItem>, selectedIndex: Int, onSelected: (Int) -> Unit) -> Unit)? = null,
     commentPage: (@Composable (commentViewModel: CommentViewModel, videoCode: String) -> Unit)? = null,
 ) {
-    val hostUiState by videoViewModel.videoHostUiStateFlow.collectAsStateWithLifecycle()
+    val selectedTabIndex by videoViewModel.selectedTabIndex.collectAsStateWithLifecycle()
+    val hideRelatedInIntro by videoViewModel.hideRelatedInIntro.collectAsStateWithLifecycle()
     val commentBadgeCount by videoViewModel.commentBadgeCount.collectAsStateWithLifecycle()
     val appSettings by AppDataStore.settings.state.collectAsStateWithLifecycle()
     val disableComments = appSettings.home.disableComments
@@ -122,7 +123,7 @@ fun VideoRouteContent(
     ) {
         VideoTabsContent(
             tabs = tabs,
-            selectedTabIndex = hostUiState.selectedTabIndex,
+            selectedTabIndex = selectedTabIndex,
             onSelectedTabChange = { videoViewModel.setSelectedTabIndex(it) },
             modifier = Modifier.fillMaxSize(),
             tabRow = tabRow,
@@ -131,10 +132,11 @@ fun VideoRouteContent(
                 VideoTabKind.INTRODUCTION -> {
                     RenderVideoIntroductionContent(
                         videoCode = videoCode,
+                        videoState = videoState,
                         viewModel = videoViewModel,
                         onRetry = onRetry,
                         fromDownload = fromDownload,
-                        hideRelatedInIntro = hostUiState.hideRelatedInIntro,
+                        hideRelatedInIntro = hideRelatedInIntro,
                         pendingDownloadPrompt = pendingDownloadPrompt,
                         onPendingDownloadPromptChange = onPendingDownloadPromptChange,
                         onOpenVideo = onOpenVideo,
@@ -160,6 +162,7 @@ fun VideoRouteContent(
 
                 VideoTabKind.RELATED -> {
                     RenderVideoRelatedContent(
+                        videoState = videoState,
                         viewModel = videoViewModel,
                         onOpenVideo = onOpenVideo,
                         onRetry = onRetry,

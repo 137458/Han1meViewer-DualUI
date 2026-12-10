@@ -43,6 +43,7 @@ import top.yukonga.miuix.kmp.window.WindowBottomSheet
 @Composable
 fun RenderVideoIntroductionContent(
     videoCode: String,
+    videoState: PageState<HanimeVideo>,
     viewModel: VideoViewModel,
     onRetry: () -> Unit,
     fromDownload: Boolean,
@@ -68,7 +69,6 @@ fun RenderVideoIntroductionContent(
     onIntroductionLinkClick: (String) -> Unit,
     stringLongPressShare: String,
 ) {
-    val videoState = viewModel.hanimeVideoStateFlow.collectAsStateWithLifecycle().value
     val video = viewModel.hanimeVideoFlow.collectAsStateWithLifecycle().value
     val videoShareText = video?.title?.let { title ->
         getHanimeShareText(title, videoCode)
@@ -153,11 +153,11 @@ fun RenderVideoIntroductionContent(
  */
 @Composable
 fun RenderVideoRelatedContent(
+    videoState: PageState<HanimeVideo>,
     viewModel: VideoViewModel,
     onOpenVideo: (HanimeInfo) -> Unit,
     onRetry: () -> Unit,
 ) {
-    val videoState = viewModel.hanimeVideoStateFlow.collectAsStateWithLifecycle().value
     val video = viewModel.hanimeVideoFlow.collectAsStateWithLifecycle().value
     val relatedVideos = video?.relatedHanimes.orEmpty()
 

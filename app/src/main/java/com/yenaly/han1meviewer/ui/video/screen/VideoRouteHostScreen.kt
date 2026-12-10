@@ -102,6 +102,7 @@ import com.yenaly.han1meviewer.util.ext.browse
 import com.yenaly.han1meviewer.util.ext.checkBadGuy
 import com.yenaly.han1meviewer.util.file.loadAssetAs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -147,7 +148,12 @@ fun VideoRouteHostScreen(
     val scope = rememberCoroutineScope()
     val viewModel: VideoViewModel = hiltViewModel()
     val commentViewModel: CommentViewModel = hiltViewModel()
-    val hostUiState by viewModel.videoHostUiStateFlow.collectAsStateWithLifecycle()
+    // 宿主只消费 PiP 标志；Tab 选中 / 折叠头状态 / 播放器高度由各自的消费点收集，
+    // 避免任一字段变化都重组整页（含播放器子树与全部对话框）
+    val isInPipMode by viewModel.isInPipMode.collectAsStateWithLifecycle()
+    // 视频页网络状态只在此收集一次，逐层下传给 tabs 与各 Tab 页，
+    // 避免同一 StateFlow 在页面内被多处重复订阅
+    val videoState = viewModel.hanimeVideoStateFlow.collectAsStateWithLifecycle().value
     val relatedItems =
         viewModel.hanimeVideoFlow.collectAsStateWithLifecycle().value?.relatedHanimes.orEmpty()
 
@@ -219,9 +225,6 @@ fun VideoRouteHostScreen(
 
     /** 是否全屏。 */
     var isFullscreen by remember { mutableStateOf(false) }
-    /** 是否处于 PiP。 */
-    val isInPipMode = hostUiState.isInPipMode
-
     /** 播放器在窗口中的位置（PiP sourceRectHint 用；全屏时为覆盖层矩形）。 */
     var playerWindowBounds by remember {
         mutableStateOf(Rect(Offset.Zero, Offset.Zero))
@@ -726,8 +729,7 @@ fun VideoRouteHostScreen(
     // ---------------- 播放器层 ----------------
 
     /** 页面视频信息是否仍在加载（加载期间中键显示 loading，不触发跳浏览器兜底）。 */
-    val videoInfoLoading =
-        viewModel.hanimeVideoStateFlow.collectAsStateWithLifecycle().value is PageState.Loading
+    val videoInfoLoading = videoState is PageState.Loading
 
     /** 播放器槽位：surface + 控件整体，可被放置在折叠头部 / 分栏左栏 / 全屏覆盖层。 */
     @Composable
@@ -795,7 +797,7 @@ fun VideoRouteHostScreen(
         viewModel.setHideRelatedInIntro(relatedAsTab || showSplitLayout)
     }
 
-    // 播放器高度（px，沿用 VideoHostUiState.playerHeightDp 的像素语义）
+    // 播放器高度（px，沿用 VideoViewModel.playerHeightDp 的像素语义）
     //
     // 窗口尺寸必须来自快照状态才会随旋转/分屏重组：appScreenWidth/appScreenHeight
     // 是普通取值，不进效应键，旋转后旧高度会一直留着。
@@ -821,11 +823,10 @@ fun VideoRouteHostScreen(
             // 平板竖屏不再显矮，手机维持原值；起播后由视频真实比例覆盖
             minOf(maxOf(250.dpToPx, screenWidthPx * 9 / 16), maxSmallWindowHeightPx)
         }
-        if (hostUiState.playerHeightDp != height) {
+        if (viewModel.playerHeightDp.value != height) {
             viewModel.setPlayerHeightDp(height)
         }
     }
-    val playerHeightPx = hostUiState.playerHeightDp
 
     /** 视频宽高比（已加载后用于分栏播放器尺寸约束）。 */
     val videoRatio = if (playerUiState.videoWidth > 0 && playerUiState.videoHeight > 0) {
@@ -886,56 +887,60 @@ fun VideoRouteHostScreen(
             // 手机/竖屏：折叠头部 + tabs。本页不在 HanimeScaffold 内，状态栏与导航栏留白
             // 由下方 modifier 自己让出（外层 MainActivityScaffold 不施加 innerPadding）
             !showSplitLayout -> {
-                VideoCollapsingHeader(
-                    headerHeightPx = playerHeightPx,
-                    scrollEnabled = playerUiState.state !in setOf(
-                        PlayerState.PREPARING, PlayerState.BUFFERING, PlayerState.PLAYING,
-                    ),
-                    initialCollapsed = !viewModel.isAppBarExpanded,
-                    onCollapseRatioChange = { ratio ->
-                        val expanded = ratio < 0.5f
-                        if (expanded != lastReportedExpanded) {
-                            lastReportedExpanded = expanded
-                            viewModel.setAppBarExpanded(expanded)
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        // 页面级避让：顶栏由播放器自己承担，底部 tabs 直接贴窗口底边。
-                        // 这两处同时消费 inset，子内容再写系统栏 padding 只会恒为 0。
-                        .statusBarsPadding()
-                        .navigationBarsPadding(),
-                    collapsedBarHeightPx = collapsedBarHeightPx,
-                    collapsedBar = collapsedBarSlot,
-                    headerContent = {
-                        if (showFullscreenOverlay) {
-                            // 播放器已移至全屏覆盖层（含切换动画期间），占位避免高度塌陷
-                            Box(modifier = Modifier.fillMaxSize().background(Color.Black))
-                        } else {
-                            PlayerSlot(modifier = Modifier.fillMaxSize(), fullscreen = false)
-                        }
-                    },
-                    content = {
-                        VideoTabsHost(
-                            activity = activity,
-                            videoCode = route.videoCode,
-                            localUri = route.localUri,
-                            videoState = viewModel.hanimeVideoStateFlow.collectAsStateWithLifecycle().value,
-                            viewModel = viewModel,
-                            commentViewModel = commentViewModel,
-                            fromDownload = fromDownload,
-                            pendingDownloadPrompt = pendingDownloadPrompt,
-                            actions = actions,
-                            stringLongPressShare = stringLongPressShare,
-                            pageHost = pageHost,
-                            onCheckedQualityChange = { checkedQuality = it },
-                            onPendingDownloadPromptChange = { pendingDownloadPrompt = it },
-                            onDownloadPermissionDialogRequest = { dialog = HostDialog.DownloadPermission },
-                            tabRow = tabRow,
-                            commentPage = commentPage,
-                        )
-                    },
-                )
+                // 播放器高度只在消费点内读取：视频尺寸 / 旋转 / 折叠阈值变化只失效本子树，
+                // 不重组整页宿主（播放器控件与全屏覆盖层）
+                PlayerHeightScope(viewModel.playerHeightDp) { playerHeightPx ->
+                    VideoCollapsingHeader(
+                        headerHeightPx = playerHeightPx,
+                        scrollEnabled = playerUiState.state !in setOf(
+                            PlayerState.PREPARING, PlayerState.BUFFERING, PlayerState.PLAYING,
+                        ),
+                        initialCollapsed = !viewModel.isAppBarExpanded,
+                        onCollapseRatioChange = { ratio ->
+                            val expanded = ratio < 0.5f
+                            if (expanded != lastReportedExpanded) {
+                                lastReportedExpanded = expanded
+                                viewModel.setAppBarExpanded(expanded)
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            // 页面级避让：顶栏由播放器自己承担，底部 tabs 直接贴窗口底边。
+                            // 这两处同时消费 inset，子内容再写系统栏 padding 只会恒为 0。
+                            .statusBarsPadding()
+                            .navigationBarsPadding(),
+                        collapsedBarHeightPx = collapsedBarHeightPx,
+                        collapsedBar = collapsedBarSlot,
+                        headerContent = {
+                            if (showFullscreenOverlay) {
+                                // 播放器已移至全屏覆盖层（含切换动画期间），占位避免高度塌陷
+                                Box(modifier = Modifier.fillMaxSize().background(Color.Black))
+                            } else {
+                                PlayerSlot(modifier = Modifier.fillMaxSize(), fullscreen = false)
+                            }
+                        },
+                        content = {
+                            VideoTabsHost(
+                                activity = activity,
+                                videoCode = route.videoCode,
+                                localUri = route.localUri,
+                                videoState = videoState,
+                                viewModel = viewModel,
+                                commentViewModel = commentViewModel,
+                                fromDownload = fromDownload,
+                                pendingDownloadPrompt = pendingDownloadPrompt,
+                                actions = actions,
+                                stringLongPressShare = stringLongPressShare,
+                                pageHost = pageHost,
+                                onCheckedQualityChange = { checkedQuality = it },
+                                onPendingDownloadPromptChange = { pendingDownloadPrompt = it },
+                                onDownloadPermissionDialogRequest = { dialog = HostDialog.DownloadPermission },
+                                tabRow = tabRow,
+                                commentPage = commentPage,
+                            )
+                        },
+                    )
+                }
             }
 
             // 平板横屏分栏
@@ -1084,7 +1089,7 @@ fun VideoRouteHostScreen(
                                     activity = activity,
                                     videoCode = route.videoCode,
                                     localUri = route.localUri,
-                                    videoState = viewModel.hanimeVideoStateFlow.collectAsStateWithLifecycle().value,
+                                    videoState = videoState,
                                     viewModel = viewModel,
                                     commentViewModel = commentViewModel,
                                     fromDownload = fromDownload,
@@ -1197,4 +1202,19 @@ fun VideoRouteHostScreen(
             onDismiss = { dialog = null },
         )
     }
+}
+
+/**
+ * 只在自身组合作用域内收集播放器高度。
+ *
+ * 高度随视频尺寸、旋转与分栏折叠变化，若在宿主顶层读取，每次变化都会重组整页
+ * （播放器控件、全屏覆盖层与全部对话框）；这里把失效范围收窄到折叠头部子树。
+ */
+@Composable
+private fun PlayerHeightScope(
+    playerHeightDp: StateFlow<Int>,
+    content: @Composable (heightPx: Int) -> Unit,
+) {
+    val heightPx by playerHeightDp.collectAsStateWithLifecycle()
+    content(heightPx)
 }

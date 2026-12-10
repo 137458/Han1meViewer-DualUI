@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.core.app.ShareCompat
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.logic.model.HanimeVideo
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.comment.viewmodel.CommentViewModel
@@ -45,7 +46,7 @@ internal fun VideoTabsHost(
     activity: MainActivity,
     videoCode: String,
     localUri: String?,
-    videoState: PageState<*>,
+    videoState: PageState<HanimeVideo>,
     viewModel: VideoViewModel,
     commentViewModel: CommentViewModel,
     fromDownload: Boolean,

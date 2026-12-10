@@ -248,23 +248,31 @@ class VideoRouteActions(
         // 占位入库：让任务立刻出现在下载列表（列表读 DB，而 Worker 要先完成
         // 慢速 SAF 目录走建/探长才会入库，期间可能长达十几秒）。
         // length=0 的占位由 Worker 的"长度补全"分支补全真实值。
-        if (DatabaseRepo.HanimeDownload.find(videoCode, quality.orEmpty()) == null) {
-            DatabaseRepo.HanimeDownload.insert(
-                HanimeDownloadEntity(
-                    groupId = autoGroup?.id ?: DownloadGroupEntity.DEFAULT_GROUP_ID,
-                    coverUrl = videoData.coverUrl,
-                    coverUri = null,
-                    title = videoData.title,
-                    addDate = System.currentTimeMillis(),
-                    videoCode = videoCode,
-                    videoUri = "",
-                    quality = quality.orEmpty(),
-                    videoUrl = videoData.videoUrls[quality]?.link.orEmpty(),
-                    length = 0,
-                    downloadedLength = 0,
-                    state = DownloadState.Unknown,
+        // 查/插是阻塞 DAO 调用，必须切 IO：确认下载发生在主线程，同步写库会掉帧。
+        val inserted = withContext(Dispatchers.IO) {
+            if (DatabaseRepo.HanimeDownload.find(videoCode, quality.orEmpty()) != null) {
+                false
+            } else {
+                DatabaseRepo.HanimeDownload.insert(
+                    HanimeDownloadEntity(
+                        groupId = autoGroup?.id ?: DownloadGroupEntity.DEFAULT_GROUP_ID,
+                        coverUrl = videoData.coverUrl,
+                        coverUri = null,
+                        title = videoData.title,
+                        addDate = System.currentTimeMillis(),
+                        videoCode = videoCode,
+                        videoUri = "",
+                        quality = quality.orEmpty(),
+                        videoUrl = videoData.videoUrls[quality]?.link.orEmpty(),
+                        length = 0,
+                        downloadedLength = 0,
+                        state = DownloadState.Unknown,
+                    )
                 )
-            )
+                true
+            }
+        }
+        if (inserted) {
             Log.d(TAG, "占位实体已入库（length 待 Worker 补全）：videoCode=${videoCode}")
         }
         // 下载启动埋点
