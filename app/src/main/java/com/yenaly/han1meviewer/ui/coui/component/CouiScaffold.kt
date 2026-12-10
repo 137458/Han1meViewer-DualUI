@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -39,7 +40,10 @@ import com.yenaly.han1meviewer.R
  *
  * [Scaffold] 只为顶栏、底栏和浮动操作提供 backdrop；正文里需要 backdrop 的组件
  * （分类栏、玻璃卡片等）必须自己按需提供，本组件不替正文建立 backdrop。
- * [content] 必须应用返回的 [PaddingValues] 并消费它，否则会与顶栏/底栏重叠。
+ * [content] 必须自己施加返回的 [PaddingValues]，否则会与顶栏/底栏重叠；壳不代页面施加 padding，
+ * 但会统一登记这段 padding 的 inset 消费（[consumeWindowInsets]），正文里后续的 inset 消费者
+ * （嵌套 Scaffold、navigationBarsPadding 等）不会就同一段系统栏再叠加一次。放进 Dialog 等
+ * 独立窗口的页面没有外层主 Scaffold 的消费链，这里就是它们唯一的消费点。
  *
  * [backContentDescription] 是返回按钮报读给 TalkBack 的标签，默认取本地化 [R.string.back]；
  * 页面若处于搜索、多选等语境可传入更具体的描述（如「退出搜索」）。
@@ -83,7 +87,11 @@ fun CouiScaffold(
         },
         bottomBar = bottomBar,
         floatingActionButton = floatingActionButton,
-        content = content,
+        content = { padding ->
+            Box(Modifier.consumeWindowInsets(padding)) {
+                content(padding)
+            }
+        },
     )
 }
 
