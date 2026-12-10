@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 批次 2-B2（下载/账号/片库/播放列表）新增文案：与主 strings.xml 分档，避免多代理同时改同一档冲突。 -->
+<resources>
+    <!-- 列表副标题：只说明「已加载多少条」，不再冒充总数（T-e-22） -->
+    <string name="download_audit_loaded_video_count">已加载 %1$d 部影片</string>
+    <string name="download_audit_loaded_history_count">已加载 %1$d 条记录</string>
+    <!-- 播放列表标题为空时的校验提示（T-e-24） -->
+    <string name="download_audit_playlist_title_required">标题不能为空</string>
+    <!-- 手动 Cookie 页的提交门槛提示（T-e-28） -->
+    <string name="download_audit_cookie_length_hint">粘贴完整 Cookies（当前 %1$d 个字符，至少需要 100 个字符）</string>
+    <!-- 头像裁剪失败提示（T-e-27） -->
+    <string name="download_audit_avatar_crop_failed">头像裁剪失败，请重试</string>
+</resources>

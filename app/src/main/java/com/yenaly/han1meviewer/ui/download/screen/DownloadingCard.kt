@@ -2,9 +2,8 @@ package com.yenaly.han1meviewer.ui.download.screen
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,9 +20,11 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,7 +58,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * @param onDelete 删除回调
  * @param modifier 修饰符
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DownloadingItemCard(
     item: HanimeDownloadEntity,
@@ -66,10 +66,16 @@ fun DownloadingItemCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // 卡片本身不是按钮：空的 onClick 会让整张卡带上 Role.Button 语义，
+    // 读屏播报「按钮」而双击毫无反应（T-g-01）。只保留长按删除这个隐藏快捷方式，
+    // 真正的删除入口是卡片右侧的按钮。
+    val currentOnDelete by rememberUpdatedState(onDelete)
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = {}, onLongClick = onDelete),
+            .pointerInput(Unit) {
+                detectTapGestures(onLongPress = { currentOnDelete() })
+            },
         cornerRadius = 24.dp,
         insideMargin = PaddingValues(0.dp),
         colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),

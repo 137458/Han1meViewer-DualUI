@@ -191,8 +191,25 @@ fun GroupRenameDialog(
 ) {
     if (header == null) return
     var name by remember(header.groupKey) { mutableStateOf(header.groupKey) }
+    var pendingDelete by remember(header.groupKey) { mutableStateOf(false) }
     val group = groups.find { it.id == header.groupId }
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
+
+    // 与 CreateGroupDialog 的删除保持同一确认级别：DAO 会把组内视频搬回默认分组，不可撤销
+    if (pendingDelete) {
+        ConfirmDialog(
+            visible = true,
+            title = stringResource(R.string.delete_group),
+            message = stringResource(R.string.delete_group_confirm, header.groupKey),
+            confirmText = stringResource(R.string.confirm),
+            dismissText = stringResource(R.string.cancel),
+            onConfirm = {
+                pendingDelete = false
+                onDelete(header)
+            },
+            onDismiss = { pendingDelete = false },
+        )
+    }
 
     WindowDialog(
         show = true,
@@ -221,7 +238,7 @@ fun GroupRenameDialog(
         DialogActions(
             buildList {
                 if (group != null && group.id != DownloadGroupEntity.DEFAULT_GROUP_ID) {
-                    add(DialogAction(text = stringResource(R.string.delete_group), onClick = { onDelete(header) }))
+                    add(DialogAction(text = stringResource(R.string.delete_group), onClick = { pendingDelete = true }))
                 }
                 add(DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss))
                 add(

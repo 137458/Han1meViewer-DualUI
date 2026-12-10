@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +44,8 @@ fun AccountScreen(
     val submittingState by viewModel.submittingState.collectAsStateWithLifecycle()
     val modifyFailed = stringResource(R.string.modify_failed)
     val modifySuccess = stringResource(R.string.modify_success)
+    // 密码修改成功后递增，账密输入框据此清空（T-e-26）
+    var passwordUpdatedSignal by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         viewModel.loadAccount()
     }
@@ -64,7 +69,7 @@ fun AccountScreen(
                     when (event.action) {
                         UserAccountAction.ProfileUpdated,
                         UserAccountAction.AvatarUpdated -> onRefreshHome()
-                        UserAccountAction.PasswordUpdated -> Unit
+                        UserAccountAction.PasswordUpdated -> passwordUpdatedSignal++
                     }
                     val message = when (event.action) {
                         UserAccountAction.ProfileUpdated -> modifySuccess
@@ -118,6 +123,7 @@ fun AccountScreen(
                 ),
                 onUpdateProfile = viewModel::updateProfile,
                 onUpdatePassword = viewModel::updatePassword,
+                passwordUpdatedSignal = passwordUpdatedSignal,
                 onPickAvatar = {
                     val pickedUri = context.pickVisualMedia(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     if (pickedUri != null) {

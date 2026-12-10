@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Batch 2-B2 (download/account/library/playlist) strings: kept in a separate file so parallel agents never edit the same strings.xml. -->
+<resources>
+    <!-- 列表副标题：只说明「已加载多少条」，不再冒充总数（T-e-22） -->
+    <string name="download_audit_loaded_video_count">%1$d videos loaded</string>
+    <string name="download_audit_loaded_history_count">%1$d records loaded</string>
+    <!-- 播放列表标题为空时的校验提示（T-e-24） -->
+    <string name="download_audit_playlist_title_required">Title cannot be empty</string>
+    <!-- 手动 Cookie 页的提交门槛提示（T-e-28） -->
+    <string name="download_audit_cookie_length_hint">Paste the full Cookies (currently %1$d characters, at least 100 required)</string>
+    <!-- 头像裁剪失败提示（T-e-27） -->
+    <string name="download_audit_avatar_crop_failed">Failed to crop the avatar. Please try again.</string>
+</resources>

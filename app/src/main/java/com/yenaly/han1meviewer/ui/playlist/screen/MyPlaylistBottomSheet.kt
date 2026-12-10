@@ -406,14 +406,16 @@ private fun PlaylistSheetContent(
                 }
 
                 val paged = playlistState.dataOrNull
-                if (paged != null && paged.hasMore || playlistState.isLoadingNextPage) {
+                // searchPagination 下页脚换成分页器（见下），这里就不要再产出 item：
+                // 空内容仍会占满一整行高度（T-e-25）
+                if (!searchPagination &&
+                    (paged != null && paged.hasMore || playlistState.isLoadingNextPage)
+                ) {
                     item(span = { GridItemSpan(columns) }) {
-                        if (!searchPagination) {
-                            LoadMoreFooter(
-                                state = playlistState,
-                                onRetry = { vm.loadMorePlaylistItems(listCode) },
-                            )
-                        }
+                        LoadMoreFooter(
+                            state = playlistState,
+                            onRetry = { vm.loadMorePlaylistItems(listCode) },
+                        )
                     }
                 }
 
@@ -474,6 +476,7 @@ private fun PlaylistSheetContent(
                 onDismiss = { dialog = null },
             )
 
+            val titleRequiredText = context.getString(R.string.download_audit_playlist_title_required)
             TextInputDialog(
                 visible = dialog == PlaylistSheetDialog.EditPlaylist,
                 title = context.getString(R.string.modify_title_or_desc),
@@ -481,6 +484,7 @@ private fun PlaylistSheetContent(
                     TextInputField(
                         label = context.getString(R.string.playlist_title),
                         initialValue = playListTitle,
+                        errorText = { if (it.isBlank()) titleRequiredText else null },
                     ),
                     TextInputField(
                         label = context.getString(R.string.playlist_description),
@@ -489,6 +493,8 @@ private fun PlaylistSheetContent(
                 ),
                 confirmText = context.getString(R.string.confirm),
                 dismissText = context.getString(R.string.cancel),
+                // 标题清空后提交只会被服务端拒绝，确认键直接禁用并说明原因（T-e-24）
+                confirmEnabled = { values -> isPlaylistTitleSubmittable(values) },
                 onConfirm = { values ->
                     dialog = null
                     vm.modifyPlaylist(

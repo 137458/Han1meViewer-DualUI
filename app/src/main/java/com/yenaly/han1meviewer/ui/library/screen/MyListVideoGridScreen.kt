@@ -68,7 +68,7 @@ fun VideoGridScreen(
     titleRes: Int,
     helpMessageRes: Int,
     deleteTitleRes: Int,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenVideo: (HanimeInfo) -> Unit,
     onDeleteItem: (HanimeInfo) -> Unit,
     onRefresh: () -> Unit,
@@ -128,7 +128,8 @@ fun VideoGridScreen(
         title = stringResource(titleRes),
         subtitle = {
             Text(
-                text = stringResource(R.string.video_count, items.size),
+                // 接口没有总数，这里如实说明「已加载多少条」，不再冒充总数（T-e-22）
+                text = stringResource(R.string.download_audit_loaded_video_count, items.size),
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
                 letterSpacing = 0.1.sp,

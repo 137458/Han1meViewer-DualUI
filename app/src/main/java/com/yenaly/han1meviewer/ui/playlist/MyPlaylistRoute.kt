@@ -12,7 +12,7 @@ import com.yenaly.han1meviewer.util.clip.copyTextToClipboard
 
 @Composable
 fun MyPlaylistRouteScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNavigateToVideo: (String) -> Unit,
 ) {
     val viewModel: MyPlayListViewModel = hiltViewModel()

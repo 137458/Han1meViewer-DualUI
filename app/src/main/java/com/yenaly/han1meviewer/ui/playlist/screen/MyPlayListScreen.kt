@@ -52,7 +52,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun PlaylistScreen(
     viewModel: MyPlayListViewModel,
-    navigateBack: () -> Unit,
+    navigateBack: (() -> Unit)?,
     onClickItem: (String) -> Unit,
     onLongClickItem: (String, String) -> Unit,
 ) {
@@ -66,6 +66,7 @@ fun PlaylistScreen(
     var createPlaylistDialogVisible by rememberSaveable { mutableStateOf(false) }
     val addFailed = stringResource(R.string.add_failed)
     val addSuccess = stringResource(R.string.add_success)
+    val titleRequired = stringResource(R.string.download_audit_playlist_title_required)
 
     LaunchedEffect(Unit) {
         if (state is PageState.Loading && state.dataOrNull == null) viewModel.refreshMyPlayList()
@@ -97,7 +98,7 @@ fun PlaylistScreen(
 
     val handleEvent: (PlaylistEvent) -> Unit = { event ->
         when (event) {
-            PlaylistEvent.OnBack -> navigateBack()
+            PlaylistEvent.OnBack -> navigateBack?.invoke()
             PlaylistEvent.OnRefresh -> viewModel.refreshMyPlayList()
             PlaylistEvent.OnLoadMore -> viewModel.loadMoreMyPlayList()
             is PlaylistEvent.OnGoToPage -> viewModel.goToPlaylistListPage(event.page)
@@ -167,11 +168,16 @@ fun PlaylistScreen(
             visible = createPlaylistDialogVisible,
             title = stringResource(R.string.create_new_playlist),
             fields = listOf(
-                TextInputField(label = stringResource(R.string.playlist_title)),
+                TextInputField(
+                    label = stringResource(R.string.playlist_title),
+                    errorText = { if (it.isBlank()) titleRequired else null },
+                ),
                 TextInputField(label = stringResource(R.string.playlist_description)),
             ),
             confirmText = stringResource(R.string.confirm),
             dismissText = stringResource(R.string.cancel),
+            // 空标题提交只会被服务端拒绝，确认键直接禁用并说明原因（T-e-24）
+            confirmEnabled = { values -> isPlaylistTitleSubmittable(values) },
             onConfirm = { values ->
                 createPlaylistDialogVisible = false
                 handleEvent(

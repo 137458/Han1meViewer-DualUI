@@ -46,7 +46,7 @@ private sealed interface HistoryListDialog : Parcelable {
 @Composable
 fun WatchHistoryScreen(
     historiesFlow: Flow<List<WatchHistoryEntity>>,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenVideo: (WatchHistoryEntity) -> Unit,
     onDeleteHistory: (WatchHistoryEntity) -> Unit,
     onDeleteAllHistories: () -> Unit,
@@ -70,7 +70,7 @@ fun WatchHistoryScreen(
 @Composable
 internal fun WatchHistoryScreen(
     histories: List<WatchHistoryEntity>,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenVideo: (WatchHistoryEntity) -> Unit,
     onDeleteHistory: (WatchHistoryEntity) -> Unit,
     onDeleteAllHistories: () -> Unit,

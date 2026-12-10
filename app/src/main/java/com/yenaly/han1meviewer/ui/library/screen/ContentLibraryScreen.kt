@@ -63,7 +63,7 @@ fun ContentLibraryScreen(
     onNavigateToVideo: (String) -> Unit,
     onNavigateToLocalVideo: (String, String?) -> Unit,
     modifier: Modifier = Modifier,
-    detailContent: (@Composable (entry: ContentLibraryEntry, onBack: () -> Unit) -> Unit)? = null,
+    detailContent: (@Composable (entry: ContentLibraryEntry, onBack: (() -> Unit)?) -> Unit)? = null,
 ) {
     ContentLibraryContent(
         isLoggedIn = isLoggedIn,
@@ -92,7 +92,7 @@ fun ContentLibraryContent(
     isLoggedIn: Boolean,
     onRequireLogin: () -> Unit,
     modifier: Modifier = Modifier,
-    detailContent: @Composable (entry: ContentLibraryEntry, onBack: () -> Unit) -> Unit,
+    detailContent: @Composable (entry: ContentLibraryEntry, onBack: (() -> Unit)?) -> Unit,
 ) {
     val defaultEntry = remember(isLoggedIn) {
         ContentLibraryEntry.entries.firstOrNull { !it.requiresLogin || isLoggedIn }
@@ -112,10 +112,12 @@ fun ContentLibraryContent(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val useTwoPane = maxWidth >= ContentLibraryExpandedWidthBreakpoint
 
-        val closeDetail: () -> Unit = {
-            if (!useTwoPane) {
-                selectedEntryName = null
-            }
+        // 双栏的详情栏常驻、不是导航目的地，没有可退的上一级：传 null 让详情页隐藏返回键，
+        // 否则顶栏会留一个点了没反应的返回按钮。
+        val closeDetail: (() -> Unit)? = if (useTwoPane) {
+            null
+        } else {
+            { selectedEntryName = null }
         }
         val onEntryClick: (ContentLibraryEntry) -> Unit = { entry ->
             if (entry.requiresLogin && !currentIsLoggedIn) {
@@ -150,7 +152,7 @@ fun ContentLibraryContent(
         }
 
         BackHandler(enabled = !useTwoPane && selectedEntry != null) {
-            closeDetail()
+            closeDetail?.invoke()
         }
 
         if (useTwoPane) {
@@ -299,8 +301,8 @@ private fun ContentLibraryEntryList(
 @Composable
 private fun ContentLibraryDetailPaneHost(
     entry: ContentLibraryEntry,
-    onBack: () -> Unit,
-    detailContent: @Composable (entry: ContentLibraryEntry, onBack: () -> Unit) -> Unit,
+    onBack: (() -> Unit)?,
+    detailContent: @Composable (entry: ContentLibraryEntry, onBack: (() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {

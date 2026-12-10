@@ -78,7 +78,7 @@ fun DownloadScreen(
     downloadedFlow: StateFlow<List<VideoWithCategories>>,
     downloadedGroupsFlow: StateFlow<List<DownloadGroupEntity>>,
     collapseDownloadedGroup: Boolean,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onLoadDownloaded: () -> Unit,
     onEvent: (DownloadEvent) -> Unit,
 ) {
@@ -255,7 +255,11 @@ fun DownloadScreen(
             } else {
                 if (!uiState.multiSelectMode) {
                     HanimeIconButton(
-                        onClick = { searchBarVisible = !searchBarVisible },
+                        onClick = {
+                            // 关掉搜索栏时同步清空关键词：栏隐藏后列表不能再被看不见的词过滤
+                            if (searchBarVisible) searchQuery = ""
+                            searchBarVisible = !searchBarVisible
+                        },
                         backgroundColor = MiuixTheme.colorScheme.primary,
                     ) {
                         Icon(

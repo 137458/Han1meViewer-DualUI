@@ -14,7 +14,7 @@ import com.yenaly.han1meviewer.ui.playlist.MyPlaylistRouteScreen
 @Composable
 fun ContentLibraryDetailRoutePane(
     entry: ContentLibraryEntry,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNavigateToVideo: (String) -> Unit,
     onNavigateToLocalVideo: (String, String?) -> Unit,
 ) {

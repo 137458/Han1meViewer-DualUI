@@ -9,7 +9,7 @@ import com.yenaly.han1meviewer.ui.library.viewmodel.OnlineWatchHistoryViewModel
 
 @Composable
 fun WatchHistoryRouteScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNavigateToVideo: (String) -> Unit,
 ) {
     val localViewModel: HomePageViewModel = hiltViewModel()

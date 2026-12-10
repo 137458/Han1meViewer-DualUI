@@ -9,13 +9,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +56,8 @@ private fun ScanCookieContent(
     innerPadding: PaddingValues,
     onCookieScanned: (String) -> Unit,
 ) {
-    val scannedText = remember { mutableStateOf("") }
+    // 已粘贴的内容要能扛住旋转 / 分屏重建，否则用户得重新去网页复制一遍（T-e-28）
+    val scannedText = rememberSaveable { mutableStateOf("") }
     var guideVisible by remember { mutableStateOf(true) }
 
     Box(
@@ -64,7 +69,14 @@ private fun ScanCookieContent(
             CookieGuideDialog { guideVisible = false }
         }
 
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                // 键盘弹出时可视区收缩，交由外层 imePadding 让出高度、内容可滚动到提交按钮（T-e-14）
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+        ) {
             val cookieState = rememberSyncedTextFieldState(scannedText.value) { scannedText.value = it }
             TextField(
                 state = cookieState,
@@ -73,6 +85,16 @@ private fun ScanCookieContent(
                     .fillMaxWidth()
                     .heightIn(min = 100.dp, max = 300.dp),
                 lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 20),
+            )
+            // 提交门槛（>100 字元）此前没有任何说明，短 Cookies 只会让按钮无声灰掉（T-e-28）
+            Text(
+                text = stringResource(
+                    R.string.download_audit_cookie_length_hint,
+                    scannedText.value.length,
+                ),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(top = 4.dp),
             )
             Spacer(modifier = Modifier.height(8.dp))
             Button(

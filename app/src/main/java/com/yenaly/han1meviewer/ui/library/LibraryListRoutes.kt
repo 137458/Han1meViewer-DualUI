@@ -12,7 +12,7 @@ import com.yenaly.han1meviewer.ui.library.viewmodel.WatchLaterSubViewModel
 
 @Composable
 fun FavVideoRouteScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNavigateToVideo: (String) -> Unit,
 ) {
     val fav: FavSubViewModel = hiltViewModel()
@@ -36,7 +36,7 @@ fun FavVideoRouteScreen(
 
 @Composable
 fun WatchLaterRouteScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNavigateToVideo: (String) -> Unit,
 ) {
     val wl: WatchLaterSubViewModel = hiltViewModel()

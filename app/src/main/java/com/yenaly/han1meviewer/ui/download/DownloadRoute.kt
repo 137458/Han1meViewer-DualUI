@@ -37,7 +37,7 @@ private sealed interface DownloadDialog {
 
 @Composable
 fun DownloadRouteScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onNavigateToVideo: (String) -> Unit,
     onNavigateToLocalVideo: (String, String?) -> Unit,
 ) {

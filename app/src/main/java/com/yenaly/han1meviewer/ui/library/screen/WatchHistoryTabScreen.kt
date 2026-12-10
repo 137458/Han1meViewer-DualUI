@@ -85,7 +85,7 @@ fun WatchHistoryTabScreen(
     onlineState: StateFlow<PageState<PagedList<MyListItems<HanimeInfo>>>>,
     onlineSort: StateFlow<OnlineWatchHistorySort>,
     onlineDeleteStateFlow: SharedFlow<PageState<Boolean>>,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenLocalVideo: (WatchHistoryEntity) -> Unit,
     onDeleteLocalHistory: (WatchHistoryEntity) -> Unit,
     onDeleteAllLocalHistories: () -> Unit,
@@ -379,7 +379,8 @@ private fun OnlineWatchHistoryGrid(
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
-                text = stringResource(R.string.watch_history_total_count, items.size),
+                // 分页追加时 items.size 只是已加载条数，文案不能再写「共 N 条」（T-e-22）
+                text = stringResource(R.string.download_audit_loaded_history_count, items.size),
                 fontSize = HanimeTypeScale.LabelLarge.fontSize,
                 lineHeight = HanimeTypeScale.LabelLarge.lineHeight,
                 letterSpacing = HanimeTypeScale.LabelLarge.letterSpacing,

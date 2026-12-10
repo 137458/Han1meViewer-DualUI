@@ -34,10 +34,12 @@ import cn.mucute.compose.avatar.cropper.CropShape
 import cn.mucute.compose.avatar.cropper.rememberCropState
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
+import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,6 +58,7 @@ fun AvatarCropScreen(
 
     var originalImageBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
     var isProcessing by remember { mutableStateOf(false) }
+    val cropFailed = stringResource(R.string.download_audit_avatar_crop_failed)
 
     LaunchedEffect(sourceUri) {
         withContext(Dispatchers.IO) {
@@ -124,15 +127,26 @@ fun AvatarCropScreen(
                                 if (isProcessing) return@Button
                                 isProcessing = true
                                 scope.launch {
-                                    val croppedResult = cropState.crop(bitmap)
-
-                                    val file = withContext(Dispatchers.IO) {
-                                        saveImageBitmapToFile(context, croppedResult!!)
-                                    }
-
-                                    if (file != null) {
-                                        onConfirm(file)
-                                    } else {
+                                    // crop() 可能抛异常或返回 null：不兜住的话 isProcessing 永远为 true，
+                                    // 取消与确认按钮会一起锁死，用户只能退出页面（T-e-27）
+                                    try {
+                                        val croppedResult = cropState.crop(bitmap)
+                                        val file = croppedResult?.let { result ->
+                                            withContext(Dispatchers.IO) {
+                                                saveImageBitmapToFile(context, result)
+                                            }
+                                        }
+                                        if (file != null) {
+                                            onConfirm(file)
+                                        } else {
+                                            GlobalToasts.show(cropFailed, level = GlobalToasts.ToastLevel.ERROR)
+                                            isProcessing = false
+                                        }
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        e.printStackTrace()
+                                        GlobalToasts.show(cropFailed, level = GlobalToasts.ToastLevel.ERROR)
                                         isProcessing = false
                                     }
                                 }

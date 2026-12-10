@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -78,6 +80,7 @@ internal fun AccountContent(
     onUpdatePassword: (String, String, String) -> Unit,
     onPickAvatar: suspend () -> Unit,
     onLogout: () -> Unit,
+    passwordUpdatedSignal: Int = 0,
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
@@ -107,9 +110,21 @@ internal fun AccountContent(
     val newPasswordConfirmState =
         rememberSyncedTextFieldState(newPasswordConfirm) { newPasswordConfirm = it }
 
+    // 提交成功才清空三个密码框：失败时保留已输入内容，用户不必从头重填（T-e-26）
+    LaunchedEffect(passwordUpdatedSignal) {
+        if (passwordUpdatedSignal > 0) {
+            oldPassword = ""
+            newPassword = ""
+            newPasswordConfirm = ""
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // 输入框在长表单底部，键盘弹出后可视区收缩，靠外层 imePadding 保证还能滚动到
+            // 新密码确认框与提交按钮（T-e-14）
+            .imePadding()
             .verticalScroll(scrollState)
             .padding(contentPadding)
             .padding(horizontal = 16.dp, vertical = 20.dp),
@@ -406,9 +421,6 @@ internal fun AccountContent(
                             GlobalToasts.show(passwordNotMatch, level = GlobalToasts.ToastLevel.WARNING)
                         } else {
                             onUpdatePassword(oldPassword, newPassword, newPasswordConfirm)
-                            oldPassword = ""
-                            newPassword = ""
-                            newPasswordConfirm = ""
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),

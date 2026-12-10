@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- バッチ 2-B2（ダウンロード/アカウント/ライブラリ/プレイリスト）の追加文言：並行作業の衝突を避けるため別ファイルに分離。 -->
+<resources>
+    <!-- 列表副标题：只说明「已加载多少条」，不再冒充总数（T-e-22） -->
+    <string name="download_audit_loaded_video_count">%1$d 本の動画を読み込み済み</string>
+    <string name="download_audit_loaded_history_count">%1$d 件の記録を読み込み済み</string>
+    <!-- 播放列表标题为空时的校验提示（T-e-24） -->
+    <string name="download_audit_playlist_title_required">タイトルを入力してください</string>
+    <!-- 手动 Cookie 页的提交门槛提示（T-e-28） -->
+    <string name="download_audit_cookie_length_hint">Cookies を完全に貼り付けてください（現在 %1$d 文字、100 文字以上必要）</string>
+    <!-- 头像裁剪失败提示（T-e-27） -->
+    <string name="download_audit_avatar_crop_failed">アバターの切り抜きに失敗しました。もう一度お試しください。</string>
+</resources>
