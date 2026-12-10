@@ -3,12 +3,8 @@ package com.yenaly.han1meviewer.ui.component.dialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,31 +30,23 @@ fun ChoiceDialog(
 ) {
     if (!visible) return
 
+    // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
-    val maxListHeight = if (windowHeightPx <= 0) {
-        420.dp
-    } else {
-        with(LocalDensity.current) { (windowHeightPx * 0.55f).toDp() }
-    }
 
     WindowDialog(
         show = true,
         title = title,
         onDismissRequest = onDismiss,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = maxListHeight)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            options.forEach { (label, value) ->
-                SettingChoiceItem(
-                    title = label,
-                    selected = selectedValue == value,
-                    onClick = { onSelect(value) },
-                )
+        DialogBody(windowHeightPx, Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { (label, value) ->
+                    SettingChoiceItem(
+                        title = label,
+                        selected = selectedValue == value,
+                        onClick = { onSelect(value) },
+                    )
+                }
             }
         }
         DialogActions(

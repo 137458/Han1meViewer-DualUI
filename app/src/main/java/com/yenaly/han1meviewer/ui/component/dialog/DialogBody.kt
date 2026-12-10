@@ -30,20 +30,37 @@ private val DialogActionsHorizontalSpacing = 12.dp
 private val DialogActionsVerticalSpacing = 8.dp
 
 /**
+ * 按 [DIALOG_BODY_MAX_HEIGHT_FRACTION] 由窗口高度像素算出对话框正文限高。
+ *
+ * 窗口尚未布局（[windowHeightPx] <= 0）或 density 不可用时返回 [Dp.Infinity]，不下发限高。
+ *
+ * @param windowHeightPx 父 composition 读到的 `LocalWindowInfo.current.containerSize.height`
+ * @param density `LocalDensity.current.density`
+ */
+internal fun dialogBodyMaxHeight(windowHeightPx: Int, density: Float): Dp =
+    if (windowHeightPx <= 0 || density <= 0f) {
+        Dp.Infinity
+    } else {
+        (windowHeightPx * DIALOG_BODY_MAX_HEIGHT_FRACTION / density).dp
+    }
+
+/**
  * 对话框正文：高度不超过窗口的一半，超出时内部滚动。调用方不要再包 verticalScroll（嵌套会崩）。
  *
  * [windowHeightPx] 须在调用对话框的父 composition 里取 `LocalWindowInfo.current.containerSize.height`：
  * 对话框内容运行在自己的窗口里，那里的 LocalWindowInfo 是 wrap-content 的对话框窗口。
+ *
+ * @param modifier 作用于正文滚动列；正文需要撑满对话框宽度时传 `Modifier.fillMaxWidth()`
  */
 @Composable
-internal fun DialogBody(windowHeightPx: Int, content: @Composable () -> Unit) {
-    val maxHeight: Dp = if (windowHeightPx <= 0) {
-        Dp.Infinity // 窗口尚未布局时不限高
-    } else {
-        with(LocalDensity.current) { (windowHeightPx * DIALOG_BODY_MAX_HEIGHT_FRACTION).toDp() }
-    }
+internal fun DialogBody(
+    windowHeightPx: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val maxHeight = dialogBodyMaxHeight(windowHeightPx, LocalDensity.current.density)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .heightIn(max = maxHeight)
             .verticalScroll(rememberScrollState()),
     ) {

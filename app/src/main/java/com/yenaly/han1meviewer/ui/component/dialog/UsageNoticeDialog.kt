@@ -1,9 +1,6 @@
 package com.yenaly.han1meviewer.ui.component.dialog
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -13,10 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -40,6 +37,8 @@ fun UsageNoticeDialog(
     onDeclined: () -> Unit,
 ) {
     if (!visible) return
+    // 须在父 composition 读，见 DialogBody
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
     var remainingSeconds by remember { mutableIntStateOf(20) }
     var isResumed by remember { mutableStateOf(true) }
@@ -83,14 +82,13 @@ fun UsageNoticeDialog(
         // 必须点按钮才能关闭：拒绝返回手势时先隐藏再显示，让库重置手势进度（T-00-P0）
         onDismissRequest = { show.value = false },
     ) {
-        Text(
-            text = stringResource(R.string.usage_notice_content),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 360.dp)
-                .verticalScroll(rememberScrollState()),
-            textAlign = TextAlign.Start,
-        )
+        DialogBody(windowHeightPx, Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.usage_notice_content),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Start,
+            )
+        }
         DialogActions(
             listOf(
                 DialogAction(text = stringResource(R.string.usage_notice_decline), onClick = onDeclined),

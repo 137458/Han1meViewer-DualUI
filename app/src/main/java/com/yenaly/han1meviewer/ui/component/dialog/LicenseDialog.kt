@@ -32,9 +32,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
-/** 许可列表占父窗口可用高度的最大比例。 */
-private const val LICENSE_LIST_MAX_HEIGHT_FRACTION = 0.55f
-
 /**
  * 开源许可列表对话框。
  *
@@ -47,11 +44,8 @@ fun LicenseDialog(
     onDismiss: () -> Unit
 ) {
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
-    val maxListHeight = if (windowHeightPx <= 0) {
-        420.dp
-    } else {
-        with(LocalDensity.current) { (windowHeightPx * LICENSE_LIST_MAX_HEIGHT_FRACTION).toDp() }
-    }
+    // 列表自身就是滚动容器，不能再套 DialogBody（嵌套滚动会崩），只按同一约定限高
+    val maxListHeight = dialogBodyMaxHeight(windowHeightPx, LocalDensity.current.density)
     var selectedLibrary by remember { mutableStateOf<Library?>(null) }
 
     WindowDialog(
