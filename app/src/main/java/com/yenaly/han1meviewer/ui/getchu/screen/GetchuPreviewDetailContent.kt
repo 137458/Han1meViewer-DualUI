@@ -88,10 +88,12 @@ internal fun GetchuPreviewDetailContent(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(
+                                    // 封面遮罩固定压黑：文字是白色，遮罩若跟随主题在深色下变成
+                                    // 半透明白，白字压浅底就读不出来。图片上的前景不随明暗反转。
                                     Brush.verticalGradient(
                                         colors = listOf(
                                             Color.Transparent,
-                                            MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.8f)
+                                            Color.Black.copy(alpha = 0.8f)
                                         )
                                     )
                                 )
