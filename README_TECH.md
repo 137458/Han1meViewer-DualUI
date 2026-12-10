@@ -1010,3 +1010,18 @@ var dialog by remember { mutableStateOf<DownloadDialog?>(null) }
 - **全局提示**（`GlobalToasts`）：窗口级全局提示，可从非 Compose 上下文与任意页面调用；Miuix `Snackbar` 绑定 Scaffold 宿主，替换会丢失跨页面能力。
 - **顶栏**（`HanimeTopAppBar`）：Miuix `TopAppBar` 的标题槽只接受 `String`，无法承载 `titleContent` / `subtitle`，保留基础件拼装。
 - **单标签**（`CouiTag`）：COUI `ChipTab` 依赖背景采样源，标签常叠在任意内容上，保留实心胶囊；分类栏 `CouiChipRow` 在 API 34+ 已使用 `ChipTabRow`。
+
+## 25. 系统栏（inset）契约
+
+窗口层已在 `base/BaseActivity.kt` 调用 `enableEdgeToEdge()`，应用不设置 `statusBarColor` / `navigationBarColor`。"谁画到系统栏下"由三层分工决定，新增页面按此实现，不要各写一套：
+
+| 层 | 负责 | 位置 |
+|---|---|---|
+| 主外壳 | 正文按整幅窗口绘制：`contentWindowInsets = WindowInsets(0, 0, 0, 0)`，不对 content 施加 `innerPadding`，也不 `consumeWindowInsets`；`containerColor` 取 `surface`，与顶栏背景同色，状态栏区因此不再出现异色带 | `ui/main/MainActivityScaffold.kt` |
+| 页面壳 | 顶栏背景延伸到状态栏下、顶栏内容在状态栏下留白：HyperOS 由 `HanimeTopAppBar` 的 `windowInsetsPadding(WindowInsets.statusBars)`、ColorOS 由 COUI `TopAppBar` 的 `windowInsetsPadding(systemBars ∪ displayCutout)` 完成。因此 content 的 `PaddingValues.top` 已含状态栏与顶栏高度，`PaddingValues.bottom` 已含导航栏留白 | `ui/component/appbar/HanimeScaffold.kt`、`ui/coui/component/CouiScaffold.kt` |
+| 页面正文 | 把页面壳的 `PaddingValues` 折进内容根或滚动节点的 `contentPadding`（不再套在外层 `padding` 上），底部再叠加 `LocalNavigationSuiteBottomInset`，内容才能滚到浮层底栏之下 | 各页面 |
+
+- 底栏浮层：`MainActivityScaffold` 用 `onSizeChanged` 在压缩之前量出底栏真实高度，减去系统导航栏留白后经 `LocalNavigationSuiteBottomInset: Dp` 下发给页面；隐藏动画期间只记最大值，避免正文随动画逐帧重排。未显示底栏（详情页、导航轨布局）时为 `0.dp`。
+- 页面代码不手写 `statusBarsPadding` / `navigationBarsPadding`。例外只有三类，且必须在调用处写清理由：独立 Activity；独立窗口（`Dialog`，如全屏图片查看器 `PreviewImageViewer`）；自绘顶栏、自管整页版式或本身就是窗口底缘的组件（首页 `HomePageTopBar`、搜索页 `SearchAppBar`、播放页 `VideoRouteHostScreen`、内容库双栏列表栏、ColorOS API 34 以下的底栏降级条 `CouiFloatingBar`）。
+- 同一子树重复让出系统栏只会得到 0：`windowInsetsPadding` 系列会为后代消费 inset（播放页的 `VideoCollapsingHeader` 已让出状态栏与导航栏，其 tabs 内容再写一次就是死代码）。新增前先确认所在子树是否已经消费。
+- 改完的静态检查：`git grep -n "statusBarsPadding\|navigationBarsPadding" -- app/src/main/java` 逐条对照上表；`MainActivityScaffold` 内不得再出现 `padding(innerPadding)` 与 `consumeWindowInsets(innerPadding)`。

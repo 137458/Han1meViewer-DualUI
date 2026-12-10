@@ -2,7 +2,6 @@ package com.yenaly.han1meviewer.ui.video.screen
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -181,9 +180,9 @@ fun RenderVideoRelatedContent(
                 RelatedVideosSection(
                     videos = relatedVideos,
                     onOpenVideo = onOpenVideo,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .navigationBarsPadding(),
+                    // 底部导航栏留白由播放页 VideoCollapsingHeader 的页面级 navigationBarsPadding
+                    // 统一让出，这里再写会恒为 0。
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }

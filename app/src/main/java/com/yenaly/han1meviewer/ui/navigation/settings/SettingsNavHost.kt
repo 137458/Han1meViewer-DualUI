@@ -150,7 +150,8 @@ private fun SettingsListPane(
     selectedCategory: SettingsCategory?,
     onSelect: (SettingsCategory) -> Unit,
 ) {
-    // 与单栏根页一致：无顶栏，状态栏内边距和背景由 Scaffold 提供
+    // 与单栏根页一致：顶栏槽为空，innerPadding.top 就是状态栏高度；背景由 Scaffold 的
+    // containerColor 铺满整幅窗口
     HanimeScaffold(
         showTopBar = false,
         onBack = null,

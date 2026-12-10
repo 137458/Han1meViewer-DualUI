@@ -98,6 +98,8 @@ fun HomePageTopBar(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
+                // 首页不走 HanimeScaffold，顶栏自己画到状态栏下：外层 Surface 铺满状态栏区，
+                // 内容在这里让出状态栏高度。
                 .statusBarsPadding()
                 .padding(horizontal = 4.dp, vertical = 4.dp)
         ) {

@@ -4,14 +4,18 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -24,9 +28,11 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.layout.WindowWidthExpandedLowerBound
@@ -52,16 +58,28 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 private val BottomBarHideThreshold = 4.dp
 
 /**
+ * 底栏浮层高出系统导航栏的占位高度（单位 dp，不含导航栏留白）。
+ *
+ * 页面把该值折进滚动节点的 `contentPadding` 底部，内容才能滚到浮层之下而末尾条目
+ * 不被浮层永久遮挡；导航栏留白由页面壳（`HanimeScaffold` / `CouiScaffold`）的
+ * `contentWindowInsets` 负责，两者相加才是正文到底的完整距离。
+ * 底栏未显示（详情页、导航轨布局）时为 0。
+ */
+val LocalNavigationSuiteBottomInset = compositionLocalOf<Dp> { 0.dp }
+
+/**
  * 主界面外壳：手机使用可自动隐藏的底部导航，平板/折叠屏使用导航轨。
+ *
+ * 窗口层已 `enableEdgeToEdge()`，本外壳只规定版式分工，不替页面避让系统栏：
+ * - [Scaffold] 的 `contentWindowInsets` 取零，正文按整幅窗口绘制到状态栏与导航栏下，
+ *   不再施加 `innerPadding`，也不消费窗口 inset；
+ * - 顶栏背景与正文底色的系统栏避让由页面壳（`HanimeScaffold` / `CouiScaffold`）负责，
+ *   `PaddingValues.top` 已含状态栏与顶栏高度；
+ * - 底栏浮层叠在正文之上，自身高度经 [LocalNavigationSuiteBottomInset] 暴露给页面。
  *
  * 窄宽度（< 600dp）下按 [LocalUiSkin] 切换底栏：HyperOS 使用 Miuix [FloatingNavigationBar]，
  * ColorOS 使用包装层 [CouiFloatingBar]。中等宽度起换成侧边 Miuix [NavigationRail]，
  * 展开宽度（≥ 840dp）下导航轨自动展开标签。
- *
- * 外层 [Scaffold] 使用组件库默认的 `contentWindowInsets`（systemBars ∪ displayCutout）：
- * 顶部状态栏与底部手势条留白统一由 Scaffold 负责，内层页面经
- * `consumeWindowInsets` 消费后不会重复补 padding；底栏隐藏时同步裁剪占位高度，
- * 此时正文底部仍保留系统导航栏留白，不会贴底。
  *
  * 详情页通过 [showNavigationSuite] 控制导航组件显示或隐藏。
  */
@@ -128,9 +146,25 @@ fun MainActivityScaffold(
     )
     val isColorOs = LocalUiSkin.current == UiSkin.COLOROS
 
+    // 底栏实测高度（px）。只保留最大值：隐藏动画期间高度逐帧收缩，若跟随当前值，
+    // 依赖它的正文 contentPadding 会逐帧变化并整体重排。
+    var bottomBarHeightPx by remember { mutableIntStateOf(0) }
+    val navigationBarBottomDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val navigationSuiteBottomInset = if (isBottomNavigation && showNavigationSuite) {
+        with(density) {
+            (bottomBarHeightPx.toDp() - navigationBarBottomDp).coerceAtLeast(0.dp)
+        }
+    } else {
+        0.dp
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MiuixTheme.colorScheme.background,
+        // 状态栏区由外壳底色填充；取 surface 与顶栏背景同色，消除浅色「白状态栏 + 灰顶栏」、
+        // 深色「#242424 状态栏 + 纯黑顶栏」的异色带。
+        containerColor = MiuixTheme.colorScheme.surface,
+        // 正文全幅绘制：系统栏留白交给页面壳与底栏自己负责，这里既不加 innerPadding 也不消费 inset。
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (isBottomNavigation && showNavigationSuite) {
                 Box(
@@ -151,75 +185,82 @@ fun MainActivityScaffold(
                             }
                         },
                 ) {
-                    if (isColorOs) {
-                        val couiItems = MainTopLevelDestination.entries.map { destination ->
-                            CouiBarItem(
-                                key = destination,
-                                label = stringResource(destination.titleRes),
-                                icon = destination.icon,
-                            )
-                        }
-                        CouiFloatingBar(
-                            items = couiItems,
-                            selectedKey = selectedDestination,
-                            onSelect = { key ->
-                                (key as? MainTopLevelDestination)?.let(onDestinationSelected)
+                    // 量在压缩之前的内层：外层 layout 会把高度压到 0，内层始终是底栏真实高度。
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { size ->
+                                if (size.height > bottomBarHeightPx) bottomBarHeightPx = size.height
                             },
-                        )
-                    } else {
-                        FloatingNavigationBar {
-                            MainTopLevelDestination.entries.forEach { destination ->
-                                FloatingNavigationBarItem(
-                                    selected = selectedDestination == destination,
-                                    onClick = { onDestinationSelected(destination) },
-                                    icon = destination.icon,
+                    ) {
+                        if (isColorOs) {
+                            val couiItems = MainTopLevelDestination.entries.map { destination ->
+                                CouiBarItem(
+                                    key = destination,
                                     label = stringResource(destination.titleRes),
+                                    icon = destination.icon,
                                 )
+                            }
+                            CouiFloatingBar(
+                                items = couiItems,
+                                selectedKey = selectedDestination,
+                                onSelect = { key ->
+                                    (key as? MainTopLevelDestination)?.let(onDestinationSelected)
+                                },
+                            )
+                        } else {
+                            FloatingNavigationBar {
+                                MainTopLevelDestination.entries.forEach { destination ->
+                                    FloatingNavigationBarItem(
+                                        selected = selectedDestination == destination,
+                                        onClick = { onDestinationSelected(destination) },
+                                        icon = destination.icon,
+                                        label = stringResource(destination.titleRes),
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         },
-    ) { innerPadding ->
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding),
-        ) {
-            if (!isBottomNavigation && showNavigationSuite) {
-                NavigationRail(
-                    state = railState,
-                    modifier = Modifier.fillMaxHeight(),
-                    // 外层 Scaffold 已清零 contentWindowInsets，侧轨保留默认系统栏与挖孔避让。
-                    defaultWindowInsetsPadding = true,
-                    expandContentDescription = stringResource(R.string.expand_navigation),
-                    collapseContentDescription = stringResource(R.string.collapse_navigation),
-                ) {
-                    MainTopLevelDestination.entries.forEach { destination ->
-                        NavigationRailItem(
-                            selected = selectedDestination == destination,
-                            onClick = { onDestinationSelected(destination) },
-                            icon = destination.icon,
-                            label = stringResource(destination.titleRes),
-                        )
+    ) { _ ->
+        // 忽略 innerPadding：正文按整幅窗口布置，系统栏避让由页面壳自己负责。
+        CompositionLocalProvider(LocalNavigationSuiteBottomInset provides navigationSuiteBottomInset) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                if (!isBottomNavigation && showNavigationSuite) {
+                    NavigationRail(
+                        state = railState,
+                        modifier = Modifier.fillMaxHeight(),
+                        // 外壳的 contentWindowInsets 取零，侧轨保留自己的系统栏与挖孔避让。
+                        defaultWindowInsetsPadding = true,
+                        expandContentDescription = stringResource(R.string.expand_navigation),
+                        collapseContentDescription = stringResource(R.string.collapse_navigation),
+                    ) {
+                        MainTopLevelDestination.entries.forEach { destination ->
+                            NavigationRailItem(
+                                selected = selectedDestination == destination,
+                                onClick = { onDestinationSelected(destination) },
+                                icon = destination.icon,
+                                label = stringResource(destination.titleRes),
+                            )
+                        }
                     }
                 }
+                ScaffoldContent(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .then(
+                            if (isBottomNavigation) {
+                                Modifier.nestedScroll(nestedScrollConnection)
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    content = content,
+                )
             }
-            ScaffoldContent(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .then(
-                        if (isBottomNavigation) {
-                            Modifier.nestedScroll(nestedScrollConnection)
-                        } else {
-                            Modifier
-                        }
-                    ),
-                content = content,
-            )
         }
     }
 }
@@ -232,7 +273,7 @@ private fun ScaffoldContent(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MiuixTheme.colorScheme.background),
+            .background(MiuixTheme.colorScheme.surface),
     ) {
         content()
     }

@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -40,6 +43,7 @@ import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.video.LocalVideoGridAvailableWidth
 import com.yenaly.han1meviewer.ui.library.ContentLibraryDetailRoutePane
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -182,9 +186,13 @@ private fun ContentLibraryListPane(
     modifier: Modifier = Modifier,
 ) {
     if (useTwoPane) {
+        // 双栏没有页面壳，导航栏留白只能由列表内容自己让出。
+        val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Column(
             modifier = modifier
                 .fillMaxSize()
+                // 双栏的列表栏没有顶栏，标题区自己让出状态栏高度；单栏走 HanimeScaffold
+                // 的 innerPadding，不走这条分支。
                 .statusBarsPadding(),
         ) {
             Column(
@@ -218,7 +226,7 @@ private fun ContentLibraryListPane(
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    bottom = 24.dp,
+                    bottom = navigationBarBottom + 24.dp,
                 ),
             )
         }
@@ -235,7 +243,11 @@ private fun ContentLibraryListPane(
                     start = 20.dp,
                     end = 20.dp,
                     top = paddingValues.calculateTopPadding() + 16.dp,
-                    bottom = paddingValues.calculateBottomPadding() + 24.dp,
+                    // 导航栏留白来自页面壳，浮层底栏的占位高度由外壳量出后经
+                    // LocalNavigationSuiteBottomInset 传入，两者相加才让最后一行浮到底栏之上。
+                    bottom = paddingValues.calculateBottomPadding() +
+                        LocalNavigationSuiteBottomInset.current +
+                        24.dp,
                 ),
             )
         }

@@ -814,7 +814,8 @@ fun VideoRouteHostScreen(
                 }
             }
 
-            // 手机/竖屏：折叠头部 + tabs（让出状态栏高度，对齐旧版 shell 的 fitsSystemWindows）
+            // 手机/竖屏：折叠头部 + tabs。本页不在 HanimeScaffold 内，状态栏与导航栏留白
+            // 由下方 modifier 自己让出（外层 MainActivityScaffold 不施加 innerPadding）
             !showSplitLayout -> {
                 VideoCollapsingHeader(
                     headerHeightPx = playerHeightPx,
@@ -831,6 +832,8 @@ fun VideoRouteHostScreen(
                     },
                     modifier = Modifier
                         .fillMaxSize()
+                        // 页面级避让：顶栏由播放器自己承担，底部 tabs 直接贴窗口底边。
+                        // 这两处同时消费 inset，子内容再写系统栏 padding 只会恒为 0。
                         .statusBarsPadding()
                         .navigationBarsPadding(),
                     headerContent = {
@@ -868,6 +871,7 @@ fun VideoRouteHostScreen(
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
+                        // 分栏布局同理：本页自己让出状态栏高度，外层外壳不再代劳。
                         .statusBarsPadding(),
                 ) {
                     val sideWidth by animateDpAsState(

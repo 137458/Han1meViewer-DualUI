@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -256,9 +255,9 @@ private fun BatchActionBar(
     val hasSelection = selectedCount > 0
 
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding(),
+        // 操作条按页面内容底边对齐：底部导航栏留白已由页面壳（HanimeScaffold / CouiScaffold
+        // 的 contentWindowInsets）计入正文 padding，这里再写 navigationBarsPadding 会重复叠加。
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(
             topStart = currentSkinShapes().cardCorner,
             topEnd = currentSkinShapes().cardCorner,

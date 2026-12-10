@@ -144,6 +144,8 @@ fun PreviewImageViewerDialog(
                     onClick = onDismiss,
                     modifier = Modifier
                         .align(Alignment.TopStart)
+                        // 独立 Dialog 窗口（decorFitsSystemWindows = false），不在主外壳内，
+                        // 系统栏避让只能由本窗口自己承担。
                         .statusBarsPadding()
                         .padding(16.dp)
                         .background(
@@ -162,6 +164,7 @@ fun PreviewImageViewerDialog(
                     Row(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
+                            // 同上：全屏图片查看器是独立窗口，页码条自己让出导航栏高度。
                             .navigationBarsPadding()
                             .padding(bottom = 24.dp)
                             .background(

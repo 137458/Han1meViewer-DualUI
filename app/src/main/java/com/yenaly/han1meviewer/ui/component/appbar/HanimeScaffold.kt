@@ -22,8 +22,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 两套皮肤只是色板不同（ColorOS 由 CouiSkinTheme 从同一份 Colors 派生），壳层结构一致：
  * 顶栏见 [HanimeTopAppBar]，背景取 Miuix 的 background。
  *
- * 对外契约不变：content 收到的 [PaddingValues] 都需要调用方自行应用到内容根，
- * 上下栏各自负责系统栏 inset。
+ * 系统栏契约（外层 MainActivityScaffold 不施加 innerPadding、不消费窗口 inset）：
+ * 顶栏背景自绘到状态栏下、顶栏内容在状态栏下留白均由 [HanimeTopAppBar] 完成，因此
+ * content 收到的 [PaddingValues].top 已含状态栏与顶栏高度；底部导航栏留白同理由本
+ * Scaffold 的 contentWindowInsets 计入 [PaddingValues].bottom。调用方只需把这个
+ * PaddingValues 折进内容根或滚动节点的 contentPadding，不要再手写系统栏 padding。
  */
 @Composable
 fun HanimeScaffold(
@@ -34,7 +37,8 @@ fun HanimeScaffold(
     titleContent: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
     scrollBehavior: ScrollBehavior? = null,
-    // Settings 根页这类不需要顶栏的页面置为 false；content 的 innerPadding.top 退化为状态栏高度
+    // Settings 根页这类不需要顶栏的页面置为 false：顶栏槽为空时 Miuix Scaffold 把
+    // contentWindowInsets.top 直接作为 content 的 innerPadding.top，也就是只剩状态栏高度
     showTopBar: Boolean = true,
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
@@ -54,7 +58,7 @@ fun HanimeScaffold(
             }
         },
         floatingActionButton = floatingActionButton,
-        containerColor = MiuixTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.surface,
         content = content,
     )
 }
