@@ -21,10 +21,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -54,10 +52,23 @@ class AppSession @Inject constructor(
     private val _versionFlow = MutableStateFlow<PageState<Latest?>>(PageState.Loading)
     val versionFlow: StateFlow<PageState<Latest?>> = _versionFlow.asStateFlow()
 
-    private val _pendingUpdateDialog = MutableSharedFlow<Latest>(extraBufferCapacity = 1)
-    val pendingUpdateDialog = _pendingUpdateDialog.asSharedFlow()
+    private val _pendingUpdateDialog = MutableStateFlow<Latest?>(null)
 
-    val runningWorkInfoCountFlow = MutableStateFlow(0)
+    /**
+     * 待展示的更新弹窗。用状态而不是事件流持有：窗口尚未就绪（Activity 重建、后台）时
+     * 事件不会丢，消费方展示后调用 [consumePendingUpdateDialog] 置空，避免重复弹出。
+     */
+    val pendingUpdateDialog: StateFlow<Latest?> = _pendingUpdateDialog.asStateFlow()
+
+    /** 弹窗已展示：清空待展示状态。 */
+    fun consumePendingUpdateDialog() {
+        _pendingUpdateDialog.value = null
+    }
+
+    private val _runningWorkInfoCountFlow = MutableStateFlow(0)
+
+    /** 运行中的下载任务数（只读：写入方仅本类）。 */
+    val runningWorkInfoCountFlow: StateFlow<Int> = _runningWorkInfoCountFlow.asStateFlow()
 
     init {
         // 本类在 Application 字段注入期间被构造，而 WorkManager 按需初始化会读取同一阶段的 hiltWorkerFactory；
@@ -88,7 +99,7 @@ class AppSession @Inject constructor(
             scope.launch(Dispatchers.IO) {
                 HanimeDownloadWorker.getRunningWorkInfoCount(context).collect { count ->
                     Log.d(HanimeDownloadWorker.TAG, "getRunningWorkInfoCount: $count")
-                    runningWorkInfoCountFlow.value = count
+                    _runningWorkInfoCountFlow.value = count
                     FirebaseGuard.runIfAvailable("setCustomKeys(running_download_work_count)") {
                         Firebase.crashlytics.setCustomKeys {
                             key(FirebaseConstants.RUNNING_DOWNLOAD_WORK_COUNT, count)
@@ -103,7 +114,7 @@ class AppSession @Inject constructor(
         val state = _versionFlow.value
         if (state is PageState.Success) {
             state.info?.let { latest ->
-                scope.launch { _pendingUpdateDialog.emit(latest) }
+                _pendingUpdateDialog.value = latest
             }
         }
     }
@@ -114,7 +125,7 @@ class AppSession @Inject constructor(
             NetworkRepo.getLatestVersion(forceCheck).collect {
                 _versionFlow.value = it
                 if (it is PageState.Success && (forceShow || Preferences.isUpdateDialogVisible)) {
-                    it.info?.let { info -> _pendingUpdateDialog.emit(info) }
+                    it.info?.let { info -> _pendingUpdateDialog.value = info }
                 }
             }
         }

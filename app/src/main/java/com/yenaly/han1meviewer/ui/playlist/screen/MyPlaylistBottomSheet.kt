@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +41,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.R
 import top.yukonga.miuix.kmp.basic.Icon
@@ -105,7 +105,7 @@ fun PlaylistBottomSheet(
     vm: MyPlayListViewModel,
     context: Context,
 ) {
-    val playlistState by vm.playlistStateFlow.collectAsState()
+    val playlistState by vm.playlistStateFlow.collectAsStateWithLifecycle()
     val playlist = playlistState.dataOrNull?.items?.hanimeInfo.orEmpty()
     val unknownError = stringResource(R.string.unknown_error)
     val modifyFailed = stringResource(R.string.modify_failed)
@@ -120,7 +120,7 @@ fun PlaylistBottomSheet(
         }
     }
 
-    val listInfo by vm.currentListInfo.collectAsState()
+    val listInfo by vm.currentListInfo.collectAsStateWithLifecycle()
     val currentCode = listInfo?.first ?: ""
     val currentTitle = listInfo?.second ?: ""
     val savedScrollState = remember(currentCode, vm) {
@@ -276,7 +276,7 @@ private fun PlaylistSheetContent(
 ) {
     // 播放清单面板的对话框互斥，用一个 sealed 状态代替一组布尔
     var dialog by remember { mutableStateOf<PlaylistSheetDialog?>(null) }
-    val desc by playlistDesc.collectAsState()
+    val desc by playlistDesc.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
     val sheetMaxHeight = if (windowHeightPx <= 0) {

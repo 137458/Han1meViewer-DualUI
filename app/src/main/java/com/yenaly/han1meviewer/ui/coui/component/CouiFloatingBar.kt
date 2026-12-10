@@ -77,7 +77,8 @@ fun CouiFloatingBar(
     backdrop: CouiBodyBackdropHandle? = null,
 ) {
     if (items.isEmpty()) return
-    val index = couiBarSelectedIndex(items.map { it.key }, selectedKey)
+    val keys = remember(items) { items.map { it.key } }
+    val index = couiBarSelectedIndex(keys, selectedKey)
     // COUI 底栏的 selectedIndex 必须在 items 内（库内 require 会直接抛），表达不了「无选中」。
     // selectedKey 未命中时不回落到首项：那会把首页高亮成当前页，与 HyperOS 分支
     // （selected = selectedDestination == destination，无命中则谁都不高亮）行为不一致。
@@ -108,7 +109,9 @@ private fun CouiFloatingBarFloating(
     NavigationBar(
         modifier = modifier.fillMaxWidth(),
         backdrop = backdrop,
-        items = items.map { CouiNavigationItem(title = it.label, icon = it.icon) },
+        items = remember(items) {
+            items.map { CouiNavigationItem(title = it.label, icon = it.icon) }
+        },
         selectedIndex = selectedIndex,
         visible = visible,
         selectedColor = scheme.accent,

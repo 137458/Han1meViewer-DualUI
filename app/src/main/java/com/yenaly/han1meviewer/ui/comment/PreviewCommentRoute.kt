@@ -40,7 +40,9 @@ import com.yenaly.han1meviewer.ui.comment.viewmodel.CommentViewModel
 import com.yenaly.han1meviewer.ui.comment.viewmodel.PreviewCommentPrefetcher
 import com.yenaly.han1meviewer.ui.navigation.PreviewCommentRoute
 import com.yenaly.han1meviewer.util.ext.application
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -80,20 +82,28 @@ fun PreviewCommentRouteScreen(
         currentDateCode = targetDateCode
     }
     val scope = rememberCoroutineScope()
-    val prefetchedComments = commentState.collectAsStateWithLifecycle().value.dataOrNull?.items?.videoComment.orEmpty()
-    val hasPrefetchedComments = prefetchedComments.isNotEmpty() &&
-            viewModel.lastCommentCode == route.dateCode
-    val reportMessages = remember { MutableSharedFlow<CommentMessage>() }
+    // 上报消息可能在没有收集者时发出（无子评论面板时 CommentScreen 仍在组合），
+    // 有界缓冲 + DROP_OLDEST 保证 emit 不挂起，也不阻塞发起的协程。
+    val reportMessages = remember {
+        MutableSharedFlow<CommentMessage>(
+            extraBufferCapacity = COMMENT_MESSAGE_BUFFER,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+    }
 
     LaunchedEffect(currentDateCode) {
-        if (!initialPrefetchConsumed &&
-            currentDateCode == route.dateCode &&
-            hasPrefetchedComments
-        ) {
-            initialPrefetchConsumed = true
-            viewModel.updateComments(prefetchedComments)
+        // 预览页可能已经为同一个月发起预取：等预取落地再决定是否补拉，
+        // 既不会把在途的预取请求顶掉，也不会丢掉预取结果。
+        val prefetched = !initialPrefetchConsumed &&
+                currentDateCode == route.dateCode &&
+                viewModel.lastCommentCode == route.dateCode
+        initialPrefetchConsumed = true
+        if (prefetched) {
+            val settled = commentState.first { it !is PageState.Loading }
+            if (settled.dataOrNull?.items?.videoComment.isNullOrEmpty()) {
+                viewModel.getComment(PREVIEW_COMMENT_PREFIX, currentDateCode)
+            }
         } else {
-            initialPrefetchConsumed = true
             viewModel.getComment(PREVIEW_COMMENT_PREFIX, currentDateCode)
         }
     }
@@ -364,3 +374,6 @@ fun PreviewCommentRouteScreen(
         }
     }
 }
+
+/** 评论上报消息的缓冲容量：没有收集者时只保留最近的几条，超出丢弃最旧的。 */
+private const val COMMENT_MESSAGE_BUFFER = 8

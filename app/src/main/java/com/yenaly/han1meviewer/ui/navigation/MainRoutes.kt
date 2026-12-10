@@ -236,6 +236,18 @@ enum class MainDestinationSpec(
         showNavigationSuite = false,
     );
 
+    /**
+     * 设置页目的地：screen_view 由 [com.yenaly.han1meviewer.ui.navigation.settings.SettingsNavHost]
+     * 按具体设置页记录，主导航宿主不再重复上报同一次进入。
+     */
+    val isSettingsDestination: Boolean
+        get() = when (this) {
+            SettingsHome, SettingsCategory, SettingsPlayer, SettingsNetwork, SettingsDownload,
+            SettingsMpv, SettingsHKeyframes, SettingsSharedHKeyframes, SettingsHKeyframeSettings,
+            SettingsAboutApp -> true
+            else -> false
+        }
+
     companion object {
         fun fromKey(key: Any?): MainDestinationSpec? {
             if (key == null) return null

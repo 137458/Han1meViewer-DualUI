@@ -8,7 +8,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.state.PageState
@@ -57,8 +57,8 @@ fun PlaylistScreen(
     onLongClickItem: (String, String) -> Unit,
 ) {
     UiEffectHost(effects = viewModel.effects)
-    val state by viewModel.myPlaylistsFlow.collectAsState()
-    val uiState by viewModel.mainUiState.collectAsState()
+    val state by viewModel.myPlaylistsFlow.collectAsStateWithLifecycle()
+    val uiState by viewModel.mainUiState.collectAsStateWithLifecycle()
     val scrollBehavior = rememberPinnedAppBarScrollBehavior()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current

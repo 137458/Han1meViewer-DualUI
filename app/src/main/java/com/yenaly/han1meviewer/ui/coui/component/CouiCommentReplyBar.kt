@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -62,9 +61,6 @@ fun CouiCommentReplyBar(
     placeholder: String,
     modifier: Modifier = Modifier,
 ) {
-    val state = rememberSyncedTextFieldState(text.text) { updated ->
-        onTextChange(TextFieldValue(updated))
-    }
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     // 官方 MessageInputBar 内部管理焦点，没有 autoFocus 参数；把 FocusRequester 挂在
@@ -83,7 +79,8 @@ fun CouiCommentReplyBar(
         .focusRequester(focusRequester)
     if (Build.VERSION.SDK_INT >= CouiMaterialTier.FLOATING_MIN_SDK) {
         CouiFloatingReplyBar(
-            state = state,
+            text = text.text,
+            onTextChange = { updated -> onTextChange(TextFieldValue(updated)) },
             placeholder = placeholder,
             onSend = onSend,
             modifier = focusModifier,
@@ -102,12 +99,15 @@ fun CouiCommentReplyBar(
 @RequiresApi(34)
 @Composable
 private fun CouiFloatingReplyBar(
-    state: TextFieldState,
+    text: String,
+    onTextChange: (String) -> Unit,
     placeholder: String,
     onSend: () -> Unit,
     modifier: Modifier,
 ) {
-    // 输入条只在回复/写评论时出现，渲染器随其组合生命周期创建与释放。
+    val state = rememberSyncedTextFieldState(text, onTextChange)
+    // 输入条只在回复/写评论时出现。CouiFloatingRenderer 没有公开的释放 API（内部只持有
+    // RenderEffect 与 RuntimeShader），实例随组合销毁由 GC 回收，这里不注册 DisposableEffect。
     val renderer = remember { CouiFloatingRenderer() }
     val sendIcon = rememberVectorPainter(CouiIcons.Filled.Send)
     val backdrop = rememberCouiBackdrop()

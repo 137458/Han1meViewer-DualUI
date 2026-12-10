@@ -82,8 +82,9 @@ fun MainNavHost(
 
     LaunchedEffect(destinationSpec) {
         destinationSpec?.let(onDestinationChanged)
-        // 主导航页面的 screen_view 埋点（设置页在 SettingsScaffold 中另行记录）
-        destinationSpec?.let {
+        // 主导航页面的 screen_view 埋点。设置页由 SettingsNavHost 按具体设置页记录
+        // （粒度比目的地更细），这里跳过，避免同一次进入记两条。
+        destinationSpec?.takeUnless { it.isSettingsDestination }?.let {
             HAnalytics.logScreenView(
                 screenName = it.name,
                 screenClassName = it.routeClass.simpleName ?: it.name,

@@ -93,11 +93,15 @@ private fun CouiChipRowFloating(
     val view = LocalView.current
     ChipTabRow(
         modifier = modifier.fillMaxWidth(),
-        items = items.mapIndexed { index, label -> CouiChipTabItem(index, label) },
+        items = remember(items) {
+            items.mapIndexed { index, label -> CouiChipTabItem(index, label) }
+        },
         selectedKey = selectedIndex,
         onSelectedKeyChange = { key ->
-            view.performCouiHapticFeedback(CouiHapticFeedback.Switch, enabled = true)
-            onSelect(key as Int)
+            (key as? Int)?.let { index ->
+                view.performCouiHapticFeedback(CouiHapticFeedback.Switch, enabled = true)
+                onSelect(index)
+            }
         },
         backdrop = backdrop,
         selectedColor = scheme.accent,

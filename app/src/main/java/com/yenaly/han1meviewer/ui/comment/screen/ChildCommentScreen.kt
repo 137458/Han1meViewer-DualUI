@@ -72,7 +72,6 @@ fun ChildCommentScreen(
     onThumbUp: (VideoComments.VideoComment) -> Unit,
     onThumbDown: (VideoComments.VideoComment) -> Unit,
     onCommentLikeSuccess: (VideoCommentArgs) -> Unit,
-    onReplyStateChange: (Boolean) -> Unit = {},
     // 回复正在提交：输入栏发送按钮在此期间不可点（T-g-08）
     isSubmitting: Boolean = false,
 ) {
@@ -139,12 +138,6 @@ fun ChildCommentScreen(
     BackHandler(enabled = replyingComment != null) {
         replyingComment = null
         replyText = TextFieldValue("")
-    }
-
-    LaunchedEffect(replyingComment) {
-        if (replyingComment != null) {
-            onReplyStateChange(true)
-        }
     }
 
     MiuixScaffold(

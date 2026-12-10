@@ -17,7 +17,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,8 +97,8 @@ fun WatchHistoryTabScreen(
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(pageCount = { 2 })
     val localHistories by localHistoriesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-    val currentOnlineState by onlineState.collectAsState()
-    val currentOnlineSort by onlineSort.collectAsState()
+    val currentOnlineState by onlineState.collectAsStateWithLifecycle()
+    val currentOnlineSort by onlineSort.collectAsStateWithLifecycle()
     // 本页对话框互斥，可随配置变更保存
     var dialog by rememberSaveable { mutableStateOf<WatchHistoryDialog?>(null) }
 

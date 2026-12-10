@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -19,6 +18,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.base.AppDisplayDensity
 import com.yenaly.han1meviewer.base.AppFontScale
 import com.yenaly.han1meviewer.base.AppLocale
@@ -63,7 +63,7 @@ fun HanimeTheme(
     darkTheme: Boolean? = null,
     content: @Composable () -> Unit,
 ) {
-    val settings by AppDataStore.settings.state.collectAsState()
+    val settings by AppDataStore.settings.state.collectAsStateWithLifecycle()
     val appearance = settings.appearance.toAppearanceState()
     val configuration = LocalConfiguration.current
     // 取系统模式，而不是 Activity 当前被 AppCompat 覆盖过的 uiMode：

@@ -19,7 +19,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toDrawable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.yenaly.han1meviewer.constant.FirebaseConstants
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.R
@@ -56,6 +59,7 @@ import com.yenaly.han1meviewer.logic.network.installApkPackage
 import com.yenaly.han1meviewer.util.net.requestPostNotificationPermission
 import com.yenaly.han1meviewer.worker.HUpdateWorker
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -80,6 +84,7 @@ fun MainActivityContent(
         LaunchedEffect(windowBackground) {
             activity.window.setBackgroundDrawable(windowBackground.toArgb().toDrawable())
         }
+        val activityLifecycleOwner = LocalLifecycleOwner.current
         val navigationState = rememberNavigationState(
             topLevelRoutes = setOf(
                 HomeRoute,
@@ -119,12 +124,19 @@ fun MainActivityContent(
                 appNavigator.handleMainIntent(intent)
             }
         }
-        LaunchedEffect(Unit) {
-            activity.appSession.pendingUpdateDialog.collect { latest ->
-                AppDataStore.settings.update {
-                    it.copy(update = it.update.copy(lastPopupTime = Clock.System.now().epochSeconds))
-                }
-                pendingUpdate = latest
+        // 待展示的更新弹窗：只在 STARTED 以上消费，STOPPED 时不写 lastPopupTime、
+        // 不创建弹窗窗口；重建窗口期内到达的更新留在 AppSession 的状态里，回前台再取。
+        LaunchedEffect(activity, activityLifecycleOwner) {
+            activityLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                activity.appSession.pendingUpdateDialog
+                    .filterNotNull()
+                    .collect { latest ->
+                        AppDataStore.settings.update {
+                            it.copy(update = it.update.copy(lastPopupTime = Clock.System.now().epochSeconds))
+                        }
+                        pendingUpdate = latest
+                        activity.appSession.consumePendingUpdateDialog()
+                    }
             }
         }
         LaunchedEffect(viewModel) {

@@ -111,7 +111,6 @@ fun DownloadScreen(
     }
     val scope = rememberCoroutineScope()
     var createGroupDialogVisible by remember { mutableStateOf(false) }
-    var downloadedHeaderNodes by remember { mutableStateOf<List<DownloadHeaderNode>>(emptyList()) }
     // 多选模式与选中集合同属一个值：条目被删空后两者要一起复位，否则会停在多选态（见 DownloadSelectionState）
     var downloadSelection by remember { mutableStateOf(DownloadSelectionState()) }
     var pendingBatchMove by remember { mutableStateOf(false) }
@@ -137,34 +136,39 @@ fun DownloadScreen(
             filtered.sortedWith(downloadSortComparator(sort))
         }
 
-    val downloadedNodes =
-        remember(filteredDownloadedItems, displayGroups, collapseDownloadedGroup, downloadedHeaderNodes, downloadedGroupExpandedState, searchQuery) {
+    // 分组头只是「已选展开态 + 当前分组」的纯函数：展开态由 downloadedGroupExpandedState 持有，
+    // 组合期不再写快照状态。
+    val downloadedHeaderNodes: List<DownloadHeaderNode> = remember(
+        filteredDownloadedItems,
+        displayGroups,
+        collapseDownloadedGroup,
+        downloadedGroupExpandedState,
+        searchQuery,
+    ) {
+        if (filteredDownloadedItems.isEmpty() || searchQuery.isNotBlank()) {
+            emptyList()
+        } else {
             val groupIdToNameMap = displayGroups.associate { it.id to it.name }
-            when {
-                filteredDownloadedItems.isEmpty() -> {
-                    downloadedHeaderNodes = emptyList()
-                    emptyList()
+            filteredDownloadedItems
+                .toNodeList(groupIdToNameMap, collapseDownloadedGroup)
+                .map { header ->
+                    header.copy(
+                        isExpanded = downloadedGroupExpandedState[header.groupId]
+                            ?: header.isExpanded,
+                    )
                 }
-
-                searchQuery.isNotBlank() -> {
-                    downloadedHeaderNodes = emptyList()
-                    filteredDownloadedItems.map { DownloadItemNode(it, it.video.groupId) }
-                }
-
-                else -> {
-                    val newHeaders =
-                        filteredDownloadedItems.toNodeList(groupIdToNameMap, collapseDownloadedGroup)
-                    downloadedHeaderNodes = newHeaders.map { newHeader ->
-                        newHeader.copy(
-                            isExpanded = downloadedGroupExpandedState[newHeader.groupId]
-                                ?: downloadedHeaderNodes.firstOrNull { it.groupId == newHeader.groupId }?.isExpanded
-                                ?: !collapseDownloadedGroup
-                        )
-                    }
-                    downloadedHeaderNodes.toFlatNodeList()
-                }
-            }
         }
+    }
+
+    val downloadedNodes = remember(downloadedHeaderNodes, filteredDownloadedItems, searchQuery) {
+        when {
+            filteredDownloadedItems.isEmpty() -> emptyList()
+            searchQuery.isNotBlank() ->
+                filteredDownloadedItems.map { DownloadItemNode(it, it.video.groupId) }
+
+            else -> downloadedHeaderNodes.toFlatNodeList()
+        }
+    }
 
     val uiState = DownloadUiState(
         downloadingItems = downloadingItems,
@@ -180,15 +184,9 @@ fun DownloadScreen(
         when (event) {
             // 本地 UI 事件：Screen 自行处理
             is DownloadEvent.OnToggleGroup -> {
-                downloadedHeaderNodes = downloadedHeaderNodes.map {
-                    if (it.groupId == event.groupId) {
-                        val expanded = !it.isExpanded
-                        downloadedGroupExpandedState = downloadedGroupExpandedState + (it.groupId to expanded)
-                        it.copy(isExpanded = expanded)
-                    } else {
-                        it
-                    }
-                }
+                val current = downloadedHeaderNodes.firstOrNull { it.groupId == event.groupId }
+                val expanded = !(current?.isExpanded ?: !collapseDownloadedGroup)
+                downloadedGroupExpandedState = downloadedGroupExpandedState + (event.groupId to expanded)
             }
             is DownloadEvent.OnCreateGroupDialogChange -> createGroupDialogVisible = event.visible
             is DownloadEvent.OnPageChange -> {
@@ -391,24 +389,26 @@ fun DownloadScreen(
         )
     }
 
-    if (pendingBatchMove) {
-        val selectedVideos = downloadedNodes
+    val batchMoveVideos = remember(downloadedNodes, downloadSelection) {
+        downloadedNodes
             .filterIsInstance<DownloadItemNode>()
             .filter { it.data.video.id in downloadSelection.selectedVideoIds }
             .map { it.data }
-        if (selectedVideos.isNotEmpty()) {
-            MoveGroupDialog(
-                video = selectedVideos.first(),
-                groups = displayGroups,
-                onDismiss = { pendingBatchMove = false },
-                onConfirm = { _, groupId ->
-                    pendingBatchMoveConfirm = Pair(selectedVideos, groupId)
-                    pendingBatchMove = false
-                },
-            )
-        } else {
-            pendingBatchMove = false
-        }
+    }
+    // 多选集合在进入批量移动后被清空时复位半开状态；组合期只读，复位走副作用。
+    LaunchedEffect(pendingBatchMove, batchMoveVideos.isEmpty()) {
+        if (pendingBatchMove && batchMoveVideos.isEmpty()) pendingBatchMove = false
+    }
+    if (pendingBatchMove && batchMoveVideos.isNotEmpty()) {
+        MoveGroupDialog(
+            video = batchMoveVideos.first(),
+            groups = displayGroups,
+            onDismiss = { pendingBatchMove = false },
+            onConfirm = { _, groupId ->
+                pendingBatchMoveConfirm = Pair(batchMoveVideos, groupId)
+                pendingBatchMove = false
+            },
+        )
     }
 
     pendingBatchMoveConfirm?.let { (videos, groupId) ->

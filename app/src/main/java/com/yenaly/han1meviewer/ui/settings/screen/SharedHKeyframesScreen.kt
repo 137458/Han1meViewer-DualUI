@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -38,19 +39,16 @@ fun SharedHKeyframesScreen(
         return
     }
 
+    // key 只取业务标识（分组名 / 视频码），列表增删后未变更项仍是同一个 key，
+    // 不会因下标位移被整体重建；同名的重复项才追加出现序号，避免 LazyColumn key 冲撞。
+    val keys = remember(items) { items.toStableKeys() }
     LazyColumn(
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         itemsIndexed(
             items = items,
-            key = { index, item ->
-                when (item) {
-                    is HKeyframeHeader -> "header-$index-${item.title}"
-                    is HKeyframeEntity -> "entity-$index-${item.videoCode}-${item.author}"
-                    else -> "other-$index"
-                }
-            },
+            key = { index, _ -> keys[index] },
         ) { _, item ->
             when (item) {
                 is HKeyframeHeader -> SharedHeader(item)
@@ -111,6 +109,24 @@ private fun SharedEntityCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * 列表项的稳定 key：分组头用分组名，关键帧用视频码；只有同名重复项才追加出现序号，
+ * 保证既不复用下标（增删会整体重建），也不会出现重复 key 崩溃。
+ */
+private fun List<HKeyframeType>.toStableKeys(): List<String> {
+    val occurrences = HashMap<String, Int>()
+    return map { item ->
+        val base = when (item) {
+            is HKeyframeHeader -> "header:${item.title}"
+            is HKeyframeEntity -> "entity:${item.videoCode}"
+            else -> "other:${item.itemType}"
+        }
+        val seen = occurrences.getOrDefault(base, 0)
+        occurrences[base] = seen + 1
+        if (seen == 0) base else "$base#$seen"
     }
 }
 
