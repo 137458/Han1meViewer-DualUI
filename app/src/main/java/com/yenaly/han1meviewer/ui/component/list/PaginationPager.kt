@@ -47,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
+import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -363,13 +364,15 @@ private fun calculatePagination(current: Int, total: Int, maxVisible: Int): List
     return result
 }
 
-@Composable
 @Preview(showBackground = true)
-fun PaginationPagerPreview(){
-    PaginationPager(
-        currentPage =2,
-        totalPages = 10,
-        onPageSelected = {},
-        maxVisiblePages = 6
-    )
+@Composable
+private fun PaginationPagerPreview() {
+    ComponentPreview {
+        PaginationPager(
+            currentPage = 2,
+            totalPages = 10,
+            onPageSelected = {},
+            maxVisiblePages = 5,
+        )
+    }
 }

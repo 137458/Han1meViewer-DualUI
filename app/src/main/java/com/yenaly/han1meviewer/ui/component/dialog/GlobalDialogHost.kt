@@ -1,9 +1,9 @@
 package com.yenaly.han1meviewer.ui.component.dialog
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.ui.component.dialog.GlobalDialogs.dismiss
 import com.yenaly.han1meviewer.ui.component.dialog.GlobalDialogs.show
 import java.util.concurrent.atomic.AtomicLong
@@ -68,7 +68,7 @@ object GlobalDialogs {
 
 @Composable
 fun GlobalDialogHost() {
-    val queue by GlobalDialogs.queue.collectAsState()
+    val queue by GlobalDialogs.queue.collectAsStateWithLifecycle()
     // 串行展示：只渲染队首，关闭（出队）后才轮到下一个
     val head = queue.firstOrNull() ?: return
     val windowHeightPx = LocalWindowInfo.current.containerSize.height

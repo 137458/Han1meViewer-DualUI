@@ -160,11 +160,9 @@ private fun CouiFloatingTopBarTextAction(
     modifier: Modifier,
     color: Color,
 ) {
+    // 触达区由库的 minimumInteractiveComponentSize() 保证（48dp），不再叠加 defaultMinSize。
     TopAppBarButton(
-        modifier = modifier.defaultMinSize(
-            minWidth = CouiDimens.MinTouchTarget,
-            minHeight = CouiDimens.MinTouchTarget,
-        ),
+        modifier = modifier,
         onClick = onClick,
         text = true,
         style = CouiTopAppBarButtonDefaults.style().copy(contentColor = color),
@@ -225,11 +223,9 @@ private fun CouiFloatingTopBarAction(
     enabled: Boolean,
     badgeCount: Int,
 ) {
+    // 触达区由库的 minimumInteractiveComponentSize() 保证（48dp），不再叠加 defaultMinSize。
     TopAppBarButton(
-        modifier = modifier.defaultMinSize(
-            minWidth = CouiDimens.MinTouchTarget,
-            minHeight = CouiDimens.MinTouchTarget,
-        ),
+        modifier = modifier,
         onClick = onClick,
         enabled = enabled,
     ) {

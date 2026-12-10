@@ -20,9 +20,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-@Preview
 @Composable
 fun SittingCatLoadingAnimation(
     modifier: Modifier = Modifier,
@@ -44,7 +44,7 @@ fun SittingCatLoadingAnimation(
     // 无限动画每帧只重绘：角度在绘制阶段读取，路径复用同一实例并 rewind，不产生每帧分配
     val path = remember { Path() }
 
-    Canvas(modifier = modifier.size(200.dp)) {
+    Canvas(modifier = modifier) {
         val scaleX = size.width / 200f
         val scaleY = size.height / 200f
 
@@ -108,5 +108,13 @@ fun SittingCatLoadingAnimation(
                 color = catColor,
             )
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 200, heightDp = 200)
+@Composable
+private fun SittingCatLoadingAnimationPreview() {
+    ComponentPreview {
+        SittingCatLoadingAnimation(modifier = Modifier.size(200.dp))
     }
 }

@@ -64,7 +64,7 @@ fun rememberCardResponsiveWidth(
         val configuredItemsToShow = if (cardCountConfig != null) {
             cardCountConfig.countForWidthDp(availableWidth.value.toInt())
         } else {
-            val estimatedCardWidth = 160.dp
+            val estimatedCardWidth = VideoNormalCardMinWidth
             maxOf(1f, ((availableWidth - (horizontalPadding * 2)) / (estimatedCardWidth + itemSpacing)))
         }
 

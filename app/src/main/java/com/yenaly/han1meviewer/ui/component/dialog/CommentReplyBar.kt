@@ -37,7 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.ReportReason
-import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
+import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldStateWithSelection
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
@@ -60,7 +61,7 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  * 用于输入评论内容的弹窗，包含输入框和确认/取消按钮。
  *
  * @param text 输入框当前文本状态
- * @param onTextChange 文本变化回调
+ * @param onTextChange 文本变化回调：回写的 [TextFieldValue] 携带输入框当前的光标选区，调用方可直接覆盖自身状态
  * @param onSend 发送回调
  * @param placeholder 输入框 hint
  * @param modifier 组件根节点修饰符：布局与手势修饰符（对齐、`clickable` 等）作用于整条输入栏容器；
@@ -80,8 +81,8 @@ internal fun CommentReplyBar(
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
-    val replyState = rememberSyncedTextFieldState(text.text) { updated ->
-        onTextChange(TextFieldValue(updated))
+    val replyState = rememberSyncedTextFieldStateWithSelection(text.text) { updated, selection ->
+        onTextChange(TextFieldValue(updated, selection))
     }
 
     LaunchedEffect(Unit) {
@@ -251,12 +252,13 @@ internal fun CommentReportDialog(
 
 @Preview
 @Composable
-fun CommentReplyBarPreview() {
-    CommentReplyBar(
-        text = TextFieldValue("文本"),
-        onTextChange = { },
-        onSend = { },
-        placeholder = "这是hint",
-        modifier = Modifier
-    )
+private fun CommentReplyBarPreview() {
+    ComponentPreview {
+        CommentReplyBar(
+            text = TextFieldValue("文本"),
+            onTextChange = { },
+            onSend = { },
+            placeholder = "这是hint",
+        )
+    }
 }

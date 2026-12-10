@@ -26,6 +26,7 @@ import com.yenaly.han1meviewer.logic.state.PagedList
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.logic.state.isLoadingNextPage
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -101,7 +102,7 @@ fun LoadMoreFooter(
 
 @Preview(showBackground = true)
 @Composable
-fun LoadMoreFooterPreview() {
+private fun LoadMoreFooterPreview() {
     var loadMoreState by remember {
         mutableStateOf<PageState<PagedList<Unit>>>(PageState.Loading)
     }
@@ -111,16 +112,18 @@ fun LoadMoreFooterPreview() {
         loadMoreState = PageState.Success(PagedList(Unit, page = 3, hasMore = false))
     }
 
-    LazyColumn {
-        items(20) { index ->
-            Text("Item $index")
-        }
+    ComponentPreview {
+        LazyColumn {
+            items(20) { index ->
+                Text("Item $index")
+            }
 
-        item {
-            LoadMoreFooter(
-                state = loadMoreState,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            item {
+                LoadMoreFooter(
+                    state = loadMoreState,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
@@ -42,7 +43,7 @@ import com.itos.coui.messageinput.MessageInputBar
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
-import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldStateWithSelection
 
 /**
  * ColorOS 评论 / 回复输入条。
@@ -80,7 +81,7 @@ fun CouiCommentReplyBar(
     if (Build.VERSION.SDK_INT >= CouiMaterialTier.FLOATING_MIN_SDK) {
         CouiFloatingReplyBar(
             text = text.text,
-            onTextChange = { updated -> onTextChange(TextFieldValue(updated)) },
+            onTextChange = { updated, selection -> onTextChange(TextFieldValue(updated, selection)) },
             placeholder = placeholder,
             onSend = onSend,
             modifier = focusModifier,
@@ -88,7 +89,7 @@ fun CouiCommentReplyBar(
     } else {
         CouiFlatReplyBar(
             value = text.text,
-            onValueChange = { onTextChange(TextFieldValue(it)) },
+            onValueChange = { updated, selection -> onTextChange(TextFieldValue(updated, selection)) },
             placeholder = placeholder,
             onSend = onSend,
             modifier = focusModifier,
@@ -100,12 +101,12 @@ fun CouiCommentReplyBar(
 @Composable
 private fun CouiFloatingReplyBar(
     text: String,
-    onTextChange: (String) -> Unit,
+    onTextChange: (String, TextRange) -> Unit,
     placeholder: String,
     onSend: () -> Unit,
     modifier: Modifier,
 ) {
-    val state = rememberSyncedTextFieldState(text, onTextChange)
+    val state = rememberSyncedTextFieldStateWithSelection(text, onTextChange)
     // 输入条只在回复/写评论时出现。CouiFloatingRenderer 没有公开的释放 API（内部只持有
     // RenderEffect 与 RuntimeShader），实例随组合销毁由 GC 回收，这里不注册 DisposableEffect。
     val renderer = remember { CouiFloatingRenderer() }
@@ -145,13 +146,15 @@ private fun CouiFloatingReplyBar(
 @Composable
 private fun CouiFlatReplyBar(
     value: String,
-    onValueChange: (String) -> Unit,
+    onValueChange: (String, TextRange) -> Unit,
     placeholder: String,
     onSend: () -> Unit,
     modifier: Modifier,
 ) {
     val scheme = CouiTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
+    // 降级分支同样走选区回写：外部 TextFieldValue 的光标位置不能被每次按键重置。
+    val state = rememberSyncedTextFieldStateWithSelection(value, onValueChange)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -160,8 +163,7 @@ private fun CouiFlatReplyBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CouiTextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = state,
             placeholder = placeholder,
             modifier = Modifier.weight(1f),
             singleLine = false,

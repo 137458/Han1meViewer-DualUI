@@ -15,15 +15,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -281,6 +277,10 @@ fun GlobalToastHost(modifier: Modifier = Modifier) {
             }
         }
 
+        // decorFitsSystemWindows = true 时对话框窗口自身已避让系统栏，内容区原点即系统栏内缘；
+        // 再叠 windowInsetsPadding 在 inset 已被窗口消费时恒为 0，未消费的窗口配置下则会叠成双倍留白。
+        // 顶部 / 底部 Toast 的离边距统一由这里的 60dp 承担：它量的是距系统栏内缘的距离，
+        // 与改动前「系统栏 + 60dp」的常规观感一致；居中 Toast 不带任何边距。
         Box(modifier = modifier.fillMaxSize()) {
             ToastColumn(
                 toasts = rendered.filter { it.position == GlobalToasts.ToastPosition.TOP },
@@ -289,7 +289,6 @@ fun GlobalToastHost(modifier: Modifier = Modifier) {
                 onExitFinished = { id -> rendered.removeAll { it.id == id } },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(top = 60.dp),
             )
             ToastColumn(
@@ -306,7 +305,6 @@ fun GlobalToastHost(modifier: Modifier = Modifier) {
                 onExitFinished = { id -> rendered.removeAll { it.id == id } },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(bottom = 60.dp),
             )
         }

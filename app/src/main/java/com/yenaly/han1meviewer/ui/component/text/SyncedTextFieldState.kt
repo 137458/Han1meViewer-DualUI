@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.text.TextRange
 
 /**
  * 把外部以 `String` 持有的输入值与 Miuix `TextField(state)` 双向同步。
@@ -21,6 +22,24 @@ import androidx.compose.runtime.snapshotFlow
 fun rememberSyncedTextFieldState(
     value: String,
     onValueChange: (String) -> Unit,
+): TextFieldState = rememberSyncedTextFieldStateInternal(value) { text, _ -> onValueChange(text) }
+
+/**
+ * 同 [rememberSyncedTextFieldState]，但回写时额外带上内部 [TextFieldState] 的当前光标选区。
+ *
+ * 供外部以 `TextFieldValue` 持有输入的调用方使用：只回写字符串会让调用方每次按键都把选区
+ * 重置为 [TextRange.Zero]，光标被拽回开头。
+ */
+@Composable
+fun rememberSyncedTextFieldStateWithSelection(
+    value: String,
+    onValueChange: (String, TextRange) -> Unit,
+): TextFieldState = rememberSyncedTextFieldStateInternal(value, onValueChange)
+
+@Composable
+private fun rememberSyncedTextFieldStateInternal(
+    value: String,
+    onValueChange: (String, TextRange) -> Unit,
 ): TextFieldState {
     val state = rememberTextFieldState(initialText = value)
     val currentValue by rememberUpdatedState(value)
@@ -34,7 +53,7 @@ fun rememberSyncedTextFieldState(
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }.collect { text ->
             if (text != currentValue) {
-                currentOnValueChange(text)
+                currentOnValueChange(text, state.selection)
             }
         }
     }

@@ -75,7 +75,7 @@ fun SelectableTag(
 
 @Preview
 @Composable
-fun SelectableTagPreview() {
+private fun SelectableTagPreview() {
     ComponentPreview {
         Column {
             SelectableTag(

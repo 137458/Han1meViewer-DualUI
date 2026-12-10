@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +21,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -84,7 +84,7 @@ fun ActionPromptHost(
     modifier: Modifier = Modifier,
     bottomBarOccupiedHeight: Dp = 0.dp,
 ) {
-    val prompt by ActionPrompts.prompt.collectAsState()
+    val prompt by ActionPrompts.prompt.collectAsStateWithLifecycle()
     val current = prompt ?: return
 
     // 底栏显隐跟底栏自身同一条默认弹簧（stiffness/阻尼都取库默认），提示条才跟着胶囊一起
