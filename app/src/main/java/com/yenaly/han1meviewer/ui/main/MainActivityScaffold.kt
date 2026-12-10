@@ -42,6 +42,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.coui.component.CouiBarItem
 import com.yenaly.han1meviewer.ui.coui.component.CouiBodyBackdropHandle
 import com.yenaly.han1meviewer.ui.coui.component.CouiFloatingBar
+import com.yenaly.han1meviewer.ui.coui.component.CouiNavigationRail
 import com.yenaly.han1meviewer.ui.coui.component.couiBodyBackdrop
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiBodyBackdrop
 import com.yenaly.han1meviewer.ui.navigation.MainTopLevelDestination
@@ -83,8 +84,8 @@ val LocalNavigationSuiteBottomInset = compositionLocalOf<Dp> { 0.dp }
  *   底栏自身不再铺一层不透明采样背景。
  *
  * 窄宽度（< 600dp）下按 [LocalUiSkin] 切换底栏：HyperOS 使用 Miuix [FloatingNavigationBar]，
- * ColorOS 使用包装层 [CouiFloatingBar]。中等宽度起换成侧边 Miuix [NavigationRail]，
- * 展开宽度（≥ 840dp）下导航轨自动展开标签。
+ * ColorOS 使用包装层 [CouiFloatingBar]。中等宽度起换成侧轨，同样按皮肤分派：HyperOS 用
+ * Miuix [NavigationRail]，ColorOS 用 [CouiNavigationRail]；展开宽度（≥ 840dp）下侧轨显示标签。
  *
  * 详情页通过 [showNavigationSuite] 控制导航组件显示或隐藏。
  *
@@ -245,21 +246,41 @@ fun MainActivityScaffold(
         CompositionLocalProvider(LocalNavigationSuiteBottomInset provides navigationSuiteBottomInset) {
             Row(modifier = Modifier.fillMaxSize()) {
                 if (!isBottomNavigation && showNavigationSuite) {
-                    NavigationRail(
-                        state = railState,
-                        modifier = Modifier.fillMaxHeight(),
-                        // 外壳的 contentWindowInsets 取零，侧轨保留自己的系统栏与挖孔避让。
-                        defaultWindowInsetsPadding = true,
-                        expandContentDescription = stringResource(R.string.expand_navigation),
-                        collapseContentDescription = stringResource(R.string.collapse_navigation),
-                    ) {
-                        MainTopLevelDestination.entries.forEach { destination ->
-                            NavigationRailItem(
-                                selected = selectedDestination == destination,
-                                onClick = { onDestinationSelected(destination) },
-                                icon = destination.icon,
-                                label = stringResource(destination.titleRes),
-                            )
+                    // 侧轨同样按皮肤分派：ColorOS 走 COUI 薄侧轨，其余走 Miuix 导航轨。
+                    // 两套侧轨共用同一份目的地图标、选中判定与点击回调，登录守卫
+                    // 仍由 onDestinationSelected 在调用方执行。
+                    if (isColorOs) {
+                        CouiNavigationRail(
+                            items = MainTopLevelDestination.entries.map { destination ->
+                                CouiBarItem(
+                                    key = destination,
+                                    label = stringResource(destination.titleRes),
+                                    icon = destination.icon,
+                                )
+                            },
+                            selectedKey = selectedDestination,
+                            onSelect = { key ->
+                                (key as? MainTopLevelDestination)?.let(onDestinationSelected)
+                            },
+                            expanded = isExpandedWidth,
+                        )
+                    } else {
+                        NavigationRail(
+                            state = railState,
+                            modifier = Modifier.fillMaxHeight(),
+                            // 外壳的 contentWindowInsets 取零，侧轨保留自己的系统栏与挖孔避让。
+                            defaultWindowInsetsPadding = true,
+                            expandContentDescription = stringResource(R.string.expand_navigation),
+                            collapseContentDescription = stringResource(R.string.collapse_navigation),
+                        ) {
+                            MainTopLevelDestination.entries.forEach { destination ->
+                                NavigationRailItem(
+                                    selected = selectedDestination == destination,
+                                    onClick = { onDestinationSelected(destination) },
+                                    icon = destination.icon,
+                                    label = stringResource(destination.titleRes),
+                                )
+                            }
                         }
                     }
                 }
@@ -317,6 +338,20 @@ private fun MainActivityScaffoldPhonePreview() {
 @Composable
 private fun MainActivityScaffoldTabletPreview() {
     ComponentPreview {
+        MainActivityScaffold(
+            selectedDestination = MainTopLevelDestination.ContentLibrary,
+            showNavigationSuite = true,
+            onDestinationSelected = { true },
+        ) {
+            Box(modifier = Modifier.fillMaxSize())
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 1000, heightDp = 700)
+@Composable
+private fun MainActivityScaffoldColorOsTabletPreview() {
+    ComponentPreview(uiSkin = UiSkin.COLOROS) {
         MainActivityScaffold(
             selectedDestination = MainTopLevelDestination.ContentLibrary,
             showNavigationSuite = true,
