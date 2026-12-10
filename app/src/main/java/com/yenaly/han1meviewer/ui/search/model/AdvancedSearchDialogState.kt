@@ -24,6 +24,8 @@ sealed interface AdvancedSearchDialogState {
         val broad: Boolean,
         val onSave: (Set<SearchOption>, Boolean) -> Unit,
         val onReset: () -> Unit,
+        /** 是否展示「模糊搜索」开关；它是标签配对口径，品牌这类单一分组不需要。 */
+        val showFuzzySearch: Boolean = true,
     ) : AdvancedSearchDialogState
 
     data class ReleaseDate(

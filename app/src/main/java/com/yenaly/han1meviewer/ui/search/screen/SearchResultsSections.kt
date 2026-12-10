@@ -40,6 +40,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
+import com.yenaly.han1meviewer.ui.search.model.searchDateLabel
 import com.yenaly.han1meviewer.ui.search.viewmodel.SearchViewModel
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
@@ -218,9 +219,12 @@ internal fun ActiveSearchCriteria(
                 onClick = onClearSort,
             )
         }
-        filter.releaseDate?.let {
+        filter.releaseDate?.let { rawDate ->
+            // 展示文案随语言变化；filter.releaseDate 本身是发给服务端的固定口径，只作非空判据
+            val label = searchDateLabel(viewModel.approxTime, viewModel.year, viewModel.month)
+                ?: rawDate
             CriteriaChip(
-                label = "${stringResource(R.string.release_date)}: $it",
+                label = "${stringResource(R.string.release_date)}: $label",
                 onClick = onClearDuration,
             )
         }

@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,12 +44,8 @@ fun SearchHistoryList(
         visible = histories.isNotEmpty(),
         enter = fadeIn() + slideInVertically { -it / 2 },
         exit = fadeOut() + slideOutVertically { -it / 2 }) {
-        Column(
-            modifier = modifier
-                .background(
-                    MiuixTheme.colorScheme.background
-                )
-        ) {
+        // 不自铺底色：页面底色是 MiuixTheme.colorScheme.surface，这里再刷一层 background 会压出异色带
+        Column(modifier = modifier) {
             histories.forEach { h ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

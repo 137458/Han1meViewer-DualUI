@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,9 +19,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
@@ -47,7 +50,13 @@ fun <T> WheelLikeColumn(
             style = MiuixTheme.textStyles.title3,
             color = MiuixTheme.colorScheme.primary,
         )
+        // 打开时直接把选中项滚进可视区：列表上限 240dp 只露出约 4 项，选 1990 这类靠前的年份
+        // 以前要手动往上滑才看得到高亮项。放在第 2 行是为了避开顶部 32dp 的淡出边。
+        val listState = rememberLazyListState(
+            initialFirstVisibleItemIndex = (values.indexOf(selectedValue) - 1).coerceAtLeast(0),
+        )
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .heightIn(max = 240.dp)
                 .fadingEdges(fadeHeight = 32.dp),
@@ -111,7 +120,7 @@ fun WheelLikeColumnPreview(){
         Row {
             WheelLikeColumn(
                 modifier = Modifier.weight(1f),
-                title = "Year",
+                title = stringResource(R.string.year),
                 values = (1990..2026).toList(),
                 selectedValue = 1992,
                 label = { value -> value.toString() },
@@ -119,7 +128,7 @@ fun WheelLikeColumnPreview(){
             )
             WheelLikeColumn(
                 modifier = Modifier.weight(1f),
-                title = "Month",
+                title = stringResource(R.string.month),
                 values = (1..12).toList(),
                 selectedValue = 2,
                 label = { value -> value.toString() },

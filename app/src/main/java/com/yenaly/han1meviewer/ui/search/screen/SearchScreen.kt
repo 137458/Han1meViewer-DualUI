@@ -32,21 +32,20 @@ import com.yenaly.han1meviewer.ui.component.layout.CollapsingHeaderBox
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
+import com.yenaly.han1meviewer.ui.search.model.SearchIdleState
+import com.yenaly.han1meviewer.ui.search.model.resolveSearchIdleState
+import com.yenaly.han1meviewer.ui.search.model.searchSuggestions
 import com.yenaly.han1meviewer.ui.search.viewmodel.SearchViewModel
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 // ─────────────────────────────────────────────
 // 搜索主屏幕
 // ─────────────────────────────────────────────
 
-@OptIn(FlowPreview::class)
 @Composable
 fun SearchScreen(
     modifier: Modifier = Modifier,
@@ -61,7 +60,8 @@ fun SearchScreen(
     val searchResults = searchState.dataOrNull?.items?.list.orEmpty()
 
     var searchQuery by rememberSaveable(initialQuery) { mutableStateOf(initialQuery ?: "") }
-    var histories by remember { mutableStateOf<List<SearchHistoryEntity>>(emptyList()) }
+    // null = 历史/联想还没查回来：正文据此留白，避免先闪一帧空态
+    var histories by remember { mutableStateOf<List<SearchHistoryEntity>?>(null) }
     var hasSearched by rememberSaveable(initialQuery) { mutableStateOf(false) }
     var isSearchFocused by remember { mutableStateOf(false) }
     var isCriteriaVisible by rememberSaveable { mutableStateOf(true) }
@@ -164,6 +164,9 @@ fun SearchScreen(
         if (effect !is SearchViewModel.SearchEffect.NewSearchStarted) return@UiEffectHost
         hasSearched = true
         searchQuery = viewModel.query.orEmpty()
+        // 新搜索已经开始，键盘不该再占着正文
+        focusMgr.clearFocus()
+        kb?.hide()
         // 回到顶部；不再调用 VM（请求已由 triggerNewSearch 发出）
         viewModel.gridFirstVisibleItemIndex = 0
         viewModel.gridFirstVisibleItemScrollOffset = 0
@@ -179,22 +182,27 @@ fun SearchScreen(
         }
     }
 
-    // 历史建议防抖
-    @OptIn(FlowPreview::class)
-    LaunchedEffect(searchQuery) {
-        if (searchQuery.isNotBlank()) {
-            delay(300.milliseconds); viewModel.loadAllSearchHistories(searchQuery).collect { histories = it }
-        } else {
-            viewModel.loadAllSearchHistories().collect { histories = it.take(10) }
-        }
+    // 最近搜索 / 联想：关键词停顿 300ms 后才查一次 Room（防抖、去重、剔除当前输入都在 searchSuggestions 内）
+    LaunchedEffect(Unit) {
+        snapshotFlow { searchQuery }
+            .searchSuggestions(debounceMillis = 300L) { keyword ->
+                viewModel.loadAllSearchHistories(keyword)
+            }
+            .collect { histories = it }
     }
 
-    LaunchedEffect(initialQuery, hasSearchResults) {
-        if (initialQuery.isNullOrBlank() && !hasAdvancedFilters() && !hasSearchResults) {
+    // 焦点请求是一次性的 UI 意图，只在首次进入搜索页时发生一次。
+    // 旧实现把它挂在 hasSearchResults 上：提交搜索会先 clearHanimeSearchResult() 清空结果集，
+    // hasSearchResults 由 true 落回 false，同一个 effect 便重新触发 requestFocus，加载期间键盘二次弹出。
+    var hasRequestedInitialFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(initialQuery) {
+        if (hasRequestedInitialFocus) return@LaunchedEffect
+        hasRequestedInitialFocus = true
+        // 已经提交过搜索（含 rememberSaveable 恢复的状态）时不再抢焦点：0 结果的搜索页返回时不该弹出键盘
+        if (initialQuery.isNullOrBlank() && !hasSearched &&
+            !hasAdvancedFilters() && !hasSearchResults
+        ) {
             focusReq.requestFocus()
-        } else {
-            focusMgr.clearFocus()
-            kb?.hide()
         }
     }
 
@@ -313,8 +321,10 @@ fun SearchScreen(
         ) { contentPaddingTop ->
             HanimePullToRefreshBox(
                 isRefreshing = searchState.isPullRefreshing,
-                onRefresh = { executeSearch(1) },
+                // 未搜索态没有结果集可刷新：此前下拉会用空条件发一次请求，结果因 hasSearched=false 永不渲染
+                onRefresh = { if (hasSearched) executeSearch(1) },
                 modifier = Modifier.fillMaxSize(),
+                enabled = hasSearched,
                 indicatorTopPadding = contentPaddingTop,
             ) {
                 if (hasSearched) {
@@ -350,31 +360,41 @@ fun SearchScreen(
                             )
                         }
                     }
-                } else if (searchQuery.isBlank() && histories.isNotEmpty()) {
-                    // 未搜索 + 搜索框为空 → 显示历史
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = contentPaddingTop),
-                    ) {
-                        Text(
-                            stringResource(R.string.recent_searches),
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                } else {
+                    // 未搜索态：有关键词显示联想，无关键词显示最近搜索，两者都没有时给引导空态而不是一片空白
+                    when (val idleState = resolveSearchIdleState(searchQuery, histories)) {
+                        SearchIdleState.Loading -> Unit
+
+                        SearchIdleState.Empty -> EmptyContent(
+                            hint = stringResource(R.string.search_video_hint),
                         )
-                        SearchHistoryList(
-                            histories,
-                            { query ->
-                                searchQuery = query; hasSearched = true; viewModel.query =
-                                query; focusMgr.clearFocus(); kb?.hide(); viewModel.insertSearchHistory(
-                                SearchHistoryEntity(query = query)
-                            ); doSearch(resetScroll = true)
-                            },
-                            { h ->
-                                viewModel.deleteSearchHistory(h); histories =
-                                histories.filter { it.id != h.id }
-                            })
+
+                        is SearchIdleState.Entries -> Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = contentPaddingTop),
+                        ) {
+                            idleState.titleRes?.let { titleRes ->
+                                Text(
+                                    stringResource(titleRes),
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                                )
+                            }
+                            SearchHistoryList(
+                                idleState.entries,
+                                { query ->
+                                    searchQuery = query; hasSearched = true; viewModel.query =
+                                    query; focusMgr.clearFocus(); kb?.hide(); viewModel.insertSearchHistory(
+                                    SearchHistoryEntity(query = query)
+                                ); doSearch(resetScroll = true)
+                                },
+                                { h ->
+                                    viewModel.deleteSearchHistory(h); histories =
+                                    histories?.filter { it.id != h.id }
+                                })
+                        }
                     }
                 }
             }

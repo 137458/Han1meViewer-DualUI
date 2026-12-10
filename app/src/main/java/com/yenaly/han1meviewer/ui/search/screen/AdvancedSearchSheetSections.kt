@@ -177,26 +177,29 @@ private fun AdvancedSearchMultiChoiceDialog(
                 modifier = Modifier.heightIn(max = rememberDialogContentMaxHeight()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.pair_widely),
-                            style = MiuixTheme.textStyles.title3,
-                            color = MiuixTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.pair_widely_alert),
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                // 模糊搜索是标签配对的口径（「任一标签」而非「全部标签」），品牌分组不展示这个开关
+                if (state.showFuzzySearch) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.pair_widely),
+                                style = MiuixTheme.textStyles.title3,
+                                color = MiuixTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.pair_widely_alert),
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                        PawSwitch(
+                            checked = broad,
+                            onCheckedChange = { broad = it },
                         )
                     }
-                    PawSwitch(
-                        checked = broad,
-                        onCheckedChange = { broad = it },
-                    )
                 }
                 // M3 PrimaryScrollableTabRow + Tab → Miuix TabRow（字符串标签，自带横向滚动）
                 TabRow(
@@ -315,7 +318,7 @@ private fun AdvancedSearchReleaseDateDialog(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         WheelLikeColumn(
-                            title = "Year",
+                            title = stringResource(R.string.year),
                             values = (SEARCH_YEAR_RANGE_START..SEARCH_YEAR_RANGE_END).toList(),
                             selectedValue = selectedYear,
                             modifier = Modifier.weight(1f),
@@ -324,7 +327,7 @@ private fun AdvancedSearchReleaseDateDialog(
                         )
                         if (!yearOnly) {
                             WheelLikeColumn(
-                                title = "Month",
+                                title = stringResource(R.string.month),
                                 values = (1..12).toList(),
                                 selectedValue = selectedMonth,
                                 modifier = Modifier.weight(1f),
@@ -393,6 +396,10 @@ internal fun AdvancedSearchFiltersSection(
     tagChecked: Boolean,
     onClearTag: () -> Unit,
     onOpenTag: () -> Unit,
+    brandTitle: String,
+    brandChecked: Boolean,
+    onClearBrand: () -> Unit,
+    onOpenBrand: () -> Unit,
     releaseDateTitle: String,
     releaseDateChecked: Boolean,
     onClearReleaseDate: () -> Unit,
@@ -428,6 +435,13 @@ internal fun AdvancedSearchFiltersSection(
             modifier = Modifier.weight(1f),
             onLongClick = onClearTag,
             onClick = onOpenTag,
+        )
+        AdvancedSearchChip(
+            title = brandTitle,
+            checked = brandChecked,
+            modifier = Modifier.weight(1f),
+            onLongClick = onClearBrand,
+            onClick = onOpenBrand,
         )
         AdvancedSearchChip(
             title = releaseDateTitle,

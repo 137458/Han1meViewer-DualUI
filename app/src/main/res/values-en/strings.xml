@@ -12,6 +12,11 @@
     <string name="sort_option">Sort Option</string>
     <string name="brand">Brand</string>
     <string name="release_date">Release Date</string>
+    <string name="year">Year</string>
+    <string name="month">Month</string>
+    <string name="search_date_year_month">%1$d/%2$d</string>
+    <string name="search_date_year">%1$d</string>
+    <string name="search_condition_separator"> · </string>
     <string name="duration">Video duration</string>
     <string name="confirm">Confirm</string>
     <string name="cancel">Cancel</string>

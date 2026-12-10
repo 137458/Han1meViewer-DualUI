@@ -26,6 +26,8 @@ import com.yenaly.han1meviewer.logic.model.SearchOption
 import com.yenaly.han1meviewer.logic.model.SearchOption.Companion.flatten
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.search.model.AdvancedSearchDialogState
+import com.yenaly.han1meviewer.ui.search.model.SearchScopeSection
+import com.yenaly.han1meviewer.ui.search.model.searchDateLabel
 import com.yenaly.han1meviewer.ui.search.viewmodel.SearchViewModel
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Surface
@@ -49,6 +51,7 @@ fun AdvancedSearchSheet(
     val typeLabel = stringResource(R.string.type)
     val sortLabel = stringResource(R.string.sort_option)
     val tagLabel = stringResource(R.string.tag)
+    val brandLabel = stringResource(R.string.brand)
     val releaseDateLabel = stringResource(R.string.release_date)
     val durationLabel = stringResource(R.string.duration)
     val tagScopes = remember(viewModel.tags) { buildTagScopeSections(viewModel.tags) }
@@ -80,8 +83,22 @@ fun AdvancedSearchSheet(
     val tagTitle = remember(selectionVersion, tagLabel) {
         if (selectedTagCount > 0) "$tagLabel ($selectedTagCount)" else tagLabel
     }
-    val releaseDateTitle = remember(selectionVersion, releaseDateLabel) {
-        viewModel.getSearchDate()?.let { "$releaseDateLabel: $it" } ?: releaseDateLabel
+    val selectedBrandKeys = remember(selectionVersion) { viewModel.brandMap.flatten() }
+    val selectedBrandCount = remember(selectionVersion) { selectedBrandKeys.size }
+    val selectedBrandOptions = remember(selectionVersion, selectedBrandKeys) {
+        viewModel.brands.filter { it.searchKey in selectedBrandKeys }.toSet()
+    }
+    val brandTitle = remember(selectionVersion, brandLabel) {
+        if (selectedBrandCount > 0) "$brandLabel ($selectedBrandCount)" else brandLabel
+    }
+    // 展示用文案随语言变化；发给服务端的 date 参数仍是 getSearchDate() 的固定口径
+    val releaseDateText = searchDateLabel(
+        approxTime = viewModel.approxTime,
+        year = viewModel.year,
+        month = viewModel.month,
+    )
+    val releaseDateTitle = remember(selectionVersion, releaseDateLabel, releaseDateText) {
+        releaseDateText?.let { "$releaseDateLabel: $it" } ?: releaseDateLabel
     }
     val durationTitle = remember(selectionVersion, durationLabel) {
         selectedOptionValue(viewModel.durations, viewModel.duration)?.let { "$durationLabel: $it" }
@@ -103,10 +120,10 @@ fun AdvancedSearchSheet(
 
     WindowBottomSheet(
         show = sheetVisible,
-        onDismissRequest = {
-            sheetVisible = false
-            onDismiss()
-        },
+        // 只置 show：库在退场动画结束后回调 onDismissFinished，再由路由卸载弹层。
+        // 此前 onDismissRequest 里顺手 onDismiss()，弹层立刻卸载，退出动画根本没有机会播放。
+        onDismissRequest = { sheetVisible = false },
+        onDismissFinished = onDismiss,
     ) {
         Surface(
             modifier = Modifier
@@ -140,7 +157,8 @@ fun AdvancedSearchSheet(
                             onSelectHistory = { history ->
                                 viewModel.restoreSearchMap(history)
                                 viewModel.triggerNewSearch()
-                                onDismiss()
+                                // 走退场动画，动画结束后由 onDismissFinished 卸载
+                                sheetVisible = false
                             },
                         )
                     }
@@ -189,6 +207,25 @@ fun AdvancedSearchSheet(
                                         groupSelectedTagOptions(selected, viewModel.tags)
                                 },
                                 onReset = { viewModel.tagMap.clear() },
+                            )
+                        },
+                        brandTitle = brandTitle,
+                        brandChecked = viewModel.brandMap.isNotEmpty(),
+                        onClearBrand = { updateSelection { viewModel.brandMap.clear() } },
+                        onOpenBrand = {
+                            dialogState = AdvancedSearchDialogState.MultiChoice(
+                                key = "brand",
+                                titleRes = R.string.brand,
+                                scopes = listOf(SearchScopeSection(R.string.brand, viewModel.brands)),
+                                selected = selectedBrandOptions,
+                                broad = viewModel.broad,
+                                // 模糊搜索是标签配对口径，品牌只有一个分组，不展示该开关
+                                showFuzzySearch = false,
+                                onSave = { selected, _ ->
+                                    viewModel.brandMap.clear()
+                                    if (selected.isNotEmpty()) viewModel.brandMap.put(0, selected.toSet())
+                                },
+                                onReset = { viewModel.brandMap.clear() },
                             )
                         },
                         releaseDateTitle = releaseDateTitle,
@@ -243,6 +280,8 @@ fun AdvancedSearchSheet(
                 item {
                     AdvancedSearchActionSection(
                         onSearch = {
+                            // 与历史项一致：先收起弹层，动画结束后才由 onDismissFinished 卸载
+                            sheetVisible = false
                             viewModel.triggerNewSearch()
                             viewModel.insertAdvancedSearchHistory(
                                 viewModel.query,
@@ -256,7 +295,6 @@ fun AdvancedSearchSheet(
                                 viewModel.brandMap.flatten().map { SearchOption(searchKey = it) }
                                     .toSet(),
                             )
-                            onDismiss()
                         },
                     )
                 }

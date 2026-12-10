@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.HanimeAdvancedSearchHistoryEntity
@@ -33,7 +34,9 @@ fun AdvancedSearchHistoryCard(
     val duration = stringResource(R.string.duration)
     val tag = stringResource(R.string.tag)
     val brand = stringResource(R.string.brand)
-    val conditions = remember(history) {
+    // 分隔符随语言走（zh/ja 用「、」，en 用「 · 」），不再硬编码 " || "
+    val separator = stringResource(R.string.search_condition_separator)
+    val conditions = remember(history, separator) {
         buildList {
             history.genre?.takeIf { it.isNotBlank() }?.let { add("$type: $it") }
             history.sort?.takeIf { it.isNotBlank() }?.let { add("$sortOption: $it") }
@@ -42,7 +45,7 @@ fun AdvancedSearchHistoryCard(
             history.duration?.takeIf { it.isNotBlank() }?.let { add("$duration: $it") }
             if (!history.tags.isNullOrBlank()) add("$tag: ${history.tags}")
             if (!history.brands.isNullOrBlank()) add("$brand: ${history.brands}")
-        }.joinToString(" || ")
+        }.joinToString(separator)
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -70,6 +73,8 @@ fun AdvancedSearchHistoryCard(
                         text = conditions,
                         style = MiuixTheme.textStyles.footnote1,
                         maxLines = 2,
+                        // 长条件在第二行末尾显示省略号，而不是被硬截断
+                        overflow = TextOverflow.Ellipsis,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
