@@ -14,6 +14,17 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
+ * 交给 Miuix 对话框 summary 槽的最大正文长度（字符）。
+ *
+ * summary 不可滚动，库在小屏也不会限高，因此超过该阈值或含换行的正文仍走 [DialogBody]。
+ */
+private const val DIALOG_SUMMARY_MAX_LENGTH = 200
+
+/** 正文能否走 [WindowDialog] 的 summary 槽：短单段文本 = 居中 body1 + 12dp 下边距。 */
+private fun isShortSummary(message: String): Boolean =
+    message.length <= DIALOG_SUMMARY_MAX_LENGTH && !message.contains('\n')
+
+/**
  * 弹窗骨架：同一份正文与底部动作按 [LocalUiSkin] 分派到 Miuix [WindowDialog] 或 COUI [Dialog]。
  *
  * 两个分支只共享正文与动作声明，窗口尺寸、圆角、按钮排布由所属库的令牌决定，这里不写裸 dp。
@@ -59,14 +70,20 @@ internal fun SkinDialogFrame(
         )
     } else {
         val dismissProof = rememberDismissProofShow()
+        // 短正文交给库的 summary 槽（居中 + body1 + onSurfaceSecondary + 12dp 下边距），
+        // 与 Miuix 原生对话框一致；[content] 非空时正文归调用方，message 不再占用 summary。
+        val summary = if (content == null) message?.takeIf(::isShortSummary) else null
         WindowDialog(
             show = visible && dismissProof.value,
             title = title,
+            summary = summary,
             onDismissRequest = { if (cancelable) onDismissRequest() else dismissProof.value = false },
         ) {
-            val body: (@Composable () -> Unit)? = content ?: message?.let { text ->
-                { DialogBody(windowHeightPx) { Text(text = text) } }
-            }
+            val body: (@Composable () -> Unit)? = content ?: message
+                ?.takeIf { summary == null }
+                ?.let { text ->
+                    { DialogBody(windowHeightPx) { Text(text = text) } }
+                }
             body?.invoke()
             DialogActions(actions)
         }

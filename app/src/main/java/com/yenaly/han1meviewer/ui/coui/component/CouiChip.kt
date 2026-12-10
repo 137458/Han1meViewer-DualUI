@@ -83,12 +83,17 @@ private fun CouiChipRowFloating(
     backdrop: CouiBackdrop,
     modifier: Modifier,
 ) {
+    // 选中态显式传强调色：库默认 null = 保留中性玻璃，会和 API < 34 的强调色实心胶囊、
+    // 以及底栏 CouiFloatingBar 的选中色对不上。
+    val scheme = CouiTheme.colorScheme
     ChipTabRow(
         modifier = modifier.fillMaxWidth(),
         items = items.mapIndexed { index, label -> CouiChipTabItem(index, label) },
         selectedKey = selectedIndex,
         onSelectedKeyChange = { key -> onSelect(key as Int) },
         backdrop = backdrop,
+        selectedColor = scheme.accent,
+        selectedContentColor = scheme.onAccent,
     )
 }
 

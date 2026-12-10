@@ -51,8 +51,9 @@ import com.yenaly.han1meviewer.ui.search.model.AdvancedSearchDialogState
 import com.yenaly.han1meviewer.ui.search.model.SearchScopeSection
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -201,8 +202,8 @@ private fun AdvancedSearchMultiChoiceDialog(
                         )
                     }
                 }
-                // M3 PrimaryScrollableTabRow + Tab → Miuix TabRow（字符串标签，自带横向滚动）
-                TabRow(
+                // M3 PrimaryScrollableTabRow + Tab → Miuix TabRowWithContour（字符串标签，自带横向滚动 + 轮廓光）
+                TabRowWithContour(
                     tabs = state.scopes.map { stringResource(it.titleRes) },
                     selectedTabIndex = pagerState.currentPage,
                     onTabSelected = { index ->
@@ -240,6 +241,39 @@ private fun AdvancedSearchMultiChoiceDialog(
             }
         },
     )
+}
+
+/**
+ * 年 / 月滚轮：标题 + Miuix [NumberPicker]。
+ *
+ * [NumberPicker] 没有标题槽，标题按原来的 title3 + primary 样式留在外层；
+ * 吸附、中心项高亮与「打开即定位到选中项」都由库的 value / range 决定，不再自写列表。
+ */
+@Composable
+private fun NumberWheelColumn(
+    title: String,
+    range: IntRange,
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            text = title,
+            style = MiuixTheme.textStyles.title3,
+            color = MiuixTheme.colorScheme.primary,
+        )
+        NumberPicker(
+            value = value,
+            onValueChange = onValueChange,
+            range = range,
+            label = { it.toString() },
+        )
+    }
 }
 
 @Composable
@@ -317,22 +351,20 @@ private fun AdvancedSearchReleaseDateDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        WheelLikeColumn(
+                        NumberWheelColumn(
                             title = stringResource(R.string.year),
-                            values = (SEARCH_YEAR_RANGE_START..SEARCH_YEAR_RANGE_END).toList(),
-                            selectedValue = selectedYear,
+                            range = SEARCH_YEAR_RANGE_START..SEARCH_YEAR_RANGE_END,
+                            value = selectedYear,
                             modifier = Modifier.weight(1f),
-                            label = { value -> value.toString() },
-                            onSelect = { selectedYear = it },
+                            onValueChange = { selectedYear = it },
                         )
                         if (!yearOnly) {
-                            WheelLikeColumn(
+                            NumberWheelColumn(
                                 title = stringResource(R.string.month),
-                                values = (1..12).toList(),
-                                selectedValue = selectedMonth,
+                                range = 1..12,
+                                value = selectedMonth,
                                 modifier = Modifier.weight(1f),
-                                label = { value -> value.toString() },
-                                onSelect = { selectedMonth = it },
+                                onValueChange = { selectedMonth = it },
                             )
                         }
                     }

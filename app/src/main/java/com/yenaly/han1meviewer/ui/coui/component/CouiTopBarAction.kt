@@ -38,6 +38,7 @@ import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiContentColor
+import com.itos.coui.topappbar.CouiTopAppBarButtonDefaults
 import com.itos.coui.topappbar.TopAppBarButton
 
 /**
@@ -88,13 +89,54 @@ fun CouiTopBarAction(
     )
 }
 
-/** 顶栏文字操作：COUI 未提供顶栏文字按钮，按其胶囊几何 + 工具栏反馈拼装。 */
+/**
+ * 顶栏文字操作：API 34 起用 COUI 的文字形态 [TopAppBarButton]（浮动材质 + 聚光 + 按压位移 + 投影），
+ * 低于该版本退化成同几何的胶囊按钮。
+ *
+ * 文字排版仍走 [CouiTextKind.ItemTitle]：库的文字按钮默认 textStyle 是 body（16sp normal），
+ * 与顶栏图标的既有字重不一致，这里保留原字重、只借用库的材质与反馈。
+ */
 @Composable
 fun CouiTopBarTextAction(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = LocalCouiContentColor.current,
+) {
+    if (Build.VERSION.SDK_INT >= 34) {
+        CouiFloatingTopBarTextAction(text, onClick, modifier, color)
+    } else {
+        CouiFlatTopBarTextAction(text, onClick, modifier, color)
+    }
+}
+
+@RequiresApi(34)
+@Composable
+private fun CouiFloatingTopBarTextAction(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    color: Color,
+) {
+    TopAppBarButton(
+        modifier = modifier.defaultMinSize(
+            minWidth = CouiDimens.MinTouchTarget,
+            minHeight = CouiDimens.MinTouchTarget,
+        ),
+        onClick = onClick,
+        text = true,
+        style = CouiTopAppBarButtonDefaults.style().copy(contentColor = color),
+    ) {
+        Text(text = text, kind = CouiTextKind.ItemTitle, color = color)
+    }
+}
+
+@Composable
+private fun CouiFlatTopBarTextAction(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    color: Color,
 ) {
     val interaction = remember { MutableInteractionSource() }
     Box(
