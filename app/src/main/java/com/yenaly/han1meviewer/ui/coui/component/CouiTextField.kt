@@ -35,6 +35,9 @@ import com.itos.coui.theme.CouiTheme
  *
  * COUI-Kit 没有公开 TextField，这里按 COUI 材质用 Foundation `BasicTextField(state)` 拼装：
  * 单行为胶囊、多行为 12dp 圆角，容器底色 + 描边，光标取主题强调色。
+ *
+ * @param lineLimits 多行输入的行数约束；为 null 时按 [singleLine] 取单行或不限行。
+ *   多行场景应传入带 `maxHeightInLines` 的 [TextFieldLineLimits.MultiLine]，否则输入越长容器越高。
  */
 @Composable
 fun CouiTextField(
@@ -44,6 +47,7 @@ fun CouiTextField(
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     outputTransformation: OutputTransformation? = null,
+    lineLimits: TextFieldLineLimits? = null,
 ) {
     val scheme = CouiTheme.colorScheme
     val shape = remember(singleLine) {
@@ -70,7 +74,8 @@ fun CouiTextField(
             textStyle = CouiTheme.typography.body.copy(color = scheme.onSurface),
             cursorBrush = SolidColor(scheme.accent),
             keyboardOptions = keyboardOptions,
-            lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
+            lineLimits = lineLimits
+                ?: if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
             outputTransformation = outputTransformation,
         )
     }
@@ -88,6 +93,7 @@ fun CouiTextField(
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     outputTransformation: OutputTransformation? = null,
+    lineLimits: TextFieldLineLimits? = null,
 ) {
     val state = rememberTextFieldState(initialText = value)
     val latestValue by rememberUpdatedState(value)
@@ -112,5 +118,6 @@ fun CouiTextField(
         singleLine = singleLine,
         keyboardOptions = keyboardOptions,
         outputTransformation = outputTransformation,
+        lineLimits = lineLimits,
     )
 }

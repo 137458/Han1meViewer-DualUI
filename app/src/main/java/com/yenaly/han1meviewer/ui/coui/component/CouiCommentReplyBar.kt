@@ -165,6 +165,11 @@ private fun CouiFlatReplyBar(
             placeholder = placeholder,
             modifier = Modifier.weight(1f),
             singleLine = false,
+            // 与 API 34 的 MessageInputBar 对齐：多行输入最多撑到 5 行，避免长文本把发送按钮挤出屏幕。
+            lineLimits = TextFieldLineLimits.MultiLine(
+                minHeightInLines = 1,
+                maxHeightInLines = 5,
+            ),
         )
         Spacer(Modifier.width(CouiDimens.Space8))
         Box(
