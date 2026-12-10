@@ -54,6 +54,8 @@ fun CouiSettingsCategoryScreen(key: SettingsCategoryRoute) {
         title = stringResource(category.titleRes),
         onBack = { navigator.couiGoBack() },
     ) { padding ->
+        // 正文复用 HyperOS 的分类设置页（8 个分类共用同一复合屏），滚动节点在它内部且
+        // 不接受 contentPadding，这里只能整块让出页面壳的 padding：本页顶栏无正文采样对象属预期。
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (activity == null) {
                 // 分类页需要 activity.appSession（版本检查/重启）与备份导出，缺宿主时明确降级。

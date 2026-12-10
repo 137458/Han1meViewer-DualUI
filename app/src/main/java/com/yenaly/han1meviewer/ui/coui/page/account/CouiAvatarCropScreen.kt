@@ -98,6 +98,8 @@ fun CouiAvatarCropScreen(key: AvatarCropRoute) {
         title = stringResource(R.string.crop_avatar),
         onBack = onCancel,
     ) { padding ->
+        // 裁剪页没有滚动节点：画布与按钮整体在安全区内居中，整块让出 padding 即正确版式；
+        // 顶栏因此拿不到正文采样对象，属预期。
         CouiAvatarCropContent(
             modifier = Modifier.padding(padding),
             bitmap = bitmap,

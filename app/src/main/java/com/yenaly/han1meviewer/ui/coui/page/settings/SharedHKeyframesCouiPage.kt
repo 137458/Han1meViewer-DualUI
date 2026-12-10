@@ -28,6 +28,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingDivider
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.SharedHKeyframesRoute
 import com.yenaly.han1meviewer.ui.player.PlayerUtils
@@ -53,7 +54,15 @@ fun CouiSharedHKeyframesScreen(key: SharedHKeyframesRoute) {
         CouiSharedHKeyframesContent(
             items = items,
             onOpenVideo = { code -> navigator?.navigateSafely(VideoRoute(code)) },
-            modifier = Modifier.padding(padding),
+            // 正文不再套整块 padding：列表内容须滚到顶栏下方，顶栏的渐进模糊才有采样对象。
+            contentPadding = PaddingValues(
+                start = CouiDimens.Space16,
+                end = CouiDimens.Space16,
+                top = padding.calculateTopPadding() + CouiDimens.Space16,
+                bottom = padding.calculateBottomPadding() +
+                    LocalNavigationSuiteBottomInset.current +
+                    CouiDimens.Space16,
+            ),
         )
     }
 }
@@ -64,14 +73,19 @@ fun CouiSharedHKeyframesContent(
     items: List<HKeyframeType>,
     onOpenVideo: (String) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(CouiDimens.Space16),
 ) {
     if (items.isEmpty()) {
-        CouiEmptyState(modifier = modifier, hint = stringResource(R.string.here_is_empty))
+        // 空态没有滚动节点，直接把列表的 contentPadding 当内边距用，保持与有内容时同样的留白。
+        CouiEmptyState(
+            modifier = modifier.padding(contentPadding),
+            hint = stringResource(R.string.here_is_empty),
+        )
         return
     }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(CouiDimens.Space16),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         enableItemAnimation = false,
     ) {

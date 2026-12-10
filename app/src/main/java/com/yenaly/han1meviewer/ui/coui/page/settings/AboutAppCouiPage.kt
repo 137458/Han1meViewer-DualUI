@@ -29,6 +29,8 @@ fun CouiAboutAppScreen(key: AboutAppRoute) {
         title = stringResource(R.string.about),
         onBack = { navigator.couiGoBack() },
     ) { padding ->
+        // 正文复用 HyperOS 的关于页，它的滚动节点（LazyColumn）在内部且不接受 contentPadding，
+        // 这里只能整块让出页面壳的 padding：本页顶栏拿不到正文采样对象属预期。
         CouiAboutAppContent(modifier = Modifier.padding(padding))
     }
 }

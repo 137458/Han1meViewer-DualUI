@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,6 +63,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiTextSection
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.DailyCheckInRoute
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import com.yenaly.han1meviewer.ui.widget.CheckInWidgetProvider
@@ -215,7 +217,12 @@ fun CouiDailyCheckInScreen(key: DailyCheckInRoute) {
         },
     ) { padding ->
         CouiDailyCheckInContent(
-            modifier = Modifier.padding(padding),
+            // 页面壳的 padding 折进滚动节点内侧（放在 verticalScroll 之后），正文才能滚到顶栏下方
+            // 被顶栏模糊采样；底部再叠加浮层底栏高度。
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding(),
+                bottom = padding.calculateBottomPadding() + LocalNavigationSuiteBottomInset.current,
+            ),
             uiState = uiState,
             onEvent = handleEvent,
             onNavigateToVideo = { code -> navigator?.navigateSafely(VideoRoute(code)) },
@@ -350,6 +357,7 @@ fun CouiDailyCheckInContent(
     anchorMonth: YearMonth = uiState.currentMonth,
     initialPage: Int = 0,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val context = LocalContext.current
     val scheme = CouiTheme.colorScheme
@@ -359,6 +367,7 @@ fun CouiDailyCheckInContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .padding(contentPadding)
             .padding(horizontal = CouiDimens.Space16),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {

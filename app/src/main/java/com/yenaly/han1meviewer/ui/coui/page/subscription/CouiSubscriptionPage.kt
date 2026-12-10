@@ -65,6 +65,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
 import com.yenaly.han1meviewer.ui.coui.page.search.CouiVideoTile
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.SearchRoute
 import com.yenaly.han1meviewer.ui.navigation.SubscriptionRoute
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
@@ -147,14 +148,34 @@ fun CouiSubscriptionContent(
         // 顶层 Tab：不提供返回入口，与 HyperOS 订阅页一致。
         onBack = null,
     ) { padding ->
+        // 顶栏让位折进网格的 contentPadding：正文从顶栏下缘开始，滚动时从顶栏下方滑过，
+        // 顶栏的渐进模糊才有内容可采样。订阅是顶层 Tab，底部还要再叠加浮层底栏高度。
+        val topInset = padding.calculateTopPadding()
+        val gridContentPadding = PaddingValues(
+            start = CouiDimens.Space12,
+            end = CouiDimens.Space12,
+            top = topInset + CouiDimens.Space12,
+            bottom = padding.calculateBottomPadding() +
+                LocalNavigationSuiteBottomInset.current +
+                CouiDimens.Space12,
+        )
         HanimePullToRefreshBox(
             isRefreshing = state.isPullRefreshing,
             onRefresh = { onEvent(SubscriptionEvent.OnRefresh) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
+            // 容器不让位，改由指示器自身让出顶栏高度，否则正文到不了顶栏下方。
+            indicatorTopPadding = topInset,
         ) {
             CouiPageStateHost(
                 state = state,
-                modifier = Modifier.fillMaxSize(),
+                // 加载/空态/错误条没有滚动节点可承接让位，仍直接让出顶栏高度，避免被顶栏压住。
+                modifier = if (state is PageState.Success) {
+                    Modifier.fillMaxSize()
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .padding(top = topInset)
+                },
                 emptyHint = stringResource(R.string.empty_content),
                 onRetry = { onEvent(SubscriptionEvent.OnRefresh) },
             ) { info ->
@@ -162,7 +183,7 @@ fun CouiSubscriptionContent(
                     columns = GridCells.Fixed(videoColumns),
                     state = gridState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(CouiDimens.Space12),
+                    contentPadding = gridContentPadding,
                     horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                     verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                     enableItemAnimation = false,

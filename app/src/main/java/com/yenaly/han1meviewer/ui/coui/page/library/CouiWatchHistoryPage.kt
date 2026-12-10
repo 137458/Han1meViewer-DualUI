@@ -39,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,6 +74,7 @@ import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.home.viewmodel.HomePageViewModel
 import com.yenaly.han1meviewer.ui.library.viewmodel.OnlineWatchHistoryViewModel
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.WatchHistoryRoute
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -229,11 +231,11 @@ fun CouiWatchHistoryContent(
             }
         },
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-        ) {
+        // 分类栏是固定头，顶栏让位落在它身上；底部留白折进两个列表的 contentPadding，
+        // 列表才能滚到浮层底栏之下，而不会被导航栏区截断。
+        val bottomInset = paddingValues.calculateBottomPadding() +
+            LocalNavigationSuiteBottomInset.current
+        Column(modifier = Modifier.fillMaxSize()) {
             CouiChipRow(
                 items = listOf(
                     stringResource(R.string.local),
@@ -241,7 +243,12 @@ fun CouiWatchHistoryContent(
                 ),
                 selectedIndex = selectedTab,
                 onSelect = onTabSelected,
-                modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
+                modifier = Modifier.padding(
+                    start = CouiDimens.Space16,
+                    end = CouiDimens.Space16,
+                    top = paddingValues.calculateTopPadding() + CouiDimens.Space8,
+                    bottom = CouiDimens.Space8,
+                ),
             )
             if (onlineTab) {
                 CouiOnlineHistoryPane(
@@ -253,12 +260,14 @@ fun CouiWatchHistoryContent(
                     onRefresh = onRefreshOnline,
                     onLoadMore = onLoadMoreOnline,
                     onGoToPage = onGoToPageOnline,
+                    bottomInset = bottomInset,
                 )
             } else {
                 CouiLocalHistoryPane(
                     histories = localHistories,
                     onOpenVideo = onOpenLocalVideo,
                     onDeleteHistory = { pendingLocalDelete = it },
+                    bottomInset = bottomInset,
                 )
             }
         }
@@ -270,6 +279,7 @@ private fun CouiLocalHistoryPane(
     histories: List<WatchHistoryEntity>,
     onOpenVideo: (WatchHistoryEntity) -> Unit,
     onDeleteHistory: (WatchHistoryEntity) -> Unit,
+    bottomInset: Dp,
 ) {
     if (histories.isEmpty()) {
         CouiEmptyState(
@@ -280,7 +290,12 @@ private fun CouiLocalHistoryPane(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = CouiDimens.Space16, end = CouiDimens.Space16, top = CouiDimens.Space4, bottom = CouiDimens.Space24),
+        contentPadding = PaddingValues(
+            start = CouiDimens.Space16,
+            end = CouiDimens.Space16,
+            top = CouiDimens.Space4,
+            bottom = bottomInset + CouiDimens.Space24,
+        ),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space10),
         enableItemAnimation = false,
     ) {
@@ -430,6 +445,7 @@ private fun CouiOnlineHistoryPane(
     onRefresh: (OnlineWatchHistorySort) -> Unit,
     onLoadMore: () -> Unit,
     onGoToPage: (Int) -> Unit,
+    bottomInset: Dp,
 ) {
     val sortLabels = listOf(
         stringResource(R.string.sort_by_newest),
@@ -465,6 +481,7 @@ private fun CouiOnlineHistoryPane(
                     onDeleteVideo = onDeleteVideo,
                     onLoadMore = onLoadMore,
                     onGoToPage = onGoToPage,
+                    bottomInset = bottomInset,
                 )
             }
         }
@@ -480,6 +497,7 @@ private fun CouiOnlineHistoryGrid(
     onDeleteVideo: (HanimeInfo) -> Unit,
     onLoadMore: () -> Unit,
     onGoToPage: (Int) -> Unit,
+    bottomInset: Dp,
 ) {
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
@@ -493,7 +511,12 @@ private fun CouiOnlineHistoryGrid(
         columns = GridCells.Fixed(rememberVideoGridColumns()),
         state = gridState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = CouiDimens.Space16, end = CouiDimens.Space16, top = CouiDimens.Space8, bottom = CouiDimens.Space24),
+        contentPadding = PaddingValues(
+            start = CouiDimens.Space16,
+            end = CouiDimens.Space16,
+            top = CouiDimens.Space8,
+            bottom = bottomInset + CouiDimens.Space24,
+        ),
         horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         enableItemAnimation = false,

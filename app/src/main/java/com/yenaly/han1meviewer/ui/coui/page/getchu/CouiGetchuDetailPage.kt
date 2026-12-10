@@ -53,6 +53,7 @@ import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.getchu.screen.createGetchuImageLoader
 import com.yenaly.han1meviewer.ui.getchu.screen.getchuTextSectionTitle
 import com.yenaly.han1meviewer.ui.getchu.viewmodel.GetchuPreviewViewModel
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.GetchuPreviewDetailRoute
 import com.yenaly.han1meviewer.ui.preview.model.PreviewImageViewerState
 import com.yenaly.han1meviewer.ui.preview.screen.PreviewImageViewerDialog
@@ -83,12 +84,22 @@ fun CouiGetchuDetailScreen(key: GetchuPreviewDetailRoute) {
     ) { padding ->
         CouiPageStateHost(
             state = state,
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
             emptyHint = stringResource(R.string.empty_content),
             onRetry = { viewModel.getDetail(key.id) },
         ) { detail ->
             CouiGetchuDetailContent(
                 detail = detail,
+                // 滚动节点自己在内侧让出顶栏与底栏：首张封面从顶栏下缘开始，
+                // 上滑时从顶栏的渐隐模糊区下方穿过，顶栏因此有真实采样对象。
+                contentPadding = PaddingValues(
+                    start = CouiDimens.Space16,
+                    end = CouiDimens.Space16,
+                    top = padding.calculateTopPadding() + CouiDimens.Space16,
+                    bottom = padding.calculateBottomPadding() +
+                        LocalNavigationSuiteBottomInset.current +
+                        CouiDimens.Space16,
+                ),
                 onOpenImage = { index, images ->
                     imageViewerState = PreviewImageViewerState(images, index)
                 },
@@ -123,6 +134,7 @@ fun CouiGetchuDetailContent(
     onNavigateToVideoUrl: (String) -> Unit,
     imageLoader: ImageLoader,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(CouiDimens.Space16),
 ) {
     val uriHandler = LocalUriHandler.current
     val scheme = CouiTheme.colorScheme
@@ -135,7 +147,7 @@ fun CouiGetchuDetailContent(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(CouiDimens.Space16),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         enableItemAnimation = false,
     ) {

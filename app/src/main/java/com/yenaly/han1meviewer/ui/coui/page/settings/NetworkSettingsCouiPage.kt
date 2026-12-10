@@ -34,6 +34,8 @@ fun CouiNetworkSettingsScreen(key: NetworkSettingsRoute) {
         title = stringResource(R.string.network_settings),
         onBack = { navigator.couiGoBack() },
     ) { padding ->
+        // 正文复用 HyperOS 的网络设置页，滚动节点在它内部且不接受 contentPadding，
+        // 这里只能整块让出页面壳的 padding：本页顶栏拿不到正文采样对象属预期。
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             NetworkSettingsRouteScreen()
         }

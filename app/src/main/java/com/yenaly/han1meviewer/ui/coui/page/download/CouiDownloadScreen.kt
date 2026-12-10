@@ -2,7 +2,6 @@
 
 package com.yenaly.han1meviewer.ui.coui.page.download
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -310,7 +309,7 @@ fun CouiDownloadScreen(key: DownloadRoute) {
         },
     ) { padding ->
         CouiDownloadContent(
-            modifier = Modifier.padding(padding),
+            contentPadding = padding,
             uiState = uiState,
             pageState = pageState,
             listState = listState,

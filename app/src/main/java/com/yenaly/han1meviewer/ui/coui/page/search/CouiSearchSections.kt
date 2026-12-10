@@ -63,6 +63,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarTextAction
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.util.text.DisplayTextLocalizer
 
 /** 搜索页无状态内容：只吃不可变状态与回调，供截图与回归使用。 */
@@ -105,7 +106,9 @@ fun CouiSearchContent(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        // 搜索栏与条件胶囊是页面自备的固定头，留在顶栏下方；底部的导航栏留白与
+        // 浮层底栏占位折进下方滚动节点的 contentPadding，结果网格才能滚到底栏之下。
+        Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             CouiSearchField(
                 query = query,
                 onQueryChange = onQueryChange,
@@ -124,11 +127,15 @@ fun CouiSearchContent(
             }
 
             Box(Modifier.fillMaxSize()) {
+                // 两个滚动节点都在固定头下方，只承接底部让位（导航栏 + 浮层底栏）。
+                val bottomInset = padding.calculateBottomPadding() +
+                    LocalNavigationSuiteBottomInset.current
                 when {
                     !submitted -> CouiHistoryList(
                         histories = histories,
                         onHistoryClick = onHistoryClick,
                         onDeleteHistory = onDeleteHistory,
+                        contentPadding = PaddingValues(bottom = bottomInset),
                     )
 
                     else -> CouiSearchResults(
@@ -142,6 +149,12 @@ fun CouiSearchContent(
                         onGoToPage = onGoToPage,
                         onVideoClick = onVideoClick,
                         onVideoLongClick = onVideoLongClick,
+                        contentPadding = PaddingValues(
+                            start = CouiDimens.Space12,
+                            end = CouiDimens.Space12,
+                            top = CouiDimens.Space12,
+                            bottom = CouiDimens.Space12 + bottomInset,
+                        ),
                     )
                 }
             }
@@ -153,8 +166,10 @@ fun CouiSearchContent(
  * 搜索输入行：COUI 官方 [SearchBar]，进入页面即为展开态（专用搜索页），
  * 取消胶囊请求退出搜索页，兼容键盘搜索键提交。
  *
- * SearchBar 的浮动材质要采样自身之外的背景，页面正文没有现成背景源，
- * 这里用一个同色背景节点作为采样源，搜索栏本身不参与采样。
+ * SearchBar 的浮动材质要采样自身之外的背景，而 [com.itos.coui.backdrop.CouiBackdrop]
+ * 是按源节点的屏幕坐标取样：结果网格在搜索栏下方，两者的绘制区域不重叠，
+ * 把采样源挂到滚动内容上只会取到空白。因此这里用同色背景节点作为采样源，
+ * 搜索栏的材质表现为页面底色上的磨砂，这是固定头版式的既定表现。
  */
 @Composable
 private fun CouiSearchField(
@@ -234,6 +249,7 @@ private fun CouiHistoryList(
     histories: List<String>,
     onHistoryClick: (String) -> Unit,
     onDeleteHistory: (String) -> Unit,
+    contentPadding: PaddingValues,
 ) {
     if (histories.isEmpty()) {
         CouiEmptyState(hint = stringResource(R.string.search_no_results))
@@ -246,7 +262,11 @@ private fun CouiHistoryList(
             color = CouiTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = CouiDimens.Space20, top = CouiDimens.Space12, bottom = CouiDimens.Space6),
         )
-        LazyColumn(Modifier.fillMaxSize(), enableItemAnimation = false) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding,
+            enableItemAnimation = false,
+        ) {
             items(histories.distinct(), key = { it }) { history ->
                 Row(
                     modifier = Modifier
@@ -286,6 +306,7 @@ private fun CouiSearchResults(
     onGoToPage: (Int) -> Unit,
     onVideoClick: (String) -> Unit,
     onVideoLongClick: (String, String) -> Unit,
+    contentPadding: PaddingValues,
 ) {
     val videos = state.dataOrNull?.items?.list.orEmpty()
     val visible = if (hideWatched) videos.filterNot { it.watched == true } else videos
@@ -313,7 +334,7 @@ private fun CouiSearchResults(
                 columns = GridCells.Fixed(columns),
                 state = gridState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(CouiDimens.Space12),
+                contentPadding = contentPadding,
                 horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                 verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                 enableItemAnimation = false,

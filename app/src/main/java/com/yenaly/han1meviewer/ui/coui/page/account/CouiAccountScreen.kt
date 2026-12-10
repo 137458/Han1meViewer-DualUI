@@ -138,6 +138,8 @@ fun CouiAccountScreen(key: AccountRoute) {
         title = stringResource(R.string.my_account),
         onBack = { navigator.couiGoBack() },
     ) { padding ->
+        // 本页正文由状态宿主统一承载三态，错误条贴在内容区顶部；若把 padding 折进正文滚动节点，
+        // 错误条会被顶栏永久遮挡。因此这里保留整块 padding，本页顶栏无正文采样对象属预期。
         CouiPageStateHost(
             state = state,
             modifier = Modifier

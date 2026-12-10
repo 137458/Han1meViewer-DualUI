@@ -53,6 +53,7 @@ import com.yenaly.han1meviewer.ui.getchu.screen.currentGetchuDateCode
 import com.yenaly.han1meviewer.ui.getchu.screen.getchuDateLabel
 import com.yenaly.han1meviewer.ui.getchu.screen.getchuImageRequest
 import com.yenaly.han1meviewer.ui.getchu.viewmodel.GetchuPreviewViewModel
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.GetchuPreviewDetailRoute
 import com.yenaly.han1meviewer.ui.navigation.GetchuPreviewRoute
 
@@ -84,7 +85,10 @@ fun CouiGetchuPreviewScreen(key: GetchuPreviewRoute) {
         title = stringResource(R.string.getchu_preview_title, getchuDateLabel(dateCode)),
         onBack = { navigator.couiGoBack() },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        // 月份分类栏是页面自备的固定头，必须留在顶栏下方；因此这里只让出顶栏，
+        // 底部的导航栏留白与浮层底栏占位折进列表的 contentPadding，
+        // 列表才能一路滚到底栏之下，最后一条不被浮层永久遮挡。
+        Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             CouiChipRow(
                 items = monthOptions.map { it.label },
                 selectedIndex = selectedMonthIndex,
@@ -103,6 +107,14 @@ fun CouiGetchuPreviewScreen(key: GetchuPreviewRoute) {
                     preview = preview,
                     onOpenDetail = { id -> navigator?.navigateSafely(GetchuPreviewDetailRoute(id)) },
                     imageLoader = imageLoader,
+                    contentPadding = PaddingValues(
+                        start = CouiDimens.Space16,
+                        end = CouiDimens.Space16,
+                        top = CouiDimens.Space8,
+                        bottom = padding.calculateBottomPadding() +
+                            LocalNavigationSuiteBottomInset.current +
+                            CouiDimens.Space8,
+                    ),
                 )
             }
         }
@@ -116,10 +128,14 @@ fun CouiGetchuPreviewContent(
     onOpenDetail: (String) -> Unit,
     imageLoader: ImageLoader,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(
+        horizontal = CouiDimens.Space16,
+        vertical = CouiDimens.Space8,
+    ),
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         enableItemAnimation = false,
     ) {

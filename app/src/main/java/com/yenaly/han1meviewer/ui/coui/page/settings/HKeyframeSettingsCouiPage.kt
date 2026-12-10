@@ -27,6 +27,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.page.settings.component.CouiSettingSliderRow
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.Navigator
 import com.yenaly.han1meviewer.ui.navigation.navigateSettingsDestination
 import com.yenaly.han1meviewer.ui.navigation.settings.HKeyframeSettingsRoute
@@ -50,7 +51,13 @@ fun CouiHKeyframeSettingsScreen(key: HKeyframeSettingsRoute) {
     ) { padding ->
         CouiHKeyframeSettingsPane(
             navigator = navigator,
-            modifier = Modifier.padding(padding),
+            // 页面壳的 padding 折进列表 contentPadding，正文才能滚到顶栏下方被顶栏模糊采样。
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding(),
+                bottom = padding.calculateBottomPadding() +
+                    LocalNavigationSuiteBottomInset.current +
+                    CouiDimens.Space24,
+            ),
         )
     }
 }
@@ -60,6 +67,7 @@ fun CouiHKeyframeSettingsScreen(key: HKeyframeSettingsRoute) {
 internal fun CouiHKeyframeSettingsPane(
     navigator: Navigator?,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(bottom = CouiDimens.Space24),
 ) {
     val context = LocalContext.current
     val settings by AppDataStore.settings.state.collectAsStateWithLifecycle()
@@ -91,6 +99,7 @@ internal fun CouiHKeyframeSettingsPane(
             AppDataStore.settings.set { it.copy(hKeyframe = it.hKeyframe.copy(countdownRemindSec = seconds)) }
         },
         modifier = modifier,
+        contentPadding = contentPadding,
     )
 }
 
@@ -106,10 +115,11 @@ fun CouiHKeyframeSettingsContent(
     onShowCommentWhenCountdownChange: (Boolean) -> Unit,
     onWhenCountdownRemindChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(bottom = CouiDimens.Space24),
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = CouiDimens.Space24),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
         enableItemAnimation = false,
     ) {

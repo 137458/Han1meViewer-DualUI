@@ -77,6 +77,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.util.text.DisplayTextLocalizer
 
 /**
@@ -104,6 +105,7 @@ fun CouiPreviewCommentContent(
     initialFirstVisibleItemIndex: Int = 0,
     initialFirstVisibleItemScrollOffset: Int = 0,
     onScrollChange: (Int, Int) -> Unit = { _, _ -> },
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val comments = state.dataOrNull?.items?.videoComment.orEmpty()
     val sortedComments = remember(comments, sortType) { couiSortComments(comments, sortType) }
@@ -195,7 +197,9 @@ fun CouiPreviewCommentContent(
     }
 
     Box(modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
+        // 固定头（排序栏）占住顶栏下缘，评论列表自身承接全部让位：
+        // 顶部留白由排序栏吃掉，底部导航栏与浮层底栏占位折进列表 contentPadding。
+        Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
             // 排序栏：条目太少时排序没有意义，与 HyperOS 的显示条件一致（>= 3 条）
             if (sortedComments.size >= 3) {
                 CouiChipRow(
@@ -220,6 +224,14 @@ fun CouiPreviewCommentContent(
                     CouiCommentList(
                         comments = sortedComments,
                         listState = listState,
+                        contentPadding = PaddingValues(
+                            start = CouiDimens.Space12,
+                            end = CouiDimens.Space12,
+                            top = CouiDimens.Space8,
+                            bottom = CouiDimens.Space8 +
+                                contentPadding.calculateBottomPadding() +
+                                LocalNavigationSuiteBottomInset.current,
+                        ),
                         onReply = { comment -> requireLogin { replyingComment = comment } },
                         onThumbUp = { comment -> requireLogin { onThumbUp(comment) } },
                         onThumbDown = { comment -> requireLogin { onThumbDown(comment) } },
@@ -232,7 +244,10 @@ fun CouiPreviewCommentContent(
 
         AnimatedVisibility(
             visible = replyingComment != null || composeVisible,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            // 正文不再整体让出导航栏，浮在底部的输入条要自己抬到导航栏之上。
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = contentPadding.calculateBottomPadding()),
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut(),
         ) {
@@ -280,7 +295,12 @@ fun CouiPreviewCommentContent(
         // 写评论入口：沿用 HyperOS 的"浮动入口 → 底部输入栏"结构，外形换成 COUI 胶囊
         AnimatedVisibility(
             visible = isAlreadyLogin && replyingComment == null && !composeVisible,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(CouiDimens.Space16),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(
+                    end = CouiDimens.Space16,
+                    bottom = CouiDimens.Space16 + contentPadding.calculateBottomPadding(),
+                ),
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
         ) {
@@ -294,6 +314,7 @@ fun CouiPreviewCommentContent(
 private fun CouiCommentList(
     comments: List<VideoComments.VideoComment>,
     listState: LazyListState,
+    contentPadding: PaddingValues,
     onReply: (VideoComments.VideoComment) -> Unit,
     onThumbUp: (VideoComments.VideoComment) -> Unit,
     onThumbDown: (VideoComments.VideoComment) -> Unit,
@@ -303,7 +324,7 @@ private fun CouiCommentList(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
         enableItemAnimation = false,
     ) {

@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.R
@@ -52,6 +53,7 @@ import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterEvent
 import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterUiState
 import com.yenaly.han1meviewer.ui.creatorcenter.screen.CreatorUploadingCard
 import com.yenaly.han1meviewer.ui.creatorcenter.viewmodel.CreatorCenterViewModel
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.CreatorCenterRoute
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import kotlinx.coroutines.launch
@@ -159,9 +161,9 @@ fun CouiCreatorCenterScreen(key: CreatorCenterRoute) {
         },
     ) { padding ->
         CouiCreatorCenterContent(
-            modifier = Modifier.padding(padding),
             uiState = uiState,
             onEvent = handleEvent,
+            contentPadding = padding,
             searchPagination = Preferences.searchPagination,
         )
     }
@@ -188,18 +190,33 @@ fun CouiCreatorCenterContent(
     uiState: CreatorCenterUiState,
     onEvent: (CreatorCenterEvent) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     searchPagination: Boolean = false,
 ) {
     val tabs = listOf(
         stringResource(R.string.uploaded_videos),
         stringResource(R.string.uploading_videos),
     )
+    // 分类栏是固定头，由它让出顶栏高度；网格只承接底部——滚到底时最后一行要浮在浮层底栏之上。
+    val gridContentPadding = PaddingValues(
+        start = CouiDimens.Space16,
+        end = CouiDimens.Space16,
+        top = CouiDimens.Space16,
+        bottom = contentPadding.calculateBottomPadding() +
+            LocalNavigationSuiteBottomInset.current +
+            CouiDimens.Space16,
+    )
     Column(modifier = modifier.fillMaxSize()) {
         CouiChipRow(
             items = tabs,
             selectedIndex = couiCreatorTabIndex(uiState.selectedTab),
             onSelect = { index -> onEvent(CreatorCenterEvent.OnTabChange(couiCreatorTabOf(index))) },
-            modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
+            modifier = Modifier.padding(
+                start = CouiDimens.Space16,
+                end = CouiDimens.Space16,
+                top = contentPadding.calculateTopPadding() + CouiDimens.Space8,
+                bottom = CouiDimens.Space8,
+            ),
         )
         when (uiState.selectedTab) {
             CreatorTab.Uploaded -> CouiCreatorTabPage(
@@ -207,6 +224,7 @@ fun CouiCreatorCenterContent(
                 sort = uiState.uploadedSort,
                 tab = CreatorTab.Uploaded,
                 searchPagination = searchPagination,
+                gridContentPadding = gridContentPadding,
                 emptyHint = stringResource(R.string.creator_uploaded_empty_title) + "\n" +
                     stringResource(R.string.creator_uploaded_empty_description),
                 onEvent = onEvent,
@@ -224,6 +242,7 @@ fun CouiCreatorCenterContent(
                 sort = uiState.uploadingSort,
                 tab = CreatorTab.Uploading,
                 searchPagination = searchPagination,
+                gridContentPadding = gridContentPadding,
                 emptyHint = stringResource(R.string.creator_uploading_empty_title) + "\n" +
                     stringResource(R.string.creator_uploading_empty_description),
                 onEvent = onEvent,
@@ -246,6 +265,7 @@ private fun <I> CouiCreatorTabPage(
     sort: CreatorSort,
     tab: CreatorTab,
     searchPagination: Boolean,
+    gridContentPadding: PaddingValues,
     emptyHint: String,
     onEvent: (CreatorCenterEvent) -> Unit,
     key: (I) -> Any,
@@ -282,6 +302,7 @@ private fun <I> CouiCreatorTabPage(
                 state = state,
                 gridState = gridState,
                 searchPagination = searchPagination,
+                gridContentPadding = gridContentPadding,
                 onEvent = onEvent,
                 tab = tab,
                 key = key,
@@ -302,6 +323,7 @@ private fun <I> CouiCreatorGrid(
     state: PageState<PagedList<MyListItems<I>>>,
     gridState: LazyGridState,
     searchPagination: Boolean,
+    gridContentPadding: PaddingValues,
     onEvent: (CreatorCenterEvent) -> Unit,
     tab: CreatorTab,
     key: (I) -> Any,
@@ -312,7 +334,7 @@ private fun <I> CouiCreatorGrid(
         columns = GridCells.Fixed(rememberVideoGridColumns()),
         state = gridState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(CouiDimens.Space16),
+        contentPadding = gridContentPadding,
         horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
         enableItemAnimation = false,

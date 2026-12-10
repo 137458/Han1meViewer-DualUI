@@ -37,6 +37,8 @@ fun CouiDownloadSettingsScreen(key: DownloadSettingsRoute) {
         title = stringResource(R.string.download_settings),
         onBack = { navigator.couiGoBack() },
     ) { padding ->
+        // 正文复用 HyperOS 的下载设置页，滚动节点在它内部且不接受 contentPadding，
+        // 这里只能整块让出页面壳的 padding：本页顶栏拿不到正文采样对象属预期。
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (activity == null) {
                 CouiErrorState(message = stringResource(R.string.download_settings_requires_host_activity))

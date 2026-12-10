@@ -212,13 +212,15 @@ fun CouiHomeContent(
         HanimePullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
+            modifier = Modifier.fillMaxSize(),
         ) {
+            // 三态槽没有滚动节点，仍整块让出顶栏；正文把页面壳内边距折进列表 contentPadding，
+            // 从而能从顶栏的模糊区下方滚过。
             CouiPageStateHost(
                 state = state,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = paddingValues.calculateTopPadding()),
                 emptyHint = stringResource(R.string.empty_content),
                 loadingMessage = loadingMessage,
                 onRetry = onRetry,
@@ -227,6 +229,7 @@ fun CouiHomeContent(
                     data = data,
                     onEvent = onEvent,
                     onCloseAnnouncement = onCloseAnnouncement,
+                    contentPadding = paddingValues,
                 )
             }
         }

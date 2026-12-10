@@ -45,6 +45,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiSettingGroup
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiTextSection
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.AccountRoute
 import com.yenaly.han1meviewer.ui.navigation.CreatorCenterRoute
 import com.yenaly.han1meviewer.ui.navigation.DailyCheckInRoute
@@ -141,12 +142,18 @@ fun CouiProfileContent(
     val scheme = CouiTheme.colorScheme
 
     CouiScaffold(title = stringResource(R.string.my_account)) { padding ->
+        // 页面壳的 padding 折进滚动节点内侧（放在 verticalScroll 之后）：正文因此能滚到顶栏
+        // 下方被顶栏模糊采样；底部再叠加浮层底栏高度，最后一张卡片才能浮到底栏之上。
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = CouiDimens.Space16),
+                .padding(
+                    start = CouiDimens.Space16,
+                    end = CouiDimens.Space16,
+                    top = padding.calculateTopPadding(),
+                    bottom = padding.calculateBottomPadding() + LocalNavigationSuiteBottomInset.current,
+                ),
             verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         ) {
             CouiCard(

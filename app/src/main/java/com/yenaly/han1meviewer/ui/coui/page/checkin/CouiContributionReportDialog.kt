@@ -91,6 +91,9 @@ fun CouiContributionReportDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        // 独立窗口页面：CouiScaffold 的顶栏自带 windowInsetsPadding(systemBars ∪ displayCutout)，
+        // 返回的 padding top 已含状态栏高度，正文再让出这段 padding 即可，
+        // 页面无需也不应再写 statusBarsPadding（同一子树重复让出只会得到 0）。
         CouiScaffold(
             modifier = Modifier.fillMaxSize(),
             title = stringResource(R.string.checkin_report),

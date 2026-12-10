@@ -357,7 +357,10 @@ fun CouiPreviewCommentScreen(key: PreviewCommentRoute) {
                 onScrollChange = { index, offset ->
                     viewModel.setCommentScrollState(currentDateCode, index, offset)
                 },
-                modifier = Modifier.fillMaxSize().padding(padding),
+                modifier = Modifier.fillMaxSize(),
+                // 顶栏与底栏留白交给正文自己施加：排序栏留在顶栏下方，
+                // 评论列表从它下面滚到底栏之下，顶栏因此有真实采样对象。
+                contentPadding = padding,
             )
         }
     }

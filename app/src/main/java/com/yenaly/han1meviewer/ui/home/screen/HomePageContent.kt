@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,6 +43,8 @@ import com.yenaly.han1meviewer.ui.home.component.CategoryRow
 import com.yenaly.han1meviewer.ui.home.component.HeroQueue
 import com.yenaly.han1meviewer.ui.home.model.rememberHomeHeroSpec
 import com.yenaly.han1meviewer.ui.home.toAdvancedSearchParams
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
+import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
 
@@ -53,13 +59,16 @@ import kotlinx.coroutines.launch
  * @param onEvent 主页事件回调
  * @param onCloseAnnouncement 关闭公告时调用。
  * @param modifier 应用于列表根布局的修饰符。
+ * @param contentPadding 页面壳让出的内边距，折进列表的 `contentPadding`；底部浮层高度由
+ *   本组件自行叠加，调用方只需传入页面壳的 `PaddingValues`。
  */
 @Composable
 fun HomePageContent(
     data: HomeData,
     onEvent: (HomeUiEvent) -> Unit,
     onCloseAnnouncement: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val announcements = remember(data.announcements) {
         data.announcements.filter { it.isActive }
@@ -87,8 +96,19 @@ fun HomePageContent(
     val sidePanelWidth = (heroSpec as? HomeHeroSpec.Constrained)?.panelWidth
     val showAnnouncementInSidePanel = sidePanelWidth != null && announcements.isNotEmpty()
 
+    val layoutDirection = LocalLayoutDirection.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        // 页面壳不再把内边距加在滚动节点外层：顶栏让位与导航栏留白折进 contentPadding，
+        // 底栏浮层高度经 LocalNavigationSuiteBottomInset 下发（不含导航栏留白），
+        // 正文才能从顶栏模糊区下方滚过且最后一行不被浮层永久遮挡。
+        contentPadding = PaddingValues(
+            start = contentPadding.calculateStartPadding(layoutDirection),
+            top = contentPadding.calculateTopPadding(),
+            end = contentPadding.calculateEndPadding(layoutDirection),
+            bottom = contentPadding.calculateBottomPadding() +
+                LocalNavigationSuiteBottomInset.current + SpacingNormal,
+        ),
         enableItemAnimation = true,
     ) {
         item(key = "banner") {

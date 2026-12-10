@@ -3,6 +3,7 @@
 package com.yenaly.han1meviewer.ui.coui.page.download
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
@@ -27,6 +29,7 @@ import com.yenaly.han1meviewer.ui.download.model.DownloadSort
 import com.yenaly.han1meviewer.ui.download.model.DownloadUiState
 import com.yenaly.han1meviewer.ui.download.screen.DownloadedScreen
 import com.yenaly.han1meviewer.ui.download.screen.DownloadingScreen
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 
 /**
  * 下载页无状态内容：分类栏、排序栏、搜索框与三态宿主。
@@ -41,6 +44,7 @@ import com.yenaly.han1meviewer.ui.download.screen.DownloadingScreen
  * @param onSortChange 排序变化
  * @param onEvent 用户交互事件回调
  * @param onRetry 错误态重试
+ * @param contentPadding 页面壳的 [PaddingValues]：顶部落在固定分类栏上，底部从内容区让出
  */
 @Composable
 fun CouiDownloadContent(
@@ -55,6 +59,7 @@ fun CouiDownloadContent(
     onEvent: (DownloadEvent) -> Unit,
     onRetry: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val tabs = listOf(stringResource(R.string.downloading), stringResource(R.string.downloaded))
     val sortLabels = DownloadSort.entries.map { stringResource(it.labelRes) }
@@ -64,7 +69,13 @@ fun CouiDownloadContent(
             items = tabs,
             selectedIndex = uiState.currentPage,
             onSelect = { page -> onEvent(DownloadEvent.OnPageChange(page)) },
-            modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space8),
+            // 分类栏是固定头，由它让出顶栏高度（含状态栏）。
+            modifier = Modifier.padding(
+                start = CouiDimens.Space16,
+                end = CouiDimens.Space16,
+                top = contentPadding.calculateTopPadding() + CouiDimens.Space8,
+                bottom = CouiDimens.Space8,
+            ),
         )
         if (uiState.currentPage == 1) {
             if (searchVisible) {
@@ -101,9 +112,15 @@ fun CouiDownloadContent(
         }
         CouiPageStateHost(
             state = pageState,
+            // 两个列表本体在共享的下载屏里（自带 contentPadding），这里只在内容区让出导航栏与浮层底栏，
+            // 避免最后一行落进手势条。
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .padding(
+                    bottom = contentPadding.calculateBottomPadding() +
+                        LocalNavigationSuiteBottomInset.current,
+                ),
             emptyHint = stringResource(R.string.empty_content),
             loadingMessage = stringResource(R.string.loading),
             onRetry = onRetry,

@@ -68,6 +68,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarTextAction
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.MyPlaylistRoute
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import com.yenaly.han1meviewer.ui.playlist.model.PlaylistEvent
@@ -271,14 +272,34 @@ fun CouiPlaylistContent(
             )
         },
     ) { padding ->
+        // 顶栏让位折进网格的 contentPadding：正文从顶栏下缘开始，滚动时从顶栏下方滑过，
+        // 顶栏的渐进模糊才有内容可采样。底部再叠加浮层底栏高度。
+        val topInset = padding.calculateTopPadding()
+        val gridContentPadding = PaddingValues(
+            start = CouiDimens.Space12,
+            end = CouiDimens.Space12,
+            top = topInset + CouiDimens.Space12,
+            bottom = padding.calculateBottomPadding() +
+                LocalNavigationSuiteBottomInset.current +
+                CouiDimens.Space12,
+        )
         HanimePullToRefreshBox(
             isRefreshing = state.isPullRefreshing,
             onRefresh = { onEvent(PlaylistEvent.OnRefresh) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
+            // 容器不让位，改由指示器自身让出顶栏高度，否则正文到不了顶栏下方。
+            indicatorTopPadding = topInset,
         ) {
             CouiPageStateHost(
                 state = state,
-                modifier = Modifier.fillMaxSize(),
+                // 加载/空态/错误条没有滚动节点可承接让位，仍直接让出顶栏高度，避免被顶栏压住。
+                modifier = if (state is PageState.Success) {
+                    Modifier.fillMaxSize()
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .padding(top = topInset)
+                },
                 emptyHint = stringResource(R.string.empty_content),
                 onRetry = { onEvent(PlaylistEvent.OnRefresh) },
             ) { paged ->
@@ -286,7 +307,7 @@ fun CouiPlaylistContent(
                     columns = GridCells.Fixed(maxOf(2, getColumnCount(180))),
                     state = gridState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(CouiDimens.Space12),
+                    contentPadding = gridContentPadding,
                     horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                     verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                     enableItemAnimation = false,

@@ -33,6 +33,7 @@ import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.page.settings.component.CouiSettingSliderRow
 import com.yenaly.han1meviewer.ui.coui.page.settings.component.CouiSettingValueText
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.navigateSettingsDestination
 import com.yenaly.han1meviewer.ui.navigation.settings.MpvPlayerSettingsRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.PlayerSettingsRoute
@@ -120,7 +121,13 @@ fun CouiPlayerSettingsScreen(key: PlayerSettingsRoute) {
                 // 与 MainNavHost:329 一致：MPV 设置是二级页面，普通入栈。
                 navigator?.navigateSettingsDestination(MpvPlayerSettingsRoute)
             },
-            modifier = Modifier.padding(padding),
+            // 页面壳的 padding 折进列表 contentPadding，正文才能滚到顶栏下方被顶栏模糊采样。
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding(),
+                bottom = padding.calculateBottomPadding() +
+                    LocalNavigationSuiteBottomInset.current +
+                    CouiDimens.Space24,
+            ),
         )
     }
 }
@@ -139,6 +146,7 @@ fun CouiPlayerSettingsContent(
     onSlideSensitivityChange: (Int) -> Unit,
     onOpenMpvSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(bottom = CouiDimens.Space24),
 ) {
     var dialog by rememberSaveable { mutableIntStateOf(CouiPlayerDialog.None.ordinal) }
 
@@ -182,7 +190,7 @@ fun CouiPlayerSettingsContent(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = CouiDimens.Space24),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
         enableItemAnimation = false,
     ) {

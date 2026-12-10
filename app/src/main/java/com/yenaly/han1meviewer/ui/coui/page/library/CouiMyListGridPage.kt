@@ -48,6 +48,7 @@ import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.library.viewmodel.FavSubViewModel
 import com.yenaly.han1meviewer.ui.library.viewmodel.WatchLaterSubViewModel
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.MyFavVideoRoute
 import com.yenaly.han1meviewer.ui.navigation.MyWatchLaterRoute
 import com.yenaly.han1meviewer.ui.navigation.Navigator
@@ -271,16 +272,34 @@ private fun CouiMyListGridBody(
             }
         },
     ) { paddingValues ->
+        // 顶栏让位折进网格的 contentPadding：正文从顶栏下缘开始，滚动时从顶栏下方滑过，
+        // 顶栏的渐进模糊才有内容可采样。底部再叠加浮层底栏高度，最后一行才能浮到底栏之上。
+        val topInset = paddingValues.calculateTopPadding()
+        val gridContentPadding = PaddingValues(
+            start = CouiDimens.Space16,
+            end = CouiDimens.Space16,
+            top = topInset + CouiDimens.Space16,
+            bottom = paddingValues.calculateBottomPadding() +
+                LocalNavigationSuiteBottomInset.current +
+                CouiDimens.Space16,
+        )
         HanimePullToRefreshBox(
             isRefreshing = state.isPullRefreshing,
             onRefresh = onRefresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
+            modifier = Modifier.fillMaxSize(),
+            // 容器不让位，改由指示器自身让出顶栏高度，否则正文到不了顶栏下方。
+            indicatorTopPadding = topInset,
         ) {
             CouiPageStateHost(
                 state = state,
-                modifier = Modifier.fillMaxSize(),
+                // 加载/空态/错误条没有滚动节点可承接让位，仍直接让出顶栏高度，避免被顶栏压住。
+                modifier = if (state is PageState.Success) {
+                    Modifier.fillMaxSize()
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .padding(top = topInset)
+                },
                 emptyHint = stringResource(R.string.empty_content),
                 onRetry = onRefresh,
             ) { paged ->
@@ -292,6 +311,7 @@ private fun CouiMyListGridBody(
                     onDeleteVideo = onDeleteVideo,
                     onLoadMore = onLoadMore,
                     onGoToPage = onGoToPage,
+                    contentPadding = gridContentPadding,
                 )
             }
         }
@@ -307,6 +327,7 @@ private fun CouiMyListVideoGrid(
     onDeleteVideo: (HanimeInfo) -> Unit,
     onLoadMore: () -> Unit,
     onGoToPage: (Int) -> Unit,
+    contentPadding: PaddingValues,
 ) {
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
@@ -320,7 +341,7 @@ private fun CouiMyListVideoGrid(
         columns = GridCells.Fixed(rememberVideoGridColumns()),
         state = gridState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(CouiDimens.Space16),
+        contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         enableItemAnimation = false,

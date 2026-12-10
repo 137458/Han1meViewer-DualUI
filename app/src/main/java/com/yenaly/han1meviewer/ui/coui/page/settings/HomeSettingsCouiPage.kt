@@ -45,6 +45,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiErrorState
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.navigateSettingsCategoryDestination
 import com.yenaly.han1meviewer.ui.navigation.navigateSettingsDestination
 import com.yenaly.han1meviewer.ui.navigation.settings.AboutAppRoute
@@ -82,6 +83,8 @@ fun CouiHomeSettingsScreen(key: HomeSettingsRoute) {
         onBack = { navigator.couiGoBack() },
     ) { padding ->
         if (useTwoPane) {
+            // 双栏是两栏并排的页面版式：右栏是 HyperOS 分类正文（自带滚动节点与整块布局），
+            // 无法把 padding 折进正文，因此整块 Row 保留 padding；双栏下顶栏无正文采样对象属预期。
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -139,7 +142,15 @@ fun CouiHomeSettingsScreen(key: HomeSettingsRoute) {
             }
         } else {
             CouiHomeSettingsContent(
-                modifier = Modifier.padding(padding),
+                // 单栏把页面壳的 padding 折进列表 contentPadding，正文才能滚到顶栏下方。
+                contentPadding = PaddingValues(
+                    start = CouiDimens.Space16,
+                    end = CouiDimens.Space16,
+                    top = padding.calculateTopPadding() + CouiDimens.Space8,
+                    bottom = padding.calculateBottomPadding() +
+                        LocalNavigationSuiteBottomInset.current +
+                        CouiDimens.Space24,
+                ),
                 onOpenCategory = { category ->
                     // 与 MainNavHost:289 一致：分类切换走 navigateSettingsCategoryDestination，
                     // 复制 HyperOS 分支的导航语义（保留设置首页、替换其上分类页）。
@@ -155,10 +166,16 @@ fun CouiHomeSettingsScreen(key: HomeSettingsRoute) {
 fun CouiHomeSettingsContent(
     onOpenCategory: (SettingsCategory) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(
+        start = CouiDimens.Space16,
+        end = CouiDimens.Space16,
+        top = CouiDimens.Space8,
+        bottom = CouiDimens.Space24,
+    ),
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = CouiDimens.Space16, end = CouiDimens.Space16, top = CouiDimens.Space8, bottom = CouiDimens.Space24),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space10),
         enableItemAnimation = false,
     ) {

@@ -65,6 +65,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.GetchuPreviewRoute
 import com.yenaly.han1meviewer.ui.navigation.Navigator
 import com.yenaly.han1meviewer.ui.navigation.PreviewCommentRoute
@@ -338,11 +339,16 @@ fun CouiPreviewContent(
             )
         },
     ) { paddingValues ->
+        // 正文不再整体让出顶栏：首项从顶栏下缘开始，滚动时从顶栏（及其渐隐模糊区）下方穿过。
+        // 底部叠上导航栏留白与浮层底栏占位，最后一项才浮得到底栏之上。
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            contentPadding = PaddingValues(bottom = CouiDimens.Space24),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = paddingValues.calculateTopPadding(),
+                bottom = paddingValues.calculateBottomPadding() +
+                    LocalNavigationSuiteBottomInset.current +
+                    CouiDimens.Space24,
+            ),
             verticalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
             enableItemAnimation = false,
         ) {

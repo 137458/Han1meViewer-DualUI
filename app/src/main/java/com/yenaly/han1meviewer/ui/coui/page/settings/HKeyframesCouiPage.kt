@@ -62,6 +62,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiSettingDivider
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarTextAction
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.HKeyframesRoute
 import com.yenaly.han1meviewer.ui.player.PlayerUtils
@@ -145,7 +146,15 @@ fun CouiHKeyframesScreen(key: HKeyframesRoute) {
                 content.copyToClipboard()
                 GlobalToasts.show(copied, level = GlobalToasts.ToastLevel.INFO)
             },
-            modifier = Modifier.padding(padding),
+            // 页面壳的 padding 折进列表 contentPadding，正文才能滚到顶栏下方被顶栏模糊采样。
+            contentPadding = PaddingValues(
+                start = CouiDimens.Space16,
+                end = CouiDimens.Space16,
+                top = padding.calculateTopPadding() + CouiDimens.Space16,
+                bottom = padding.calculateBottomPadding() +
+                    LocalNavigationSuiteBottomInset.current +
+                    CouiDimens.Space16,
+            ),
         )
     }
 
@@ -198,6 +207,7 @@ fun CouiHKeyframesContent(
     onUpdateKeyframe: (String, HKeyframeEntity.Keyframe, HKeyframeEntity.Keyframe) -> Unit,
     onCopyShareContent: (String) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(CouiDimens.Space16),
 ) {
     var dialog by rememberSaveable { mutableIntStateOf(DIALOG_NONE) }
     var selectedEntity by remember { mutableStateOf<HKeyframeEntity?>(null) }
@@ -300,13 +310,17 @@ fun CouiHKeyframesContent(
     )
 
     if (items.isEmpty()) {
-        CouiEmptyState(modifier = modifier, hint = stringResource(R.string.here_is_empty))
+        // 空态没有滚动节点，直接把列表的 contentPadding 当内边距用，保持与有内容时同样的留白。
+        CouiEmptyState(
+            modifier = modifier.padding(contentPadding),
+            hint = stringResource(R.string.here_is_empty),
+        )
         return
     }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(CouiDimens.Space16),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         enableItemAnimation = false,
     ) {
