@@ -2,7 +2,6 @@ package com.yenaly.han1meviewer.ui.account.screen
 
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,7 +46,7 @@ import com.yenaly.han1meviewer.ui.component.settings.ExpressiveEntryCard
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.navigation.LocalTabReselectTick
-import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -272,21 +271,15 @@ private fun ProfileHeaderCard(
 
 @Composable
 private fun SiteBadge(text: String) {
-    Surface(
-        shape = RoundedCornerShape(currentSkinShapes().capsuleCorner),
-        color = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
+    Badge(
+        containerColor = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
+        contentColor = MiuixTheme.colorScheme.onPrimaryContainer,
     ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = text,
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onPrimaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.footnote1,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

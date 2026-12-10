@@ -13,7 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.TabRow as MiuixTabRow
+import top.yukonga.miuix.kmp.basic.TabRowWithContour as MiuixTabRowWithContour
 
 /**
  * 播放页标签的种类。
@@ -79,7 +79,7 @@ fun VideoTabsContent(
             } else {
                 // Miuix TabRow 只接受字符串标签，角标以「标题 数量」形式并入标签文本，
                 // 避免遮挡标题尾部（原 Badge 叠角标方案同样有此顾虑）。
-                MiuixTabRow(
+                MiuixTabRowWithContour(
                     tabs = tabs.map { item ->
                         val title = stringResource(item.titleRes)
                         if (item.badgeCount > 0) "$title ${item.badgeCount}" else title

@@ -68,7 +68,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -172,7 +172,7 @@ fun WatchHistoryTabScreen(
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
-            TabRow(
+            TabRowWithContour(
                 tabs = listOf(
                     stringResource(R.string.local),
                     stringResource(R.string.online),
