@@ -16,7 +16,6 @@ import com.yenaly.han1meviewer.ui.search.screen.AdvancedSearchSheet
 import com.yenaly.han1meviewer.ui.search.screen.SearchScreen
 import com.yenaly.han1meviewer.ui.search.viewmodel.SearchViewModel
 import com.yenaly.han1meviewer.util.clip.copyTextToClipboard
-import kotlinx.serialization.json.Json
 
 @Composable
 fun SearchRouteScreen(
@@ -29,21 +28,7 @@ fun SearchRouteScreen(
     val copied = stringResource(R.string.copy_to_clipboard)
 
     LaunchedEffect(route.advancedSearchJson) {
-        route.advancedSearchJson?.let { json ->
-            runCatching { Json.decodeFromString<Map<String, String>>(json) }
-                .onSuccess { params ->
-                    params.forEach { (key, value) ->
-                        when (key.uppercase()) {
-                            "QUERY" -> viewModel.query = value
-                            "GENRE" -> viewModel.genre = value
-                            "SORT" -> viewModel.sort = value
-                            "YEAR" -> viewModel.year = value.toIntOrNull()
-                            "MONTH" -> viewModel.month = value.toIntOrNull()
-                            "DURATION" -> viewModel.duration = value
-                        }
-                    }
-                }
-        }
+        parseAdvancedSearchParams(route.advancedSearchJson)?.applyTo(viewModel)
     }
 
     if (advancedSearchSheetVisible) {

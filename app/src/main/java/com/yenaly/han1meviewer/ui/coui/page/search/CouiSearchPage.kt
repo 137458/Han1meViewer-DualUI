@@ -28,13 +28,14 @@ import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.navigation.SearchRoute
 import com.yenaly.han1meviewer.ui.navigation.VideoRoute
+import com.yenaly.han1meviewer.ui.search.applyTo
+import com.yenaly.han1meviewer.ui.search.parseAdvancedSearchParams
 import com.yenaly.han1meviewer.ui.search.screen.AdvancedSearchSheet
 import com.yenaly.han1meviewer.ui.search.viewmodel.SearchViewModel
 import com.yenaly.han1meviewer.util.clip.copyTextToClipboard
 import com.yenaly.han1meviewer.util.getHanimeShareText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -107,24 +108,9 @@ fun CouiSearchScreen(key: SearchRoute) {
         val alreadyActive = searchState !is PageState.Loading || !viewModel.query.isNullOrBlank()
         if (alreadyActive) return@LaunchedEffect
 
-        key.advancedSearchJson?.let { json ->
-            runCatching { Json.decodeFromString<Map<String, String>>(json) }
-                .onSuccess { params ->
-                    params.forEach { (name, value) ->
-                        when (name.uppercase()) {
-                            "QUERY" -> {
-                                viewModel.query = value
-                                query = value
-                            }
-
-                            "GENRE" -> viewModel.genre = value
-                            "SORT" -> viewModel.sort = value
-                            "YEAR" -> viewModel.year = value.toIntOrNull()
-                            "MONTH" -> viewModel.month = value.toIntOrNull()
-                            "DURATION" -> viewModel.duration = value
-                        }
-                    }
-                }
+        parseAdvancedSearchParams(key.advancedSearchJson)?.let { params ->
+            params.applyTo(viewModel)
+            params.query?.let { query = it }
         }
 
         val initial = key.query?.trim().orEmpty()
