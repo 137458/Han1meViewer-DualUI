@@ -494,6 +494,7 @@ class MpvKernel(
     private fun loadFile(path: String, request: MediaRequest) {
         hasIssuedLoad = true
         // pause 属性跨 loadfile 保留：正常起播须显式恢复，预加载（startPaused）保持暂停
+        corePaused = request.startPaused
         MPVLib.setPropertyBoolean("pause", request.startPaused)
         // --start 每次加载都生效、跨 loadfile 残留：无起播位置必须显式清除，
         // 否则新视频会被 seek 到上一个视频的位置（超时长则无法播放）
@@ -510,6 +511,7 @@ class MpvKernel(
     }
 
     override fun start() {
+        corePaused = false
         MPVLib.setPropertyBoolean("pause", false)
         // 已加载文件解除暂停不发 PLAYBACK_RESTART，须主动上报 onPlaying，
         // 否则 UI 停在 BUFFERING 转圈（控制器侧幂等）
@@ -517,6 +519,7 @@ class MpvKernel(
     }
 
     override fun pause() {
+        corePaused = true
         MPVLib.setPropertyBoolean("pause", true)
     }
 
@@ -559,10 +562,10 @@ class MpvKernel(
     }
 
     override val isPlaying: Boolean
-        // 属性读取失败(null)时保守判定为「未播放」：
-        // setSpeedIndex 等调用方依赖 !isPlaying 补暂停，误报 true 会导致
-        // 暂停中的视频切倍速后意外开播；误报 false 仅多一次无害的 pause()。
-        get() = MPVLib.getPropertyBoolean("pause") == false
+        // 读事件线程维护的 pause 属性缓存（corePaused），不再在主线程同步读 JNI 属性：
+        // vo 重配风暴期间同步读会阻塞主线程到 ANR。pause 属性的写入点（loadFile /
+        // start / pause）同步更新缓存，事件回调再兜一次，判据与同步读等价。
+        get() = !corePaused
 
     // 位置与时长走观察者缓存（事件线程直写）：进度 ticker 每 100ms 在主线程读，
     // 同步 JNI 属性读取在 vo 重配风暴时会阻塞核心导致 ANR

@@ -463,6 +463,19 @@ class HanimePlayerController(
     }
 
     /**
+     * 解绑内核 surface 并释放包装（页面销毁时由 Surface 层调用，幂等）。
+     *
+     * 必须晚于最后一次容器移动：提前释放会让仍在使用该纹理的 TextureView 黑屏。
+     */
+    fun detachSurface() {
+        currentSurface?.let { surface ->
+            kernel.setSurface(null)
+            surface.release()
+        }
+        currentSurface = null
+    }
+
+    /**
      * Surface 尺寸变化（MPV 内核需要同步 `android-surface-size`）。
      */
     fun onSurfaceSizeChanged(width: Int, height: Int) {

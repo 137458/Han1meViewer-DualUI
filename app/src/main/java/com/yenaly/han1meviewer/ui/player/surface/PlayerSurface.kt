@@ -3,6 +3,7 @@ package com.yenaly.han1meviewer.ui.player.surface
 import android.graphics.SurfaceTexture
 import android.view.TextureView
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -22,14 +23,24 @@ import com.yenaly.han1meviewer.ui.player.HanimePlayerController
  * - 跨容器移动时系统会回调 `onSurfaceTextureAvailable` 提供新纹理，
  *   此时把旧纹理 `setSurfaceTexture` 塞回去，渲染管线无缝衔接。
  *
+ * 纹理由本层持有，因此生命周期必须与页面一致：页面离开时在 [DisposableEffect]
+ * 里解绑内核 surface 并释放纹理，否则每进出一次播放页就漏一个 SurfaceTexture。
+ *
  * @param controller 播放器控制器，负责把纹理挂载到内核并同步尺寸
  */
 @Composable
 fun rememberMovablePlayerSurface(
     controller: HanimePlayerController,
 ): @Composable (Modifier) -> Unit {
+    val holder = remember(controller) { SurfaceTextureHolder() }
+    DisposableEffect(controller) {
+        onDispose {
+            // 先让内核松开纹理，再释放；顺序反了内核会拿着已释放的纹理渲染
+            controller.detachSurface()
+            holder.release()
+        }
+    }
     return remember(controller) {
-        var savedSurfaceTexture: SurfaceTexture? = null
         movableContentOf { modifier: Modifier ->
             AndroidView(
                 factory = { context ->
@@ -41,9 +52,9 @@ fun rememberMovablePlayerSurface(
                                 width: Int,
                                 height: Int,
                             ) {
-                                val saved = savedSurfaceTexture
+                                val saved = holder.surfaceTexture
                                 if (saved == null) {
-                                    savedSurfaceTexture = surfaceTexture
+                                    holder.surfaceTexture = surfaceTexture
                                     controller.attachSurfaceTexture(surfaceTexture)
                                 } else if (saved !== surfaceTexture) {
                                     // 跨布局移动后 TextureView 提供了新纹理，
@@ -78,5 +89,15 @@ fun rememberMovablePlayerSurface(
                 modifier = modifier,
             )
         }
+    }
+}
+
+/** 跨容器移动期间持有的纹理；只在页面销毁时释放。 */
+private class SurfaceTextureHolder {
+    var surfaceTexture: SurfaceTexture? = null
+
+    fun release() {
+        surfaceTexture?.release()
+        surfaceTexture = null
     }
 }

@@ -9,6 +9,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -31,9 +32,6 @@ import com.yenaly.han1meviewer.logic.player.MediaMemoryBudget
 import com.yenaly.han1meviewer.logic.player.PlaybackDegradeStep
 import com.yenaly.han1meviewer.logic.player.PlaybackStallWatchdog
 import com.yenaly.han1meviewer.logic.player.StallSignal
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * 基于 Media3 ExoPlayer 的播放内核。
@@ -45,8 +43,9 @@ import java.util.concurrent.atomic.AtomicReference
  * - seek 超出已缓冲位置时回调 [KernelListener.onBuffering] 显示 loading。
  *
  * ### 线程模型
- * 所有公开方法在主线程调用；命令通过 [mediaHandler] 转发到播放器线程执行，
- * `isPlaying` / 位置等同步查询通过 [runOnPlayerThread] 以 300ms 超时等待结果。
+ * 所有公开方法在主线程调用；命令通过 [mediaHandler] 转发到播放器线程执行。
+ * `isPlaying` / 位置 / 时长由播放器线程的 [progressPoller] 写入缓存字段，主线程只读缓存，
+ * 不做跨线程同步等待（缓冲或 seek 期间播放器线程繁忙时，同步等待会把主线程拖到卡顿/ANR）。
  *
  * @param context 应用级 Context
  */
@@ -64,6 +63,12 @@ class ExoPlayerKernel(
 
         /** 卡顿看门狗采样周期（ms）。 */
         private const val STALL_POLL_INTERVAL_MS = 1_000L
+
+        /** 播放中的位置/时长缓存刷新周期（ms），与控制器进度 ticker 同频。 */
+        private const val PROGRESS_POLL_INTERVAL_MS = 100L
+
+        /** 暂停/空闲时的刷新周期（ms）：位置不再变化，只需低频兜住时长与 seek 结果。 */
+        private const val IDLE_PROGRESS_POLL_INTERVAL_MS = 1_000L
 
         /**
          * 按普通 Java 堆大小选择播放缓冲配置。
@@ -128,6 +133,40 @@ class ExoPlayerKernel(
     private var released = false
 
     private var prevSeek = 0L
+
+    // ---------------- 主线程只读的播放器状态缓存 ----------------
+    //
+    // 位置/时长/播放标志由播放器线程的 progressPoller 周期写入，主线程（进度 ticker、
+    // 保存观看历史、PiP 判定）只读 volatile 字段。Media3 的 Player 只能在应用线程访问，
+    // 原先用 CountDownLatch 同步等待播放器线程（300ms 超时），缓冲/seek 期间会连续阻塞主线程。
+
+    @Volatile
+    private var cachedPositionMs = 0L
+
+    @Volatile
+    private var cachedDurationMs = 0L
+
+    @Volatile
+    private var cachedPlayWhenReady = false
+
+    private val progressPoller = object : Runnable {
+        override fun run() {
+            val handler = mediaHandler ?: return
+            _exoPlayer?.let { player ->
+                cachedPositionMs = player.currentPosition
+                val duration = player.duration
+                cachedDurationMs = if (duration == C.TIME_UNSET) 0L else duration.coerceAtLeast(0L)
+                cachedPlayWhenReady = player.playWhenReady
+            }
+            // 播放中按 ticker 同频刷新；暂停时位置不动，降到 1Hz 避免空转唤醒
+            val interval = if (cachedPlayWhenReady) {
+                PROGRESS_POLL_INTERVAL_MS
+            } else {
+                IDLE_PROGRESS_POLL_INTERVAL_MS
+            }
+            handler.postDelayed(this, interval)
+        }
+    }
 
     // ---------------- 卡顿看门狗 ----------------
     //
@@ -228,23 +267,21 @@ class ExoPlayerKernel(
                 }
 
                 Player.STATE_READY -> {
-                    Log.i(TAG, "STATE_READY reached")
-                    runOnPlayerThread {
-                        val pwr = _exoPlayer?.playWhenReady
-                        Log.i(TAG, "STATE_READY playWhenReady=$pwr")
-                        if (pwr == true) {
-                            mainHandler.post {
-                                Log.i(TAG, "notifying onPrepared+onPlaying")
-                                listener?.onPrepared()
-                                listener?.onPlaying()
-                            }
-                        } else {
-                            // 暂停态就绪：补 onPaused，把暂停中远端 seek 触发的
-                            // BUFFERING 恢复为 PAUSED（控制器带状态守卫，幂等）
-                            mainHandler.post {
-                                listener?.onPrepared()
-                                listener?.onPaused()
-                            }
+                    // 监听器在播放器线程回调，可直接读播放器状态
+                    val pwr = _exoPlayer?.playWhenReady
+                    Log.i(TAG, "STATE_READY playWhenReady=$pwr")
+                    if (pwr == true) {
+                        mainHandler.post {
+                            Log.i(TAG, "notifying onPrepared+onPlaying")
+                            listener?.onPrepared()
+                            listener?.onPlaying()
+                        }
+                    } else {
+                        // 暂停态就绪：补 onPaused，把暂停中远端 seek 触发的
+                        // BUFFERING 恢复为 PAUSED（控制器带状态守卫，幂等）
+                        mainHandler.post {
+                            listener?.onPrepared()
+                            listener?.onPaused()
                         }
                     }
                 }
@@ -260,6 +297,7 @@ class ExoPlayerKernel(
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            cachedPlayWhenReady = playWhenReady
             Log.i(
                 TAG,
                 "onPlayWhenReadyChanged: $playWhenReady, reason=$reason, " +
@@ -285,17 +323,17 @@ class ExoPlayerKernel(
             reason: Int,
         ) {
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
-                runOnPlayerThread {
-                    val playing = _exoPlayer?.playWhenReady == true
-                    mainHandler.post {
-                        listener?.onSeekComplete()
-                        if (playing) {
-                            listener?.onPlaying()
-                        } else {
-                            // 暂停中 seek：把可能的 BUFFERING 拉回暂停态，
-                            // 否则 UI 会一直转圈
-                            listener?.onPaused()
-                        }
+                val player = _exoPlayer
+                cachedPositionMs = player?.currentPosition ?: 0L
+                val playing = player?.playWhenReady == true
+                mainHandler.post {
+                    listener?.onSeekComplete()
+                    if (playing) {
+                        listener?.onPlaying()
+                    } else {
+                        // 暂停中 seek：把可能的 BUFFERING 拉回暂停态，
+                        // 否则 UI 会一直转圈
+                        listener?.onPaused()
                     }
                 }
             }
@@ -349,6 +387,7 @@ class ExoPlayerKernel(
             pendingSurface?.let { player.setVideoSurface(it) }
             pendingSurface = null
             startStallWatchdog()
+            rearmProgressPoller(handler, PROGRESS_POLL_INTERVAL_MS)
         }
     }
 
@@ -392,21 +431,32 @@ class ExoPlayerKernel(
         player.prepare()
         // startPaused（预加载）：就绪后保持暂停，只预缓冲并回报时长
         player.playWhenReady = !request.startPaused
+        cachedPlayWhenReady = player.playWhenReady
         Log.i(TAG, "buildPlayer done, pendingSurface=$pendingSurface")
         mainHandler.post { listener?.onPreparing() }
         return player
     }
 
     override fun start() {
-        mediaHandler?.post {
+        // 先写缓存：setSpeedIndex 等调用方在同一拍内读 isPlaying，
+        // 等播放器线程回写会读到上一拍的值
+        cachedPlayWhenReady = true
+        val handler = mediaHandler ?: return
+        handler.post {
             _exoPlayer?.playWhenReady = true
         }
+        // 立即补一拍（随后按 10Hz 自续）：暂停期降频到 1Hz，首拍进度不能滞后
+        rearmProgressPoller(handler, 0L)
     }
 
     override fun pause() {
-        mediaHandler?.post {
+        cachedPlayWhenReady = false
+        val handler = mediaHandler ?: return
+        handler.post {
             _exoPlayer?.playWhenReady = false
         }
+        // 暂停瞬间补一拍，进度条落点取内核真实位置
+        rearmProgressPoller(handler, 0L)
     }
 
     override fun seekTo(positionMs: Long) {
@@ -421,6 +471,7 @@ class ExoPlayerKernel(
                 // 暂停中的远端 seek 会先进入 BUFFERING，seek 完成后由
                 // onPositionDiscontinuity 的 onPaused 恢复暂停态。
                 player.seekTo(positionMs)
+                cachedPositionMs = positionMs
                 prevSeek = positionMs
             }
         }
@@ -458,9 +509,15 @@ class ExoPlayerKernel(
         }
     }
 
+    private fun rearmProgressPoller(handler: Handler, delayMs: Long) {
+        handler.removeCallbacks(progressPoller)
+        handler.postDelayed(progressPoller, delayMs)
+    }
+
     override fun release() {
         released = true
         stopStallWatchdog()
+        mediaHandler?.removeCallbacks(progressPoller)
         pendingSurface = null
         pendingPrepare = null
         listener = null
@@ -472,6 +529,9 @@ class ExoPlayerKernel(
         _exoPlayer = null
         videoWidth = 0
         videoHeight = 0
+        cachedPositionMs = 0L
+        cachedDurationMs = 0L
+        cachedPlayWhenReady = false
         if (handler == null || thread == null) {
             player?.release()
             return
@@ -491,44 +551,12 @@ class ExoPlayerKernel(
         }
     }
 
-    /**
-     * 在播放器线程同步执行 [block]，超时（300ms）返回 null。
-     *
-     * 供 `isPlaying` / 位置 / 时长等同步查询使用。
-     */
-    private inline fun <T> runOnPlayerThread(crossinline block: () -> T?): T? {
-        val handler = mediaHandler ?: return null
-        if (Looper.myLooper() == handler.looper) {
-            return block()
-        }
-
-        val result = AtomicReference<T?>()
-        val latch = CountDownLatch(1)
-        handler.post {
-            try {
-                result.set(block())
-            } finally {
-                latch.countDown()
-            }
-        }
-        val finished = latch.await(300, TimeUnit.MILLISECONDS)
-        return if (finished) result.get() else null
-    }
-
     override val isPlaying: Boolean
-        get() = runOnPlayerThread { _exoPlayer?.playWhenReady } == true
+        get() = cachedPlayWhenReady
 
     override val currentPositionMs: Long
-        get() {
-            val pos = runOnPlayerThread { _exoPlayer?.currentPosition }
-            if (pos == null) Log.w(TAG, "currentPositionMs: runOnPlayerThread timed out/null")
-            return pos ?: 0L
-        }
+        get() = cachedPositionMs
 
     override val durationMs: Long
-        get() {
-            val dur = runOnPlayerThread { _exoPlayer?.duration }
-            if (dur == null) Log.w(TAG, "durationMs: runOnPlayerThread timed out/null")
-            return dur ?: 0L
-        }
+        get() = cachedDurationMs
 }
