@@ -47,6 +47,7 @@ import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.dataOrNull
+import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
 
 /** 页面状态到 COUI 展示分支的枚举；纯值类型，便于脱离组合环境做单测。 */
 internal enum class CouiPageBranch {
@@ -160,11 +161,18 @@ fun CouiEmptyState(modifier: Modifier = Modifier, hint: String, subHint: String 
     }
 }
 
-/** 错误态：错误文案 + 可选重试。 */
+/**
+ * 错误态：错误文案 + 可选重试。
+ *
+ * 文案优先级：[message]（调用方已本地化）→ [throwable]（经 [toNetworkErrorMessageRes] 映射为
+ * 本地化文案，与 HyperOS 侧 PageContent 同一口径）→ 通用 [R.string.load_failed]。
+ * 不要直接把 `throwable.message` 交给这里，那是英文技术文本。
+ */
 @Composable
 fun CouiErrorState(
     modifier: Modifier = Modifier,
     message: String? = null,
+    throwable: Throwable? = null,
     onRetry: (() -> Unit)? = null,
 ) {
     Column(
@@ -173,7 +181,9 @@ fun CouiErrorState(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = message?.takeIf { it.isNotBlank() } ?: stringResource(R.string.load_failed),
+            text = message?.takeIf { it.isNotBlank() }
+                ?: throwable?.let { stringResource(it.toNetworkErrorMessageRes()) }
+                ?: stringResource(R.string.load_failed),
             kind = CouiTextKind.ItemTitle,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
@@ -243,7 +253,7 @@ fun <T> CouiPageStateHost(
         } else {
             CouiErrorState(
                 modifier = modifier,
-                message = (state as? PageState.Error)?.throwable?.message,
+                throwable = (state as? PageState.Error)?.throwable,
                 onRetry = onRetry,
             )
         }
@@ -252,7 +262,7 @@ fun <T> CouiPageStateHost(
         CouiPageBranch.Empty -> CouiEmptyState(modifier = modifier, hint = emptyHint)
         CouiPageBranch.Error -> CouiErrorState(
             modifier = modifier,
-            message = (state as? PageState.Error)?.throwable?.message,
+            throwable = (state as? PageState.Error)?.throwable,
             onRetry = onRetry,
         )
     }
@@ -270,7 +280,8 @@ private fun CouiErrorBar(throwable: Throwable?, onRetry: (() -> Unit)?) {
     ) {
         Text(
             modifier = Modifier.weight(1f),
-            text = throwable?.message?.takeIf { it.isNotBlank() } ?: stringResource(R.string.load_failed),
+            text = throwable?.let { stringResource(it.toNetworkErrorMessageRes()) }
+                ?: stringResource(R.string.load_failed),
             kind = CouiTextKind.ItemSummary,
             color = scheme.onSurfaceVariant,
             maxLines = 2,
