@@ -11,8 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 全局弹窗宿主，用于非 Compose 上下文（RecyclerView 适配器、播放器 View、挂起函数等）
@@ -76,45 +74,39 @@ fun GlobalDialogHost() {
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
     when (val req = head.request) {
         is GlobalDialogs.ConfirmRequest -> {
-            WindowDialog(
-                show = true,
+            SkinDialogFrame(
+                visible = true,
                 title = req.title,
                 onDismissRequest = {
                     dismiss(head.id)
                     req.onDismissRequest()
                 },
-            ) {
-                req.message?.let { message ->
-                    DialogBody(windowHeightPx = windowHeightPx) {
-                        Text(message)
-                    }
-                }
-                DialogActions(
-                    buildList {
-                        req.dismissText?.let { dismissText ->
-                            add(
-                                DialogAction(
-                                    text = dismissText,
-                                    onClick = {
-                                        dismiss(head.id)
-                                        req.onCancel()
-                                    },
-                                ),
-                            )
-                        }
+                message = req.message,
+                actions = buildList {
+                    req.dismissText?.let { dismissText ->
                         add(
                             DialogAction(
-                                text = req.confirmText,
+                                text = dismissText,
                                 onClick = {
                                     dismiss(head.id)
-                                    req.onConfirm()
+                                    req.onCancel()
                                 },
-                                primary = true,
                             ),
                         )
-                    },
-                )
-            }
+                    }
+                    add(
+                        DialogAction(
+                            text = req.confirmText,
+                            onClick = {
+                                dismiss(head.id)
+                                req.onConfirm()
+                            },
+                            primary = true,
+                        ),
+                    )
+                },
+                windowHeightPx = windowHeightPx,
+            )
         }
 
         is GlobalDialogs.InputRequest -> {

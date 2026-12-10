@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package com.yenaly.han1meviewer.ui.component.dialog
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import com.yenaly.han1meviewer.ui.coui.component.CouiDialogButton
+import com.yenaly.han1meviewer.ui.coui.component.CouiDialogFrame
+import com.yenaly.han1meviewer.ui.coui.component.isCouiDialogExpressible
+import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
+import com.yenaly.han1meviewer.ui.skin.UiSkin
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.window.WindowDialog
+
+/**
+ * 弹窗骨架：同一份正文与底部动作按 [LocalUiSkin] 分派到 Miuix [WindowDialog] 或 COUI [Dialog]。
+ *
+ * 两个分支只共享正文与动作声明，窗口尺寸、圆角、按钮排布由所属库的令牌决定，这里不写裸 dp。
+ *
+ * [content] 非空时忽略 [message]（与既有调用点语义一致）。Miuix 分支把 [content] 原样交给调用方
+ * 自行滚动；COUI 分支的正文落在库自带的滚动区里，[content] 只额外获得一个与 [DialogBody] 同源的
+ * 限高，避免自带纵向滚动的正文在无限高约束下崩溃。
+ *
+ * [cancelable] 为 false 时两个分支都拒绝关闭请求：Miuix 分支沿用隐藏再显示的复位手法
+ * （[rememberDismissProofShow]，库需要该回落才能重置边缘返回手势），COUI 分支直接不响应。
+ *
+ * [windowHeightPx] 须在调用方的 composition 读取 `LocalWindowInfo.current.containerSize.height`，
+ * 弹窗内容运行在自己的窗口里，那里的窗口高度是 wrap-content 的。
+ */
+@Composable
+internal fun SkinDialogFrame(
+    visible: Boolean,
+    title: String,
+    onDismissRequest: () -> Unit,
+    actions: List<DialogAction>,
+    message: String? = null,
+    content: (@Composable () -> Unit)? = null,
+    cancelable: Boolean = true,
+    windowHeightPx: Int = LocalWindowInfo.current.containerSize.height,
+) {
+    val couiButtons = actions.map { action ->
+        CouiDialogButton(
+            text = action.text,
+            primary = action.primary,
+            enabled = action.enabled,
+            onClick = action.onClick,
+        )
+    }
+    if (LocalUiSkin.current == UiSkin.COLOROS && isCouiDialogExpressible(couiButtons)) {
+        CouiDialogFrame(
+            visible = visible,
+            title = title,
+            onDismissRequest = { if (cancelable) onDismissRequest() },
+            buttons = couiButtons,
+            message = message,
+            content = content,
+            bodyMaxHeight = dialogBodyMaxHeight(windowHeightPx, LocalDensity.current.density),
+        )
+    } else {
+        val dismissProof = rememberDismissProofShow()
+        WindowDialog(
+            show = visible && dismissProof.value,
+            title = title,
+            onDismissRequest = { if (cancelable) onDismissRequest() else dismissProof.value = false },
+        ) {
+            val body: (@Composable () -> Unit)? = content ?: message?.let { text ->
+                { DialogBody(windowHeightPx) { Text(text = text) } }
+            }
+            body?.invoke()
+            DialogActions(actions)
+        }
+    }
+}
+

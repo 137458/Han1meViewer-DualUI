@@ -4,13 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 确认对话框组件。
  *
- * 基于 Miuix [WindowDialog] 封装，控制显示隐藏和双按钮回调。
+ * 弹窗实现按皮肤分派（HyperOS 走 Miuix，ColorOS 走 COUI），控制显示隐藏和双按钮回调。
  *
  * @param visible 是否显示对话框
  * @param title 标题文本
@@ -42,28 +40,22 @@ fun ConfirmDialog(
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
-    // 对话框自带独立窗口，不依赖 Miuix Scaffold 宿主；show 跟随 visible 让库播放退场动画
-    val show = rememberDismissProofShow()
-    WindowDialog(
-        show = visible && show.value,
+    // 对话框自带独立窗口，不依赖 Scaffold 宿主；窗口与按钮排布按皮肤交给所属库
+    SkinDialogFrame(
+        visible = visible,
         title = title,
-        // 不可取消时拒绝关闭，但要先隐藏再显示，让库重置预测性返回的手势进度（T-00-P0）
-        onDismissRequest = { if (cancelable) onDismiss() else show.value = false },
-    ) {
-        // 自定义 content 自行决定滚动（多数已带 verticalScroll），不能再套一层 DialogBody，否则无限高约束崩溃
-        val body: (@Composable () -> Unit)? = content ?: message?.let { text ->
-            { DialogBody(windowHeightPx) { Text(text = text) } }
-        }
-        body?.invoke()
-        DialogActions(
-            buildList {
-                dismissText?.let { add(DialogAction(text = it, onClick = onDismiss)) }
-                confirmText?.let {
-                    add(DialogAction(text = it, onClick = onConfirm, enabled = confirmEnabled, primary = true))
-                }
-            },
-        )
-    }
+        onDismissRequest = onDismiss,
+        cancelable = cancelable,
+        message = message,
+        content = content,
+        actions = buildList {
+            dismissText?.let { add(DialogAction(text = it, onClick = onDismiss)) }
+            confirmText?.let {
+                add(DialogAction(text = it, onClick = onConfirm, enabled = confirmEnabled, primary = true))
+            }
+        },
+        windowHeightPx = windowHeightPx,
+    )
 }
 
 @Preview(showBackground = true, showSystemUi = true)
