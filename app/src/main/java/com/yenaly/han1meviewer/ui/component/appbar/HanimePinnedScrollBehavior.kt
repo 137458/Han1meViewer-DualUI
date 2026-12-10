@@ -3,12 +3,16 @@ package com.yenaly.han1meviewer.ui.component.appbar
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.TopAppBarState
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 
@@ -61,4 +65,19 @@ class PinnedAppBarScrollBehavior(
 @Composable
 fun rememberPinnedAppBarScrollBehavior(
     state: TopAppBarState = rememberTopAppBarState(),
-): ScrollBehavior = remember(state) { PinnedAppBarScrollBehavior(state) }
+): ScrollBehavior {
+    // 库的 overlappedFraction 以 heightOffsetLimit 为分母归一化，limit 保持默认的 -Float.MAX_VALUE
+    // 时该比值恒约为 0，顶栏染色永远不触发。固定顶栏不折叠，limit 在这里只作归一化基准，
+    // 因此显式写入折叠高度的负值。密度可被设置页覆盖，故每次组合后校验一次。
+    val limit = pinnedAppBarHeightOffsetLimit(LocalDensity.current)
+    SideEffect {
+        if (state.heightOffsetLimit != limit) state.heightOffsetLimit = limit
+    }
+    return remember(state) { PinnedAppBarScrollBehavior(state) }
+}
+
+/**
+ * 固定顶栏的 heightOffsetLimit：取折叠高度的负值，使顶栏染色比例在内容滚过一个折叠高度后达到 1。
+ */
+internal fun pinnedAppBarHeightOffsetLimit(density: Density): Float =
+    with(density) { -TopAppBarDefaults.CollapsedHeight.toPx() }

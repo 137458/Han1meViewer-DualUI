@@ -30,9 +30,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /**
  * 应用顶栏，双皮肤共用同一套 Miuix 实现。
  *
- * Miuix 的 TopAppBar/SmallTopAppBar 只接受 String 标题，无法承载 titleContent/subtitle
- * 这两个 @Composable 插槽，因此这里用 Miuix 的基础件（Row/Text/IconButton）配 Miuix 的
- * 顶栏度量常量自行组行；两套皮肤只是色板不同，结构完全一致。
+ * Miuix 的 TopAppBar/SmallTopAppBar 提供 String 类型的 title/subtitle 与 bottomContent 插槽，
+ * 但没有可交互的 titleContent 插槽（下拉菜单这类标题无法表达），因此这里用 Miuix 的基础件
+ * （Row/Text/IconButton）配 Miuix 的顶栏度量常量自行组行；两套皮肤只是色板不同，结构完全一致。
  *
  * 插槽语义：titleContent 优先（需要交互的标题，如月份下拉），其次 title + subtitle 两行，
  * 最后单行 title。
