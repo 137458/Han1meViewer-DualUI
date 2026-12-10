@@ -136,7 +136,9 @@ fun SubscriptionContent(
                                 SubscriptionEvent.OnClickVideo(video.videoCode)
                             )
                         },
-                        onLongClickVideosItem = { _, _ -> },
+                        onLongClickVideosItem = { code, title ->
+                            onEvent(SubscriptionEvent.OnLongClickVideo(code, title))
+                        },
                     )
                 }
             }

@@ -189,8 +189,8 @@ fun HomePageContent(
                     onVideoClick = { code ->
                         onEvent(HomeUiEvent.OpenVideo(code))
                     },
-                    onVideoLongClick = { _, _ ->
-                       // onEvent(HomeUiEvent.LongPressVideoCopy(code, title))
+                    onVideoLongClick = { code, title ->
+                        onEvent(HomeUiEvent.LongPressVideoCopy(code, title))
                     },
                     modifier = Modifier.padding(vertical = 4.dp)
                 )

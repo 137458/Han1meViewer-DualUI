@@ -96,8 +96,8 @@ fun SearchResultsGrid(
                     videoItem = it,
                     isHorizontalCard = it.itemType == NORMAL,
                     isWatched = showPlayedIndicator && it.watched == true,
-                    onClickVideosItem =  onVideoClick,
-                    onLongClickVideosItem = {_, _ ->}
+                    onClickVideosItem = onVideoClick,
+                    onLongClickVideosItem = onVideoLongClick
                 )
             }
             if (videos.isNotEmpty()) {
