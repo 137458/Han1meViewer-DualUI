@@ -7,12 +7,16 @@ import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -21,15 +25,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.itos.coui.effect.couiToolbarFeedback
 import com.itos.coui.layout.Scaffold
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text
+import com.itos.coui.text.rememberCouiTextStyle
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiContentColor
+import com.itos.coui.theme.LocalCouiTextStyle
 import com.itos.coui.topappbar.TopAppBar
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.topappbar.TopAppBarButton
@@ -47,6 +51,10 @@ import com.yenaly.han1meviewer.R
  *
  * [backContentDescription] 是返回按钮报读给 TalkBack 的标签，默认取本地化 [R.string.back]；
  * 页面若处于搜索、多选等语境可传入更具体的描述（如「退出搜索」）。
+ *
+ * [title] 只提供标题文本，默认按 COUI 顶栏标题排版渲染（见 [CouiTopBarTitle]）；
+ * [subtitle] 在标题下方追加一行说明；[titleContent] 直接接管整个标题槽，
+ * 供需要就地展开搜索等可交互标题的页面使用，非 null 时忽略 [title] 与 [subtitle]。
  */
 @Composable
 fun CouiScaffold(
@@ -57,6 +65,8 @@ fun CouiScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     floatingActionButton: (@Composable BoxScope.() -> Unit)? = null,
+    subtitle: String? = null,
+    titleContent: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val resolvedBackDescription = backContentDescription ?: stringResource(R.string.back)
@@ -65,13 +75,19 @@ fun CouiScaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = title,
-                        kind = CouiTextKind.TopBar,
-                        textAlign = TextAlign.Start,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    when {
+                        titleContent != null -> titleContent()
+                        subtitle != null -> Column(
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            CouiTopBarTitle(title)
+                            CouiTopBarSubtitle(
+                                text = subtitle,
+                                modifier = Modifier.padding(top = CouiDimens.Space2),
+                            )
+                        }
+                        else -> CouiTopBarTitle(title)
+                    }
                 },
                 // 无返回回调时不占导航槽位，标题由顶栏自行贴起始侧排布。
                 navigationIcon = {
@@ -92,6 +108,41 @@ fun CouiScaffold(
                 content(padding)
             }
         },
+    )
+}
+
+/**
+ * COUI 顶栏标题文本。
+ *
+ * 样式取自 [LocalCouiTextStyle]：库的 [TopAppBar] 在 title 槽内以
+ * `CouiTopAppBarDefaults.titleTextStyle()` 提供该 local（HomeTitle 字体族、TopBar 字号、
+ * 系统字重补偿）。自行写字号或字重会绕过字体族与「粗体文字」无障碍设置，故不传 style。
+ */
+@Composable
+fun CouiTopBarTitle(text: String, modifier: Modifier = Modifier) {
+    BasicText(
+        text = text,
+        modifier = modifier,
+        style = LocalCouiTextStyle.current,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/**
+ * 顶栏副标题：单行说明文字。
+ *
+ * 字号/字体走 [CouiTextKind.ItemSummary] 预设；颜色取次要文字色，低于标题层级。
+ */
+@Composable
+private fun CouiTopBarSubtitle(text: String, modifier: Modifier = Modifier) {
+    BasicText(
+        text = text,
+        modifier = modifier,
+        style = rememberCouiTextStyle(CouiTextKind.ItemSummary)
+            .copy(color = CouiTheme.colorScheme.onSurfaceVariant),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 

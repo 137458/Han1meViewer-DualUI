@@ -2,7 +2,9 @@
 
 package com.yenaly.han1meviewer.ui.coui.page.home
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -13,12 +15,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.LocalCouiContentColor
+import com.itos.coui.topappbar.CouiToolbarStyle
+import com.itos.coui.topappbar.CouiTopAppBarButtonDefaults
+import com.itos.coui.topappbar.CouiTopAppBarSearchState
+import com.itos.coui.topappbar.TopAppBarSearch
+import com.itos.coui.topappbar.TopAppBarSearchButton
+import com.itos.coui.topappbar.rememberCouiTopAppBarSearchState
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.DatabaseRepo
 import com.yenaly.han1meviewer.logic.entity.CheckInType
@@ -32,8 +46,10 @@ import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
+import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarTitle
 import com.yenaly.han1meviewer.ui.coui.component.CouiTripleButtonDialog
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
@@ -174,6 +190,10 @@ private fun CouiHomeScreen(activity: MainActivity) {
  *
  * 正文沿用 HyperOS 的 [HomePageContent]（轮播、Hero 分栏、分类行、公告卡都是重型复合组件），
  * COUI 只负责外壳与三态：顶栏提供搜索、刷新与新番列表入口。
+ *
+ * 搜索与 HyperOS 首页对等：顶栏内联展开输入，提交时把去掉首尾空白的关键词交给
+ * [HomeUiEvent.OpenSearchPage]，由宿主构造与 HyperOS 相同的搜索路由（含搜索历史回调）。
+ * 内联展开依赖 COUI [TopAppBarSearch]，其为 API 34 起的能力，低于该版本保留「跳转搜索页再输入」的入口。
  */
 @Composable
 fun CouiHomeContent(
@@ -186,16 +206,75 @@ fun CouiHomeContent(
     modifier: Modifier = Modifier,
     loadingMessage: String? = null,
 ) {
+    val title = stringResource(R.string.home_page)
+    val placeholders = stringArrayResource(R.array.search_placeholders)
+    val searchHint = remember(placeholders) { placeholders.random() }
+    val cancelText = stringResource(R.string.cancel)
+    val keyboard = LocalSoftwareKeyboardController.current
+    var searchQuery by remember { mutableStateOf("") }
+    var searchExpanded by remember { mutableStateOf(false) }
+    var searchFocusPending by remember { mutableStateOf(false) }
+    val searchState =
+        if (Build.VERSION.SDK_INT >= 34) rememberCouiTopAppBarSearchState(expanded = searchExpanded) else null
+    val searchStyle =
+        if (Build.VERSION.SDK_INT >= 34) CouiTopAppBarButtonDefaults.style(search = true) else null
+
+    val closeSearch: () -> Unit = {
+        searchExpanded = false
+        searchQuery = ""
+        searchFocusPending = false
+        keyboard?.hide()
+    }
+    val submitSearch: () -> Unit = {
+        // 与 HyperOS 首页一致：先收起搜索栏，再用去空白后的关键词进入搜索页。
+        val query = searchQuery.trim()
+        closeSearch()
+        onEvent(HomeUiEvent.OpenSearchPage(query))
+    }
+    // 内联搜索展开时优先吃掉返回键，收起搜索栏并保留页面。
+    BackHandler(enabled = searchExpanded, onBack = closeSearch)
+
     CouiScaffold(
         modifier = modifier,
-        title = stringResource(R.string.home_page),
+        title = title,
         onBack = null,
+        titleContent = {
+            if (Build.VERSION.SDK_INT >= 34 && searchState != null && searchStyle != null) {
+                CouiHomeSearchTitle(
+                    state = searchState,
+                    style = searchStyle,
+                    query = searchQuery,
+                    hint = searchHint,
+                    cancelText = cancelText,
+                    title = title,
+                    focusPending = searchFocusPending,
+                    onQueryChange = { searchQuery = it },
+                    onSearch = submitSearch,
+                    onCancel = closeSearch,
+                    onFocused = { searchFocusPending = false },
+                )
+            } else {
+                CouiTopBarTitle(title)
+            }
+        },
         actions = {
-            CouiTopBarAction(
-                iconRes = R.drawable.ic_baseline_search_24,
-                contentDescription = stringResource(R.string.search),
-                onClick = { onEvent(HomeUiEvent.OpenSearchPage()) },
-            )
+            if (Build.VERSION.SDK_INT >= 34 && searchState != null && searchStyle != null) {
+                CouiHomeSearchButton(
+                    state = searchState,
+                    style = searchStyle,
+                    contentDescription = stringResource(R.string.search),
+                    onClick = {
+                        searchExpanded = true
+                        searchFocusPending = true
+                    },
+                )
+            } else {
+                CouiTopBarAction(
+                    iconRes = R.drawable.ic_baseline_search_24,
+                    contentDescription = stringResource(R.string.search),
+                    onClick = { onEvent(HomeUiEvent.OpenSearchPage()) },
+                )
+            }
             CouiTopBarAction(
                 iconRes = R.drawable.ic_baseline_update_24,
                 contentDescription = stringResource(R.string.retry),
@@ -234,4 +313,72 @@ fun CouiHomeContent(
             }
         }
     }
+}
+
+/**
+ * 顶栏内联搜索的标题槽。
+ *
+ * 展开/收起由 [TopAppBarSearch] 的共享转场完成，查询、焦点与提交是受控状态，
+ * 材质、聚光与按压反馈由库组件持有。参数按 alpha25 的公开签名显式传入。
+ */
+@RequiresApi(34)
+@Composable
+private fun CouiHomeSearchTitle(
+    state: CouiTopAppBarSearchState,
+    style: CouiToolbarStyle,
+    query: String,
+    hint: String,
+    cancelText: String,
+    title: String,
+    focusPending: Boolean,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onCancel: () -> Unit,
+    onFocused: () -> Unit,
+) {
+    TopAppBarSearch(
+        modifier = Modifier,
+        state = state,
+        style = style,
+        query = query,
+        onQueryChange = onQueryChange,
+        onSearch = onSearch,
+        placeholder = hint,
+        focusPending = focusPending,
+        onFocused = onFocused,
+        enabled = true,
+        visible = true,
+        endPadding = CouiDimens.Space6,
+        trailingIcon = {},
+        action = {
+            Text(
+                text = cancelText,
+                kind = CouiTextKind.ItemTitle,
+                color = LocalCouiContentColor.current,
+            )
+        },
+        onActionClick = onCancel,
+        themeTint = Color.Unspecified,
+        title = { CouiTopBarTitle(title) },
+    )
+}
+
+/** 顶栏内联搜索的收起态入口，与展开搜索框共用同一材质样式与搜索状态。 */
+@RequiresApi(34)
+@Composable
+private fun CouiHomeSearchButton(
+    state: CouiTopAppBarSearchState,
+    style: CouiToolbarStyle,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    TopAppBarSearchButton(
+        modifier = Modifier,
+        state = state,
+        style = style,
+        onClick = onClick,
+        contentDescription = contentDescription,
+        enabled = true,
+        themeTint = Color.Unspecified,
+    )
 }
