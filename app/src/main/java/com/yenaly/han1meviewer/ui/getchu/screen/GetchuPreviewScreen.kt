@@ -92,23 +92,27 @@ fun GetchuPreviewScreen(
             }
         },
         actions = {
+            // 月份只能在对话框给出的选项区间内翻动，否则选中月份会落在选项之外
+            val monthIndex = monthOptions.indexOf(dateCode)
             HanimeIconButton(
                 onClick = { dateCode = shiftGetchuMonthCode(dateCode, -1) },
+                enabled = monthIndex != 0,
                 backgroundColor = MiuixTheme.colorScheme.primary,
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Default.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.previous_page),
+                    contentDescription = stringResource(R.string.previous_month),
                     tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }
             HanimeIconButton(
                 onClick = { dateCode = shiftGetchuMonthCode(dateCode, 1) },
+                enabled = monthIndex != monthOptions.lastIndex,
                 backgroundColor = MiuixTheme.colorScheme.primary,
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Default.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.next_page),
+                    contentDescription = stringResource(R.string.next_month),
                     tint = MiuixTheme.colorScheme.onPrimary,
                 )
             }

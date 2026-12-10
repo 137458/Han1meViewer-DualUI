@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.checkin.model.CHECK_IN_MAX_PER_DAY
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInEvent
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInUiState
 import java.time.YearMonth
@@ -91,7 +92,7 @@ fun DailyCheckInContent(
         TodayCheckInCard(
             today = uiState.today,
             count = uiState.todayCount,
-            maxCount = 20,
+            maxCount = CHECK_IN_MAX_PER_DAY,
             onCheckIn = { onEvent(DailyCheckInEvent.OnTodayCheckIn) },
             onClear = { onEvent(DailyCheckInEvent.OnTodayClear) },
         )
@@ -118,14 +119,20 @@ fun DailyCheckInContent(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HanimeIconButton(onClick = { onEvent(DailyCheckInEvent.OnPreviousMonth) }) {
-                    Icon(painterResource(R.drawable.previous_double_arrow_24), "previous")
+                    Icon(
+                        painter = painterResource(R.drawable.previous_double_arrow_24),
+                        contentDescription = stringResource(R.string.previous_month),
+                    )
                 }
                 Text(
                     text = uiState.currentMonth.format(DateTimeFormatter.ofPattern("yyyy-MM")),
                     style = MiuixTheme.textStyles.headline2,
                 )
                 HanimeIconButton(onClick = { onEvent(DailyCheckInEvent.OnNextMonth) }) {
-                    Icon(painterResource(R.drawable.next_double_arrow_24), "next")
+                    Icon(
+                        painter = painterResource(R.drawable.next_double_arrow_24),
+                        contentDescription = stringResource(R.string.next_month),
+                    )
                 }
             }
         }

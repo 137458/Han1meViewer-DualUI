@@ -107,6 +107,7 @@ fun CouiDailyCheckInScreen(key: DailyCheckInRoute) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val yearRecords by viewModel.yearRecords.collectAsStateWithLifecycle()
     val yearStats by viewModel.yearStats.collectAsStateWithLifecycle()
+    val yearMonthlyStats by viewModel.yearMonthlyStats.collectAsStateWithLifecycle()
 
     val today = remember { LocalDate.now() }
 
@@ -320,6 +321,7 @@ fun CouiDailyCheckInScreen(key: DailyCheckInRoute) {
             selectedMonth = reportSelectedMonth,
             yearRecords = yearRecords,
             yearStats = yearStats,
+            yearMonthlyStats = yearMonthlyStats,
             onYearChange = { reportSelectedYear = it },
             onViewModeChange = { reportViewMode = it },
             onMonthChange = { reportSelectedMonth = it },

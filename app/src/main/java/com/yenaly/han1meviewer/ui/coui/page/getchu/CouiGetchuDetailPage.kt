@@ -280,7 +280,10 @@ fun CouiGetchuDetailContent(
                         itemsIndexed(detail.sampleImages, key = { index, url -> "$index-$url" }) { index, url ->
                             CouiGetchuCover(
                                 url = url,
-                                contentDescription = null,
+                                contentDescription = stringResource(
+                                    R.string.checkin_audit_sample_image,
+                                    index + 1
+                                ),
                                 imageLoader = imageLoader,
                                 modifier = Modifier
                                     .width(150.dp)

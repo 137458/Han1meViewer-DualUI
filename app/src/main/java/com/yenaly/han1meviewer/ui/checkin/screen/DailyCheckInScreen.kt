@@ -79,6 +79,7 @@ fun DailyCheckInScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val yearRecords by viewModel.yearRecords.collectAsStateWithLifecycle()
     val yearStats by viewModel.yearStats.collectAsStateWithLifecycle()
+    val yearMonthlyStats by viewModel.yearMonthlyStats.collectAsStateWithLifecycle()
 
     val today = remember { LocalDate.now() }
 
@@ -146,11 +147,9 @@ fun DailyCheckInScreen(
             }
 
             is DailyCheckInEvent.OnDateLongClick -> {
-                val count = uiState.records[event.date] ?: 0
-                if (count > 0 && event.date.isBefore(today)) {
+                // 今天与过去日期一律先确认再删：长按即删没有撤销入口
+                if ((uiState.records[event.date] ?: 0) > 0) {
                     suckBackDialogDate = event.date
-                } else if (count > 0) {
-                    viewModel.clearCheckIn(event.date)
                 }
             }
 
@@ -293,6 +292,7 @@ fun DailyCheckInScreen(
             selectedMonth = reportSelectedMonth,
             yearRecords = yearRecords,
             yearStats = yearStats,
+            yearMonthlyStats = yearMonthlyStats,
             onYearChange = { reportSelectedYear = it },
             onViewModeChange = { reportViewMode = it },
             onMonthChange = { reportSelectedMonth = it },

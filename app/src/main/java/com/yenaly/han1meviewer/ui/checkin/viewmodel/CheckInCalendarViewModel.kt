@@ -10,6 +10,7 @@ import com.yenaly.han1meviewer.logic.entity.SideDishEntity
 import com.yenaly.han1meviewer.logic.entity.WatchHistoryEntity
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInUiState
+import com.yenaly.han1meviewer.ui.checkin.model.SideDishCodec
 import com.yenaly.han1meviewer.ui.viewmodel.UiEffect
 import com.yenaly.han1meviewer.util.analytics.HAnalytics
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,6 +39,7 @@ class CheckInCalendarViewModel @Inject constructor() : ViewModel() {
     private val _monthRecords = MutableStateFlow<List<CheckInRecordEntity>>(emptyList())
     private val _monthlyStats = MutableStateFlow(MonthlyStats())
     private val _yearStats = MutableStateFlow(MonthlyStats())
+    private val _yearMonthlyStats = MutableStateFlow<Map<Int, MonthlyStats>>(emptyMap())
 
     /** 对外暴露的唯一 UI 状态流。 */
     val uiState: StateFlow<DailyCheckInUiState> = combine(
@@ -75,6 +77,9 @@ class CheckInCalendarViewModel @Inject constructor() : ViewModel() {
 
     val yearRecords: StateFlow<Map<LocalDate, Int>> = _yearRecords.asStateFlow()
     val yearStats: StateFlow<MonthlyStats> = _yearStats.asStateFlow()
+
+    /** 年度记录按月份拆分的统计，报表月视图用它替代全年统计。 */
+    val yearMonthlyStats: StateFlow<Map<Int, MonthlyStats>> = _yearMonthlyStats.asStateFlow()
 
     private val _effects = MutableSharedFlow<UiEffect>(extraBufferCapacity = 8)
     val effects = _effects.asSharedFlow()
@@ -165,6 +170,7 @@ class CheckInCalendarViewModel @Inject constructor() : ViewModel() {
             }
             _yearRecords.value = countMap
             _yearStats.value = computeStats(allRecords)
+            _yearMonthlyStats.value = computeStatsByMonth(allRecords)
         }
     }
 
@@ -236,26 +242,11 @@ class CheckInCalendarViewModel @Inject constructor() : ViewModel() {
     }
 
     private fun List<CheckInRecordEntity>.extractSideDishTitles(): Map<String, String> {
-        val sep = "\u001E"
         return asSequence()
-            .flatMap { it.sideDishes.split(",").asSequence() }
+            .flatMap { SideDishCodec.decode(it.sideDishes).asSequence() }
             .mapNotNull { item ->
-                val title: String
-                val videoCode: String
-                if (item.contains(sep)) {
-                    title = item.substringBefore(sep)
-                    videoCode = item.substringAfter(sep)
-                } else if (item.contains("|")) {
-                    title = item.substringBefore("|")
-                    videoCode = item.substringAfter("|", "")
-                } else {
-                    return@mapNotNull null
-                }
-                if (videoCode.isBlank()) {
-                    null
-                } else {
-                    videoCode to title
-                }
+                val videoCode = SideDishCodec.videoCodeOf(item)
+                if (videoCode.isBlank()) null else videoCode to SideDishCodec.titleOf(item)
             }
             .distinctBy { it.first }
             .toMap()
@@ -268,19 +259,26 @@ class CheckInCalendarViewModel @Inject constructor() : ViewModel() {
     companion object {
         private const val SQLITE_QUERY_CHUNK_SIZE = 500
 
+        /** 把一批记录按月份拆分后分别统计，供报表月视图使用。 */
+        fun computeStatsByMonth(records: List<CheckInRecordEntity>): Map<Int, MonthlyStats> =
+            records
+                .groupBy {
+                    LocalDate.parse(it.date, DateTimeFormatter.ISO_LOCAL_DATE).monthValue
+                }
+                .mapValues { (_, monthRecords) -> computeStats(monthRecords) }
+
         fun computeStats(records: List<CheckInRecordEntity>): MonthlyStats {
             if (records.isEmpty()) return MonthlyStats()
-            val sep = "\u001E"
             val typeCounts = records.groupingBy { it.type }.eachCount()
-            val sideDishItems =
-                records.flatMap { it.sideDishes.split(",").filter { s -> s.isNotBlank() } }
-            val sideDishTitles = sideDishItems.map { it.substringBefore(sep) }
+            val sideDishItems = records.flatMap { SideDishCodec.decode(it.sideDishes) }
+            val sideDishTitles = sideDishItems.map { SideDishCodec.titleOf(it) }
             val uniqueDishes = sideDishTitles.distinct().size
             val topDishEntry = sideDishTitles.groupingBy { it }.eachCount().maxByOrNull { it.value }
             val topDish = topDishEntry?.key ?: ""
             val topDishCount = topDishEntry?.value ?: 0
             val topDishVideoCode = if (topDish.isNotBlank()) {
-                sideDishItems.firstOrNull { it.startsWith(topDish + sep) }?.substringAfter(sep)
+                sideDishItems.firstOrNull { SideDishCodec.titleOf(it) == topDish }
+                    ?.let { SideDishCodec.videoCodeOf(it) }
                     .orEmpty()
             } else ""
             val morning = records.count {

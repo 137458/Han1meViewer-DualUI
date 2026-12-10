@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,6 +33,10 @@ import androidx.compose.ui.window.DialogProperties
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.CheckInRecordEntity
 import com.yenaly.han1meviewer.logic.entity.WatchHistoryEntity
+import com.yenaly.han1meviewer.ui.checkin.model.CHECK_IN_GOD_EGG_THRESHOLD
+import com.yenaly.han1meviewer.ui.checkin.model.CHECK_IN_MAX_PER_DAY
+import com.yenaly.han1meviewer.ui.checkin.model.CheckInEgg
+import com.yenaly.han1meviewer.ui.checkin.model.checkInEggFor
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import com.yenaly.han1meviewer.util.time.formatLocalizedFullDate
 import java.time.LocalDate
@@ -112,15 +117,21 @@ fun CheckInDialog(
         return
     }
 
-    val canAddMore = todayCount < 20
+    val canAddMore = todayCount < CHECK_IN_MAX_PER_DAY
     val context = LocalContext.current
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        // 独立窗口 + 自行避让 IME：部分 ROM 的弹窗窗口不随键盘 resize，
+        // 只靠窗口收缩会让输入框与确认按钮被键盘盖住。
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        )
     ) {
         Card(
             modifier = Modifier
+                .imePadding()
                 .fillMaxWidth(0.92f)
                 .fillMaxHeight(0.85f),
             cornerRadius = 20.dp,
@@ -190,30 +201,30 @@ fun CheckInDialog(
                 if (canAddMore) {
                     val eggSex = stringResource(R.string.egg_three)
                     val eggNine = stringResource(R.string.egg_four)
-                    val eggGod = stringResource(R.string.egg_god, 6)
+                    val eggGod =
+                        stringResource(R.string.egg_god, CHECK_IN_GOD_EGG_THRESHOLD)
                     val eggRoundTemplate = stringResource(R.string.egg_round)
                     AddCheckInForm(
                         watchHistory = watchHistory,
                         onNavigateToVideo = onNavigateToVideo,
                         onAddRecord = { time, type, sideDishes, feeling ->
+                            // 插入是异步的，插入后再查次数会与插入协程竞争；
+                            // 这里用打开弹窗时已加载的次数推算本次的累计次数。
+                            val totalCount = todayCount + 1
                             onAddRecord(date, time, type, sideDishes, feeling)
-                            onGetCountByDate(date) { newCount ->
-                                when {
-                                    newCount + 1 == 3 -> onEasterEgg(eggSex)
-                                    newCount + 1 == 4 -> onEasterEgg(eggNine)
-                                    newCount + 1 == 6 -> onEasterEgg(eggGod)
-                                    newCount + 1 % 10 == 0 -> onEasterEgg(
-                                        eggRoundTemplate.format(
-                                            newCount
-                                        )
-                                    )
-                                }
-                                onDismiss()
+                            when (checkInEggFor(totalCount)) {
+                                CheckInEgg.THREE -> onEasterEgg(eggSex)
+                                CheckInEgg.FOUR -> onEasterEgg(eggNine)
+                                CheckInEgg.GOD -> onEasterEgg(eggGod)
+                                CheckInEgg.ROUND ->
+                                    onEasterEgg(eggRoundTemplate.format(totalCount))
+                                CheckInEgg.NONE -> Unit
                             }
+                            onDismiss()
                         },
                         onDismiss = onDismiss,
                     )
-                } else if (todayCount >= 20) {
+                } else if (todayCount >= CHECK_IN_MAX_PER_DAY) {
                     Text(
                         text = stringResource(R.string.dialog_max_reached),
                         style = MiuixTheme.textStyles.body2,

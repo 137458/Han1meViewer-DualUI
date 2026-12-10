@@ -59,6 +59,10 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.CheckInRecordEntity
 import com.yenaly.han1meviewer.logic.entity.CheckInType
 import com.yenaly.han1meviewer.logic.entity.WatchHistoryEntity
+import com.yenaly.han1meviewer.ui.checkin.model.CHECK_IN_GOD_EGG_THRESHOLD
+import com.yenaly.han1meviewer.ui.checkin.model.CheckInEgg
+import com.yenaly.han1meviewer.ui.checkin.model.SideDishCodec
+import com.yenaly.han1meviewer.ui.checkin.model.checkInEggFor
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiLoadingState
@@ -172,22 +176,26 @@ fun CouiCheckInDialog(
                 if (todayCount < CheckInMaxPerDay) {
                     val eggSex = stringResource(R.string.egg_three)
                     val eggNine = stringResource(R.string.egg_four)
-                    val eggGod = stringResource(R.string.egg_god, 6)
+                    val eggGod =
+                        stringResource(R.string.egg_god, CHECK_IN_GOD_EGG_THRESHOLD)
                     val eggRoundTemplate = stringResource(R.string.egg_round)
                     CouiAddCheckInForm(
                         watchHistory = watchHistory,
                         onNavigateToVideo = onNavigateToVideo,
                         onAddRecord = { time, type, sideDishes, feeling ->
+                            // 插入是异步的，插入后再查次数会与插入协程竞争；
+                            // 这里用打开弹窗时已加载的次数推算本次的累计次数。
+                            val totalCount = todayCount + 1
                             onAddRecord(date, time, type, sideDishes, feeling)
-                            onGetCountByDate(date) { newCount ->
-                                when {
-                                    newCount + 1 == 3 -> onEasterEgg(eggSex)
-                                    newCount + 1 == 4 -> onEasterEgg(eggNine)
-                                    newCount + 1 == 6 -> onEasterEgg(eggGod)
-                                    newCount + 1 % 10 == 0 -> onEasterEgg(eggRoundTemplate.format(newCount))
-                                }
-                                onDismiss()
+                            when (checkInEggFor(totalCount)) {
+                                CheckInEgg.THREE -> onEasterEgg(eggSex)
+                                CheckInEgg.FOUR -> onEasterEgg(eggNine)
+                                CheckInEgg.GOD -> onEasterEgg(eggGod)
+                                CheckInEgg.ROUND ->
+                                    onEasterEgg(eggRoundTemplate.format(totalCount))
+                                CheckInEgg.NONE -> Unit
                             }
+                            onDismiss()
                         },
                         onDismiss = onDismiss,
                     )
@@ -208,8 +216,6 @@ fun CouiCheckInDialog(
 
 /** 每日最大打卡次数，与 HyperOS 页一致。 */
 private const val CheckInMaxPerDay = 20
-
-private const val SEP = "\u001E"
 
 /** 新增打卡表单：类型标签、配菜、最近观看与感想。 */
 @OptIn(ExperimentalLayoutApi::class)
@@ -253,7 +259,7 @@ private fun CouiAddCheckInForm(
             ) {
                 sideDishes.forEach { dish ->
                     CouiTag(
-                        text = dish.substringBefore(SEP),
+                        text = SideDishCodec.titleOf(dish),
                         selected = true,
                         onClick = { sideDishes.remove(dish) },
                     )
@@ -276,8 +282,8 @@ private fun CouiAddCheckInForm(
                     enabled = sideDishInput.trim().isNotEmpty() && sideDishes.size < 5,
                     onClick = {
                         val trimmed = sideDishInput.trim()
-                        if (trimmed.isNotEmpty() && sideDishes.none { it.substringBefore(SEP) == trimmed }) {
-                            sideDishes.add("$trimmed$SEP")
+                        if (trimmed.isNotEmpty() && sideDishes.none { SideDishCodec.titleOf(it) == trimmed }) {
+                            sideDishes.add(SideDishCodec.item(trimmed))
                             sideDishInput = ""
                         }
                     },
@@ -296,8 +302,8 @@ private fun CouiAddCheckInForm(
                     watch = watch,
                     onNavigateToVideo = { onNavigateToVideo(watch.videoCode) },
                     onAdd = {
-                        if (sideDishes.none { it.substringBefore(SEP) == watch.title } && sideDishes.size < 5) {
-                            sideDishes.add("${watch.title}$SEP${watch.videoCode}")
+                        if (sideDishes.none { SideDishCodec.titleOf(it) == watch.title } && sideDishes.size < 5) {
+                            sideDishes.add(SideDishCodec.item(watch.title, watch.videoCode))
                         }
                     },
                 )
@@ -331,7 +337,7 @@ private fun CouiAddCheckInForm(
                     onAddRecord(
                         LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")),
                         selectedType.storeName,
-                        sideDishes.joinToString(","),
+                        SideDishCodec.encode(sideDishes),
                         feeling,
                     )
                 },
@@ -351,12 +357,8 @@ private fun CouiExistingRecordItem(
 ) {
     val scheme = CouiTheme.colorScheme
     val sideDishItems = remember(record.sideDishes) {
-        record.sideDishes.split(",").filter { it.isNotBlank() }.map { item ->
-            val parts = if (item.contains(SEP)) item.split(SEP) else {
-                val p = item.split("|")
-                if (p.size >= 2) listOf(p[0], p[1]) else listOf(item, "")
-            }
-            parts.getOrElse(0) { item } to parts.getOrElse(1) { "" }
+        SideDishCodec.decode(record.sideDishes).map { item ->
+            SideDishCodec.titleOf(item) to SideDishCodec.videoCodeOf(item)
         }
     }
     val coverItems = sideDishItems.filter { (_, code) -> code.isNotBlank() && coverUrlMap[code] != null }

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.logic.entity.CheckInType
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import com.yenaly.han1meviewer.ui.checkin.viewmodel.MonthlyStats
@@ -50,6 +51,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * @param selectedMonth 当前选择的月份
  * @param yearRecords 年度打卡记录
  * @param yearStats 年度统计数据
+ * @param yearMonthlyStats 按月份拆分的年度统计，月视图用它避免显示全年类型分布
  * @param onYearChange 年份变更回调
  * @param onViewModeChange 视图模式变更回调
  * @param onMonthChange 月份变更回调
@@ -65,6 +67,7 @@ fun ContributionReportDialog(
     selectedMonth: Int,
     yearRecords: Map<LocalDate, Int>,
     yearStats: MonthlyStats,
+    yearMonthlyStats: Map<Int, MonthlyStats>,
     onYearChange: (Int) -> Unit,
     onViewModeChange: (String) -> Unit,
     onMonthChange: (Int) -> Unit,
@@ -215,7 +218,11 @@ fun ContributionReportDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                val stats = if (viewMode == "year") yearStats else yearStats
+                val stats = if (viewMode == "year") {
+                    yearStats
+                } else {
+                    yearMonthlyStats[selectedMonth] ?: MonthlyStats()
+                }
                 if (stats.typeCounts.isNotEmpty()) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -239,7 +246,9 @@ fun ContributionReportDialog(
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
-                                            text = type,
+                                            text = stringResource(
+                                                CheckInType.fromDisplayName(type).displayNameRes
+                                            ),
                                             style = MiuixTheme.textStyles.footnote2,
                                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                                         )

@@ -9,6 +9,7 @@ import com.yenaly.han1meviewer.logic.getchu.GetchuPreviewDetail
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PageStateCache
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,9 @@ class GetchuPreviewViewModel @Inject constructor() : ViewModel() {
     private val _previewFlow = MutableStateFlow<PageState<GetchuPreview>>(PageState.Loading)
     val previewFlow = _previewFlow.asStateFlow()
 
+    /** 当前列表请求；切换月份时先取消上一次，避免慢响应覆盖新月份的数据。 */
+    private var previewJob: Job? = null
+
     private val _detailStates =
         MutableStateFlow<Map<String, PageState<GetchuPreviewDetail>>>(emptyMap())
 
@@ -41,7 +45,8 @@ class GetchuPreviewViewModel @Inject constructor() : ViewModel() {
         }
 
     fun getPreview(date: String) {
-        viewModelScope.launch {
+        previewJob?.cancel()
+        previewJob = viewModelScope.launch {
             Log.d("GetchuPreviewVM", "getPreview date=$date cacheHit=${previewCache.get(date) != null}")
             previewCache.get(date)?.let {
                 _previewFlow.value = it

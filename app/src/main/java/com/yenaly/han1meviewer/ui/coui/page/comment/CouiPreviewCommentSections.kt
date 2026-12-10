@@ -409,7 +409,8 @@ internal fun CouiCommentCard(
                 } else {
                     R.drawable.ic_baseline_thumb_up_off_alt_24
                 },
-                contentDescription = null,
+                // 只有点赞数时读屏只会念出数字，补上动作名
+                contentDescription = stringResource(R.string.like),
                 label = comment.realLikesCount?.toString().orEmpty(),
             )
             CouiCommentAction(

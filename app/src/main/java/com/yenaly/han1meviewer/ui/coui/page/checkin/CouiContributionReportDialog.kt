@@ -52,6 +52,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarTextAction
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
+import com.yenaly.han1meviewer.logic.entity.CheckInType
 import com.yenaly.han1meviewer.ui.checkin.screen.buildMonthLabels
 import com.yenaly.han1meviewer.ui.checkin.screen.buildYearWeeks
 import com.yenaly.han1meviewer.ui.checkin.screen.contributionColors
@@ -72,6 +73,7 @@ fun CouiContributionReportDialog(
     selectedMonth: Int,
     yearRecords: Map<LocalDate, Int>,
     yearStats: MonthlyStats,
+    yearMonthlyStats: Map<Int, MonthlyStats>,
     onYearChange: (Int) -> Unit,
     onViewModeChange: (String) -> Unit,
     onMonthChange: (Int) -> Unit,
@@ -189,14 +191,20 @@ fun CouiContributionReportDialog(
                     )
                 }
 
-                if (yearStats.typeCounts.isNotEmpty()) {
+                // 月视图只展示所选月份的类型分布，全年统计会让分布与上方按月过滤的总数对不上
+                val stats = if (viewMode == "year") {
+                    yearStats
+                } else {
+                    yearMonthlyStats[selectedMonth] ?: MonthlyStats()
+                }
+                if (stats.typeCounts.isNotEmpty()) {
                     Spacer(Modifier.height(CouiDimens.Space12))
                     CouiCard(Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                         ) {
-                            yearStats.typeCounts.entries
+                            stats.typeCounts.entries
                                 .sortedByDescending { it.value }
                                 .take(5)
                                 .forEach { (type, count) ->
@@ -204,7 +212,9 @@ fun CouiContributionReportDialog(
                                         CouiText(text = typeEmoji(type), kind = CouiTextKind.ItemTitle)
                                         CouiText(text = count.toString(), kind = CouiTextKind.ItemValue)
                                         CouiText(
-                                            text = type,
+                                            text = stringResource(
+                                                CheckInType.fromDisplayName(type).displayNameRes
+                                            ),
                                             kind = CouiTextKind.ItemSummary,
                                             color = scheme.onSurfaceVariant,
                                         )

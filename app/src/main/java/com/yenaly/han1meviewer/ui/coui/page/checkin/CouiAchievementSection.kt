@@ -25,6 +25,7 @@ import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.logic.entity.CheckInType
 import com.yenaly.han1meviewer.ui.checkin.model.EXTRA_ACHIEVEMENT_DISPLAY_COUNT
 import com.yenaly.han1meviewer.ui.checkin.model.STATS_TYPE_DISPLAY_COUNT
 import com.yenaly.han1meviewer.ui.checkin.model.buildExtraAchievementRules
@@ -150,7 +151,9 @@ fun CouiAchievementSection(
                             CouiAchievementMiniCard(
                                 emoji = typeEmoji(type),
                                 value = count.toString(),
-                                label = type,
+                                label = stringResource(
+                                    CheckInType.fromDisplayName(type).displayNameRes
+                                ),
                                 modifier = Modifier.weight(1f),
                             )
                         }

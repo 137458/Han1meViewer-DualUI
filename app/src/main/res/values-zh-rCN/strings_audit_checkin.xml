@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 批次 2-C2（打卡/COUI/Getchu）新增文案：与主 strings.xml 分档，避免多代理同时改同一档冲突。 -->
+<resources>
+    <string name="checkin_audit_sample_image">第 %1$d 张示例图</string>
+</resources>

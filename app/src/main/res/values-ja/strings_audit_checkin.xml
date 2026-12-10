@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- バッチ 2-C2（チェックイン / COUI / Getchu）の追加文言：strings.xml の同時編集衝突を避けるため別ファイルに分離。 -->
+<resources>
+    <string name="checkin_audit_sample_image">%1$d 枚目のサンプル画像</string>
+</resources>

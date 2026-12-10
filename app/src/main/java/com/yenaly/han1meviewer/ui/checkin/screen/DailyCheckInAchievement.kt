@@ -23,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.logic.entity.CheckInType
 import com.yenaly.han1meviewer.ui.checkin.model.EXTRA_ACHIEVEMENT_DISPLAY_COUNT
 import com.yenaly.han1meviewer.ui.checkin.model.STATS_TYPE_DISPLAY_COUNT
 import com.yenaly.han1meviewer.ui.checkin.model.buildExtraAchievementRules
@@ -167,7 +168,9 @@ fun AchievementSection(
                             AchievementMiniCard(
                                 emoji = typeEmoji(type),
                                 value = count.toString(),
-                                label = type,
+                                label = stringResource(
+                                    CheckInType.fromDisplayName(type).displayNameRes
+                                ),
                                 modifier = Modifier.weight(1f)
                             )
                         }

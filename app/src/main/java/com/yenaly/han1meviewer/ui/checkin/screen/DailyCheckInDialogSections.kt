@@ -44,6 +44,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.CheckInRecordEntity
 import com.yenaly.han1meviewer.logic.entity.CheckInType
 import com.yenaly.han1meviewer.logic.entity.WatchHistoryEntity
+import com.yenaly.han1meviewer.ui.checkin.model.SideDishCodec
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.component.video.SelectableTag
@@ -80,7 +81,6 @@ internal fun AddCheckInForm(
     val sideDishes = remember { mutableStateListOf<String>() }
     var sideDishInput by remember { mutableStateOf("") }
     var feeling by remember { mutableStateOf("") }
-    val sep = "\u001E"
 
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         Text(
@@ -121,7 +121,7 @@ internal fun AddCheckInForm(
                     val dishIdx = sideDishes.indexOf(dish)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SelectableTag(
-                            text = dish.substringBefore(sep),
+                            text = SideDishCodec.titleOf(dish),
                             selected = true,
                             onClick = { sideDishes.removeAt(dishIdx) },
                         )
@@ -157,8 +157,8 @@ internal fun AddCheckInForm(
                 Button(
                     onClick = {
                         val trimmed = sideDishInput.trim()
-                        if (trimmed.isNotEmpty() && !sideDishes.any { it.substringBefore(sep) == trimmed }) {
-                            sideDishes.add("$trimmed$sep")
+                        if (trimmed.isNotEmpty() && sideDishes.none { SideDishCodec.titleOf(it) == trimmed }) {
+                            sideDishes.add(SideDishCodec.item(trimmed))
                             sideDishInput = ""
                         }
                     },
@@ -186,8 +186,8 @@ internal fun AddCheckInForm(
                     watch = watch,
                     onNavigateToVideo = { onNavigateToVideo(watch.videoCode) },
                     onClick = {
-                        val dishStr = "${watch.title}$sep${watch.videoCode}"
-                        if (!sideDishes.any { it.substringBefore(sep) == watch.title } && sideDishes.size < 5) {
+                        val dishStr = SideDishCodec.item(watch.title, watch.videoCode)
+                        if (sideDishes.none { SideDishCodec.titleOf(it) == watch.title } && sideDishes.size < 5) {
                             sideDishes.add(dishStr)
                         }
                     }
@@ -231,7 +231,7 @@ internal fun AddCheckInForm(
             Spacer(modifier = Modifier.width(8.dp))
             Button(
                 onClick = {
-                    val dishes = sideDishes.joinToString(",")
+                    val dishes = SideDishCodec.encode(sideDishes)
                     val now = LocalTime.now()
                     onAddRecord(
                         now.format(DateTimeFormatter.ofPattern("HH:mm")),
@@ -270,18 +270,9 @@ internal fun ExistingRecordItem(
     onNavigateToVideo: (String) -> Unit,
     onDelete: () -> Unit,
 ) {
-    val sep = "\u001E"
     val sideDishItems = remember(record.sideDishes) {
-        record.sideDishes.split(",").filter { it.isNotBlank() }.map { item ->
-            val parts = if (item.contains(sep)) {
-                item.split(sep)
-            } else {
-                val p = item.split("|")
-                if (p.size >= 2) listOf(p[0], p[1]) else listOf(item, "")
-            }
-            val title = parts.getOrElse(0) { item }
-            val videoCode = parts.getOrElse(1) { "" }
-            title to videoCode
+        SideDishCodec.decode(record.sideDishes).map { item ->
+            SideDishCodec.titleOf(item) to SideDishCodec.videoCodeOf(item)
         }
     }
     val coverItems = sideDishItems.filter { (_, code) -> code.isNotBlank() && coverUrlMap[code] != null }
