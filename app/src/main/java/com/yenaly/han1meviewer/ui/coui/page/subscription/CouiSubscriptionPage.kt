@@ -54,6 +54,7 @@ import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.component.list.PaginationPager
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
+import com.yenaly.han1meviewer.ui.component.list.lazy.occurrenceKeys
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
@@ -261,15 +262,7 @@ private fun CouiArtistRow(
                 CouiTag(text = stringResource(R.string.swipe_more))
             }
         }
-        // 同名作者会在合并后重复出现，按出现序补后缀避免 Lazy 键冲突
-        val artistKeys = remember(artists) {
-            val seen = HashMap<String, Int>()
-            artists.map { artist ->
-                val times = (seen[artist.artistName] ?: 0) + 1
-                seen[artist.artistName] = times
-                if (times == 1) artist.artistName else "${artist.artistName}#$times"
-            }
-        }
+        val artistKeys = remember(artists) { artists.occurrenceKeys { it.artistName } }
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
