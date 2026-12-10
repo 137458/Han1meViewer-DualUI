@@ -20,9 +20,9 @@ import top.yukonga.miuix.kmp.theme.LocalContentColor
  * @param state 列表状态，同时作为滚动条的滚动源
  * @param width 滚动条静止时的宽度
  * @param color 滑块颜色；[Color.Unspecified] 时取 Miuix 内容色并降到 40% 不透明度
- * @param fadeDelayMillis 仅为兼容既有调用方而保留；Miuix 滚动条自带淡出时序
- *   （停手约 1s 后 500ms 淡出），此值不再生效
- * @param fadeOutDurationMillis 同上
+ * @param fadeDelayMillis 已废弃，勿传：仅为兼容既有调用方而保留，Miuix 滚动条自带淡出时序
+ *   （停手约 1s 后 500ms 淡出），此值不生效
+ * @param fadeOutDurationMillis 已废弃，勿传，同上
  */
 @OptIn(ExperimentalScrollBarApi::class)
 @Suppress("UNUSED_PARAMETER")

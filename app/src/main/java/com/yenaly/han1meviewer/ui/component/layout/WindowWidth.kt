@@ -7,12 +7,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowSizeClass
 
-/** 平板/折叠屏展开态（Material 的 expanded 宽度档）下界，与 window-core 的常量保持一致。 */
-val WindowWidthExpandedLowerBound: Dp = 840.dp
+/**
+ * 平板/折叠屏展开态（Material 的 expanded 宽度档）下界。
+ *
+ * 直接引用 window-core 的常量，不在这里另写数值：断点只有一处定义，首页 Hero 等
+ * 已按 [WindowSizeClass] 判宽度的调用点与本文件不会漂移。
+ */
+val WindowWidthExpandedLowerBound: Dp = WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND.dp
 
 /** 中等宽度（Material 的 medium 宽度档）下界：达到即从底部导航切到导航轨。 */
-val WindowWidthMediumLowerBound: Dp = 600.dp
+val WindowWidthMediumLowerBound: Dp = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp
 
 /**
  * 当前窗口宽度（dp）。

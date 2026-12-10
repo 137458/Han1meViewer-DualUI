@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +72,7 @@ fun WalkingCatAnimation(
 ) {
     val transition = rememberInfiniteTransition(label = "walking_cat_transition")
 
-    val walkPhase by transition.animateFloat(
+    val walkPhase = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -83,7 +82,7 @@ fun WalkingCatAnimation(
         label = "walk_phase"
     )
 
-    val tailPhase by transition.animateFloat(
+    val tailPhase = transition.animateFloat(
         initialValue = -1f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -95,6 +94,9 @@ fun WalkingCatAnimation(
         ),
         label = "tail_phase"
     )
+
+    // 无限动画每帧只重绘：相位在绘制阶段读取，路径复用同一实例并 rewind，不产生每帧分配
+    val path = remember { Path() }
 
     Box(
         modifier = modifier
@@ -115,9 +117,10 @@ fun WalkingCatAnimation(
                 scale(scaleX = scale, scaleY = scale, pivot = Offset.Zero)
             }) {
                 drawWalkingCatRight(
-                    phase = walkPhase,
-                    tailSwing = tailPhase,
-                    palette = palette
+                    phase = walkPhase.value,
+                    tailSwing = tailPhase.value,
+                    palette = palette,
+                    path = path,
                 )
             }
         }
@@ -127,7 +130,8 @@ fun WalkingCatAnimation(
 private fun DrawScope.drawWalkingCatRight(
     phase: Float,
     tailSwing: Float,
-    palette: WalkingCatPalette
+    palette: WalkingCatPalette,
+    path: Path,
 ) {
     val angle = phase * 2f * PI.toFloat()
 
@@ -164,7 +168,8 @@ private fun DrawScope.drawWalkingCatRight(
     drawCatTail(
         start = Offset(26f, 54f + bodyBobY),
         swing = tailSwing,
-        color = nearColor
+        color = nearColor,
+        path = path,
     )
 
     // 3. 实心躯干（圆角胶囊体）
@@ -195,7 +200,8 @@ private fun DrawScope.drawWalkingCatRight(
     val headCenter = Offset(68f, 41f + bodyBobY * 1.15f)
     drawCatHead(
         center = headCenter,
-        palette = palette
+        palette = palette,
+        path = path,
     )
 }
 
@@ -219,7 +225,8 @@ private fun DrawScope.drawCatLeg(
 private fun DrawScope.drawCatTail(
     start: Offset,
     swing: Float,
-    color: Color
+    color: Color,
+    path: Path,
 ) {
     val tipX = start.x - 14f + swing * 4f
     val tipY = start.y - 20f + swing * 5f
@@ -228,7 +235,8 @@ private fun DrawScope.drawCatTail(
     val ctrl2X = start.x - 17f + swing * 2f
     val ctrl2Y = start.y - 16f
 
-    val tailPath = Path().apply {
+    val tailPath = path.apply {
+        rewind()
         moveTo(start.x, start.y)
         cubicTo(ctrl1X, ctrl1Y, ctrl2X, ctrl2Y, tipX, tipY)
     }
@@ -242,34 +250,44 @@ private fun DrawScope.drawCatTail(
 
 private fun DrawScope.drawCatHead(
     center: Offset,
-    palette: WalkingCatPalette
+    palette: WalkingCatPalette,
+    path: Path,
 ) {
     // 左耳（靠后）
-    val backEar = Path().apply {
-        moveTo(center.x - 11f, center.y - 6f)
-        lineTo(center.x - 13f, center.y - 20f)
-        lineTo(center.x - 2f, center.y - 12f)
-        close()
-    }
-    drawPath(path = backEar, color = palette.bodyColor)
+    drawPath(
+        path = path.apply {
+            rewind()
+            moveTo(center.x - 11f, center.y - 6f)
+            lineTo(center.x - 13f, center.y - 20f)
+            lineTo(center.x - 2f, center.y - 12f)
+            close()
+        },
+        color = palette.bodyColor,
+    )
 
     // 右耳（靠前）
-    val frontEar = Path().apply {
-        moveTo(center.x - 1f, center.y - 10f)
-        lineTo(center.x + 4f, center.y - 22f)
-        lineTo(center.x + 11f, center.y - 9f)
-        close()
-    }
-    drawPath(path = frontEar, color = palette.bodyColor)
+    drawPath(
+        path = path.apply {
+            rewind()
+            moveTo(center.x - 1f, center.y - 10f)
+            lineTo(center.x + 4f, center.y - 22f)
+            lineTo(center.x + 11f, center.y - 9f)
+            close()
+        },
+        color = palette.bodyColor,
+    )
 
     // 前耳粉色内耳三角
-    val innerEar = Path().apply {
-        moveTo(center.x + 1.5f, center.y - 11f)
-        lineTo(center.x + 4.5f, center.y - 18f)
-        lineTo(center.x + 8.5f, center.y - 10.5f)
-        close()
-    }
-    drawPath(path = innerEar, color = palette.earInnerColor)
+    drawPath(
+        path = path.apply {
+            rewind()
+            moveTo(center.x + 1.5f, center.y - 11f)
+            lineTo(center.x + 4.5f, center.y - 18f)
+            lineTo(center.x + 8.5f, center.y - 10.5f)
+            close()
+        },
+        color = palette.earInnerColor,
+    )
 
     // 实心圆润猫头
     drawCircle(

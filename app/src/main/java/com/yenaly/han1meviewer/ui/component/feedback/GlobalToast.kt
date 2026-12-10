@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -264,7 +263,9 @@ fun GlobalToastHost(modifier: Modifier = Modifier) {
         ),
     ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
+        // 窗口属性只随窗口实例设置一次：SideEffect 会在每次成功重组后重跑，
+        // Toast 列表变化（增删条目）会连带重复 setLayout/addFlags 触发 relayout。
+        LaunchedEffect(window) {
             window?.apply {
                 setLayout(
                     WindowManager.LayoutParams.MATCH_PARENT,

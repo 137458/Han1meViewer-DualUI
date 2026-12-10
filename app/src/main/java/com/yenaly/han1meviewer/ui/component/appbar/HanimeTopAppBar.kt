@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,16 +47,9 @@ fun HanimeTopAppBar(
     scrollBehavior: ScrollBehavior? = null,
 ) {
     HanimeAppBarSurface(modifier = modifier, scrollBehavior = scrollBehavior) {
-        // 顶栏自身也挂滚动连接，保证 contentOffset 有来源
-        val scrollModifier = if (scrollBehavior != null) {
-            Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-        } else {
-            Modifier
-        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(scrollModifier)
                 .windowInsetsPadding(WindowInsets.statusBars)
                 // 不写死高度：两行标题（title + subtitle）比单行高，写死 52dp 会裁掉副标题
                 .heightIn(min = TopAppBarDefaults.CollapsedHeight)

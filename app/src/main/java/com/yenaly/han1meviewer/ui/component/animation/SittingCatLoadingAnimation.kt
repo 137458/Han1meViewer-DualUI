@@ -9,7 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -31,7 +31,7 @@ fun SittingCatLoadingAnimation(
 ) {
     val transition = rememberInfiniteTransition(label = "cat")
 
-    val tailAngle by transition.animateFloat(
+    val tailAngle = transition.animateFloat(
         initialValue = -8f,
         targetValue = 16f,
         animationSpec = infiniteRepeatable(
@@ -40,6 +40,9 @@ fun SittingCatLoadingAnimation(
         ),
         label = "tailWag"
     )
+
+    // 无限动画每帧只重绘：角度在绘制阶段读取，路径复用同一实例并 rewind，不产生每帧分配
+    val path = remember { Path() }
 
     Canvas(modifier = modifier.size(200.dp)) {
         val scaleX = size.width / 200f
@@ -54,13 +57,14 @@ fun SittingCatLoadingAnimation(
                 size = Size(92f, 10f)
             )
 
-            val tailPath = Path().apply {
+            val tailPath = path.apply {
+                rewind()
                 moveTo(118f, 158f)
                 cubicTo(148f, 158f, 162f, 132f, 148f, 106f)
                 cubicTo(142f, 94f, 152f, 84f, 160f, 88f)
             }
             withTransform({
-                rotate(degrees = tailAngle, pivot = Offset(120f, 158f))
+                rotate(degrees = tailAngle.value, pivot = Offset(120f, 158f))
             }) {
                 drawPath(
                     path = tailPath,
@@ -69,7 +73,8 @@ fun SittingCatLoadingAnimation(
                 )
             }
 
-            val bodyPath = Path().apply {
+            val bodyPath = path.apply {
+                rewind()
                 moveTo(66f, 86f)
                 cubicTo(56f, 108f, 52f, 136f, 58f, 156f)
                 cubicTo(60f, 163f, 66f, 165f, 74f, 165f)
@@ -82,20 +87,26 @@ fun SittingCatLoadingAnimation(
 
             drawCircle(color = catColor, radius = 24f, center = Offset(85f, 74f))
 
-            val leftEar = Path().apply {
-                moveTo(63f, 66f)
-                lineTo(61f, 42f)
-                lineTo(80f, 54f)
-                close()
-            }
-            val rightEar = Path().apply {
-                moveTo(107f, 66f)
-                lineTo(109f, 42f)
-                lineTo(90f, 54f)
-                close()
-            }
-            drawPath(path = leftEar, color = catColor)
-            drawPath(path = rightEar, color = catColor)
+            drawPath(
+                path = path.apply {
+                    rewind()
+                    moveTo(63f, 66f)
+                    lineTo(61f, 42f)
+                    lineTo(80f, 54f)
+                    close()
+                },
+                color = catColor,
+            )
+            drawPath(
+                path = path.apply {
+                    rewind()
+                    moveTo(107f, 66f)
+                    lineTo(109f, 42f)
+                    lineTo(90f, 54f)
+                    close()
+                },
+                color = catColor,
+            )
         }
     }
 }

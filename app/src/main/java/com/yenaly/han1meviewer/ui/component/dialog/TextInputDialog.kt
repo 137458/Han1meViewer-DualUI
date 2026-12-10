@@ -5,10 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -17,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.component.text.PasswordOutputMask
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -46,13 +48,6 @@ data class TextInputField(
     val inputFilter: ((Char) -> Boolean)? = null,
     val errorText: ((String) -> String?)? = null,
 )
-
-/** 密码掩码：逐字替换为圆点，长度不变，所以不会破坏光标偏移映射。 */
-private val PasswordMask = OutputTransformation {
-    for (index in 0 until length) {
-        replace(index, index + 1, "•")
-    }
-}
 
 /**
  * 把 [TextInputField.inputFilter] 与 [TextInputField.maxChars] 转成 Miuix/Compose 的输入变换：
@@ -105,7 +100,6 @@ fun TextInputDialog(
     val states = remember(fields.map { it.initialValue }) {
         fields.map { field -> TextFieldState(initialText = field.initialValue) }
     }
-    val values = states.map { it.text.toString() }
 
     WindowDialog(
         show = visible,
@@ -144,7 +138,7 @@ fun TextInputDialog(
                             inputTransformation = remember(field.inputFilter, field.maxChars) {
                                 inputTransformationOf(field)
                             },
-                            outputTransformation = if (field.isPassword) PasswordMask else null,
+                            outputTransformation = if (field.isPassword) PasswordOutputMask else null,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = if (field.isPassword) KeyboardType.Password else field.keyboardType,
                             ),
@@ -154,45 +148,84 @@ fun TextInputDialog(
                                 TextFieldLineLimits.SingleLine
                             },
                         )
-                        // 只禁用「确认」按钮而不解释原因，用户不知道改哪里（T-g-12）
-                        val errorMessage = field.errorText?.invoke(state.text.toString())
-                        if (!errorMessage.isNullOrBlank()) {
-                            Text(
-                                text = errorMessage,
-                                modifier = Modifier.fillMaxWidth(),
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.error,
-                            )
-                        }
-                        field.maxChars?.let { max ->
-                            Text(
-                                text = "${state.text.length}/$max",
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.End,
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                            )
-                        }
+                        TextFieldFooter(field = field, state = state)
                     }
                 }
             }
         }
-        DialogActions(
-            listOf(
-                DialogAction(
-                    text = dismissText,
-                    onClick = onDismiss,
-                    enabled = enabled,
-                ),
-                DialogAction(
-                    text = confirmText,
-                    onClick = { onConfirm(states.map { it.text.toString() }) },
-                    enabled = enabled && confirmEnabled(values),
-                    primary = true,
-                ),
-            ),
+        TextInputDialogActions(
+            states = states,
+            confirmText = confirmText,
+            dismissText = dismissText,
+            enabled = enabled,
+            confirmEnabled = confirmEnabled,
+            onConfirm = onConfirm,
+            onDismiss = onDismiss,
         )
     }
+}
+
+/**
+ * 字段下方的校验提示与字数统计。
+ *
+ * 文本只在这里读取：输入时只有这块文本随文本失效重组，输入框与对话框正文不参与。
+ */
+@Composable
+private fun TextFieldFooter(field: TextInputField, state: TextFieldState) {
+    val text by remember(state) { derivedStateOf { state.text.toString() } }
+    // 只禁用「确认」按钮而不解释原因，用户不知道改哪里（T-g-12）
+    val errorMessage = field.errorText?.invoke(text)
+    if (!errorMessage.isNullOrBlank()) {
+        Text(
+            text = errorMessage,
+            modifier = Modifier.fillMaxWidth(),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.error,
+        )
+    }
+    field.maxChars?.let { max ->
+        Text(
+            text = "${text.length}/$max",
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.End,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceSecondary,
+        )
+    }
+}
+
+/**
+ * 对话框按钮区。
+ *
+ * 字段值只在这里读取：输入时只有按钮区随文本失效重组（「确认」是否可点取决于文本），
+ * 对话框正文与各输入框不参与。
+ */
+@Composable
+private fun TextInputDialogActions(
+    states: List<TextFieldState>,
+    confirmText: String,
+    dismissText: String,
+    enabled: Boolean,
+    confirmEnabled: (List<String>) -> Boolean,
+    onConfirm: (List<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val values by remember(states) { derivedStateOf { states.map { it.text.toString() } } }
+    DialogActions(
+        listOf(
+            DialogAction(
+                text = dismissText,
+                onClick = onDismiss,
+                enabled = enabled,
+            ),
+            DialogAction(
+                text = confirmText,
+                onClick = { onConfirm(states.map { it.text.toString() }) },
+                enabled = enabled && confirmEnabled(values),
+                primary = true,
+            ),
+        ),
+    )
 }
 
 @Preview(showBackground = true, showSystemUi = true)

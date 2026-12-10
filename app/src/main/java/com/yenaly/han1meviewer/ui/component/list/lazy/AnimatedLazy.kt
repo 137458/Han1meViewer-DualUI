@@ -424,21 +424,22 @@ private fun AnimatedLazyItemContainer(
         }
         visible = true
     }
-    val animatedAlpha by animateFloatAsState(
+    // 动画值只在绘制阶段读取：入场动画每帧只重绘这一层，item 内容不参与重组
+    val itemAlpha = animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = tween(durationMillis = HanimeMotion.ItemFadeMillis),
         label = "lazy-item-alpha",
     )
-    val animatedScale by animateFloatAsState(
+    val itemScale = animateFloatAsState(
         targetValue = if (visible) 1f else HanimeMotion.ItemScaleFrom,
         animationSpec = tween(durationMillis = HanimeMotion.ItemScaleMillis),
         label = "lazy-item-scale",
     )
     Box(
         modifier = Modifier.graphicsLayer {
-            alpha = animatedAlpha
-            scaleX = animatedScale
-            scaleY = animatedScale
+            alpha = itemAlpha.value
+            scaleX = itemScale.value
+            scaleY = itemScale.value
         }
     ) {
         content()

@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
@@ -29,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -119,17 +118,18 @@ fun PawSwitch(
         // 第二段：低阻尼弹性摇晃着回正。
         pawRotation.animateTo(targetValue = 0f, animationSpec = HanimeSpring.BouncyReturn)
     }
-    val trackColor by animateColorAsState(
+    // 补间值只在绘制阶段读取（见下方的 graphicsLayer / drawBehind），切换过程中不触发重组
+    val trackColor = animateColorAsState(
         if (checked) MiuixTheme.colorScheme.primary
         else MiuixTheme.colorScheme.surfaceContainerHighest,
         label = "pawSwitchTrack",
     )
-    val thumbColor by animateColorAsState(
+    val thumbColor = animateColorAsState(
         if (checked) MiuixTheme.colorScheme.onPrimary
         else MiuixTheme.colorScheme.outline,
         label = "pawSwitchThumb",
     )
-    val thumbOffset by animateDpAsState(
+    val thumbOffset = animateDpAsState(
         targetValue = if (checked) PawSwitchThumbTravel else 0.dp,
         label = "pawSwitchThumbOffset",
     )
@@ -137,7 +137,7 @@ fun PawSwitch(
     // 按压反馈自己画：Miuix indication 是整块 alpha 遮罩，叠在 52×32dp 轨道上会把猫爪拇指一起盖住；
     // 改为按 isPressed 调轨道透明度，按下瞬间即可见（T-c-16 / T-g-06）。
     val isPressed by interactionSource.collectIsPressedAsState()
-    val pressAlpha by animateFloatAsState(
+    val pressAlpha = animateFloatAsState(
         targetValue = if (isPressed) PawSwitchPressedAlpha else 1f,
         label = "pawSwitchPressAlpha",
     )
@@ -160,10 +160,10 @@ fun PawSwitch(
         Box(
             modifier = Modifier
                 .size(width = PawSwitchWidth, height = PawSwitchHeight)
-                // alpha 放在 clip / background 之前，轨道与拇指整体一起变淡
-                .alpha(pressAlpha)
                 .clip(CircleShape)
-                .background(trackColor)
+                // 轨道与拇指整体一起变淡：alpha 作用于这一层（与 .alpha() 同为绘制层，含轨道底色）
+                .graphicsLayer { alpha = pressAlpha.value }
+                .drawBehind { drawRect(trackColor.value) }
                 .padding(
                     horizontal = PawSwitchInset,
                     vertical = (PawSwitchHeight - PawSwitchThumbSize) / 2,
@@ -172,10 +172,10 @@ fun PawSwitch(
         ) {
             Box(
                 modifier = Modifier
-                    .offset(x = thumbOffset)
                     .size(PawSwitchThumbSize)
+                    .graphicsLayer { translationX = thumbOffset.value.toPx() }
                     .clip(CircleShape)
-                    .background(thumbColor),
+                    .drawBehind { drawRect(thumbColor.value) },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
