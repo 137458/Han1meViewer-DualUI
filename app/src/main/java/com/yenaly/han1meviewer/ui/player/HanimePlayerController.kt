@@ -65,6 +65,15 @@ class HanimePlayerController(
 
         /** 进度刷新周期（ms），保持关键帧倒计时 0.1s 精度。 */
         private const val PROGRESS_INTERVAL_MS = 100L
+
+        /**
+         * 暂停态 seek 后的补刷新间隔与次数（ms / 次）。
+         *
+         * 暂停后 ticker 已停，而内核定位是异步完成的，隔一拍补读几次，
+         * 让进度条落在 seek 后的真实位置上。
+         */
+        private const val PAUSED_SEEK_REFRESH_DELAY_MS = 150L
+        private const val PAUSED_SEEK_REFRESH_ATTEMPTS = 3
     }
 
     private val appContext = context.applicationContext
@@ -370,6 +379,9 @@ class HanimePlayerController(
     fun pause() {
         kernel.pause()
         _uiState.update { it.copy(state = PlayerState.PAUSED) }
+        // 暂停后位置不再变化：停掉 100ms ticker。恢复播放由 onPlaying 重启，
+        // 首个 tick 立即读回内核位置，进度不会归零或跳变
+        stopTicker()
     }
 
     /** 播放/暂停切换。 */
@@ -380,6 +392,7 @@ class HanimePlayerController(
     /** seek 到指定位置（ms）。 */
     fun seekTo(positionMs: Long) {
         kernel.seekTo(positionMs.coerceAtLeast(0L))
+        refreshProgressWhileIdle()
     }
 
     /** 从头开始播放（「从头开始播放」按钮）。 */
@@ -540,6 +553,8 @@ class HanimePlayerController(
                 state
             }
         }
+        // ExoPlayer 内核的暂停/暂停态 seek 回调（MPV 内核不回调，由 pause() 兜住）
+        stopTicker()
     }
 
     override fun onCompleted() {
@@ -628,11 +643,7 @@ class HanimePlayerController(
         Log.i(TAG, "startTicker")
         tickerJob = scope.launch {
             while (isActive) {
-                _progress.value = PlayerProgress(
-                    positionMs = kernel.currentPositionMs,
-                    durationMs = kernel.durationMs,
-                    bufferedPercent = _progress.value.bufferedPercent,
-                )
+                refreshProgress()
                 delay(PROGRESS_INTERVAL_MS.milliseconds)
             }
         }
@@ -641,6 +652,31 @@ class HanimePlayerController(
     private fun stopTicker() {
         tickerJob?.cancel()
         tickerJob = null
+    }
+
+    /** 读一次内核位置/时长写入进度流（缓冲百分比由内核事件单独维护）。 */
+    private fun refreshProgress() {
+        _progress.value = PlayerProgress(
+            positionMs = kernel.currentPositionMs,
+            durationMs = kernel.durationMs,
+            bufferedPercent = _progress.value.bufferedPercent,
+        )
+    }
+
+    /**
+     * 未播放（ticker 已停）时补刷新进度。
+     *
+     * 暂停态拖进度条后要看到新位置，而内核定位异步完成，故短时补读几次；
+     * 播放中 ticker 仍在跑，不需要额外刷新。
+     */
+    private fun refreshProgressWhileIdle() {
+        if (tickerJob?.isActive == true) return
+        scope.launch {
+            repeat(PAUSED_SEEK_REFRESH_ATTEMPTS) {
+                delay(PAUSED_SEEK_REFRESH_DELAY_MS.milliseconds)
+                refreshProgress()
+            }
+        }
     }
 
     // ---------------- 音频焦点 ----------------

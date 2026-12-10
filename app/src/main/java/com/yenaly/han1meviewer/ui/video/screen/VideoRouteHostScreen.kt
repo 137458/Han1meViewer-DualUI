@@ -14,7 +14,6 @@ import android.util.Rational
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -46,6 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -947,11 +947,21 @@ fun VideoRouteHostScreen(
                         // 分栏布局同理：本页自己让出状态栏高度，外层外壳不再代劳。
                         .statusBarsPadding(),
                 ) {
-                    val sideWidth by animateDpAsState(
-                        targetValue = if (isSidePaneCollapsed) indicatorWidth else maxWidth * 0.38f,
-                        animationSpec = tween(durationMillis = 300),
-                        label = "sideTabsWidth",
-                    )
+                    // 折叠动画走 Animatable + layout：宽度只在测量阶段读取，
+                    // 300ms 动画的每一帧只触发测量布局，不重组分栏子树
+                    // （播放器控件与右侧 Tab 内容不随动画每帧失效）
+                    val sideWidthTarget = if (isSidePaneCollapsed) {
+                        indicatorWidth
+                    } else {
+                        maxWidth * 0.38f
+                    }
+                    val sideWidth = remember { Animatable(sideWidthTarget.value) }
+                    LaunchedEffect(sideWidthTarget) {
+                        sideWidth.animateTo(
+                            targetValue = sideWidthTarget.value,
+                            animationSpec = tween(durationMillis = 300),
+                        )
+                    }
                     Row(modifier = Modifier.fillMaxSize()) {
                         if (relatedAsTab) {
                             // 左栏仅播放器，垂直居中
@@ -1048,8 +1058,19 @@ fun VideoRouteHostScreen(
                         }
                         Row(
                             modifier = Modifier
-                                .width(sideWidth)
-                                .fillMaxHeight(),
+                                .fillMaxHeight()
+                                .layout { measurable, constraints ->
+                                    val width = minOf(
+                                        sideWidth.value.dp.roundToPx(),
+                                        constraints.maxWidth,
+                                    )
+                                    val placeable = measurable.measure(
+                                        constraints.copy(minWidth = width, maxWidth = width),
+                                    )
+                                    layout(placeable.width, placeable.height) {
+                                        placeable.place(0, 0)
+                                    }
+                                },
                         ) {
                             RelatedCollapseIndicator(
                                 collapsed = isSidePaneCollapsed,

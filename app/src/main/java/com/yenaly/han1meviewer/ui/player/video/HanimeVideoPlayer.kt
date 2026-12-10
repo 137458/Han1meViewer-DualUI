@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,7 @@ import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.player.HanimePlayerController
 import com.yenaly.han1meviewer.ui.player.PlayerDefaults
 import com.yenaly.han1meviewer.ui.player.PlayerEvent
+import com.yenaly.han1meviewer.ui.player.PlayerProgress
 import com.yenaly.han1meviewer.ui.player.PlayerState
 import com.yenaly.han1meviewer.ui.player.PlayerUtils
 import com.yenaly.han1meviewer.ui.player.kernel.KernelType
@@ -115,7 +117,9 @@ fun HanimeVideoPlayer(
 ) {
     val view = LocalView.current
     val uiState by controller.uiState.collectAsStateWithLifecycle()
-    val progress by controller.progress.collectAsStateWithLifecycle()
+    // 进度只以 State 形式下传，本函数组合期间不读取：100ms ticker 只让
+    // 真正消费进度的子节点（底栏/倒计时/迷你进度条）重组，播放器整树不动
+    val progress = controller.progress.collectAsStateWithLifecycle()
 
     val showHKeyframe = remember { Preferences.hKeyframesEnable }
     val sensitivity = remember { PlayerDefaults.toRealSensitivity(Preferences.slideSensitivity) }
@@ -170,11 +174,8 @@ fun HanimeVideoPlayer(
     /** 长按倍速激活中（禁用拖动手势）。 */
     var speedBoostActive by remember { mutableStateOf(false) }
 
-    /** 进度条拖动中（冻结控件自动隐藏）。 */
+    /** 进度条拖动中（冻结控件自动隐藏）；拖动值与 seek 留在底栏内部。 */
     var sliderDragging by remember { mutableStateOf(false) }
-
-    /** 进度条拖动中的最新值（0..1），松手时 seek。 */
-    var sliderDragValue by remember { mutableFloatStateOf(0f) }
 
     // 播放中（含准备/缓冲）保持屏幕常亮；view 为 Activity 共享根 View，
     // 用"最后写入者"所有权避免旧页 onDispose 覆盖新页的常亮标记
@@ -260,13 +261,6 @@ fun HanimeVideoPlayer(
     }
 
     val controlsVisible = controlsShown && !uiState.isGestureLocked
-    // 总时长：起播后走 ticker（progress），起播前回退到预加载回填的 uiState.durationMs
-    val duration = progress.durationMs.takeIf { it > 0 } ?: uiState.durationMs
-    val sliderValue = if (duration > 0) {
-        progress.positionMs.toFloat() / duration
-    } else {
-        0f
-    }
     val speedLabel = if (uiState.speedIndex == PlayerDefaults.DEF_SPEED_INDEX) {
         stringResource(R.string.speed)
     } else {
@@ -318,8 +312,11 @@ fun HanimeVideoPlayer(
                 dragEnabled = !uiState.isGestureLocked && !speedBoostActive,
                 seekEnabled = uiState.state != PlayerState.ERROR,
                 sensitivity = sensitivity,
-                durationMsProvider = { duration },
-                positionMsProvider = { progress.positionMs },
+                // 手势回调里才读进度：组合期间不订阅，避免顶层随 ticker 重组
+                durationMsProvider = {
+                    progress.value.durationMs.takeIf { it > 0 } ?: uiState.durationMs
+                },
+                positionMsProvider = { progress.value.positionMs },
                 onTap = {
                     if (uiState.isGestureLocked) {
                         lockVisible = !lockVisible
@@ -439,7 +436,7 @@ fun HanimeVideoPlayer(
                     controlsShown = false
                     currentSheet = PlayerSheetType.Keyframes
                 },
-                onKeyframeLongClick = { onAddHKeyframeAt(progress.positionMs) },
+                onKeyframeLongClick = { onAddHKeyframeAt(progress.value.positionMs) },
                 onSuperResolutionClick = { coords ->
                     openBubble(PlayerSheetType.SuperResolution, coords, preferAbove = false)
                 },
@@ -448,10 +445,10 @@ fun HanimeVideoPlayer(
             if (topBar != null) topBar(topBarModel) else PlayerTopBar(topBarModel)
         }
 
-        // 5. 关键帧倒计时（全屏）
+        // 5. 关键帧倒计时（全屏）：位置读取下沉到倒计时节点自身
         if (isFullscreen) {
-            KeyframeCountdownOverlay(
-                positionMs = progress.positionMs,
+            KeyframeCountdownWithProgress(
+                progress = progress,
                 keyframes = keyframeEntity,
                 remindAheadMs = remindAheadMs,
                 showComment = showCommentCountdown,
@@ -523,26 +520,16 @@ fun HanimeVideoPlayer(
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
         ) {
-            PlayerBottomBar(
-                currentTime = PlayerUtils.stringForTime(progress.positionMs),
-                totalTime = PlayerUtils.stringForTime(duration),
-                progress = sliderValue,
-                buffered = progress.bufferedPercent / 100f,
+            PlayerProgressBottomBar(
+                progress = progress,
+                fallbackDurationMs = uiState.durationMs,
                 isLooping = uiState.isLooping,
                 qualityLabel = uiState.qualities.getOrNull(uiState.currentQualityIndex)
                     ?: stringResource(R.string.clarity),
                 isFullscreen = isFullscreen,
-                onProgressChange = { fraction ->
-                    sliderDragging = true
-                    controlsShown = true
-                    sliderDragValue = fraction
-                },
-                onProgressChangeFinished = {
-                    sliderDragging = false
-                    if (duration > 0) {
-                        controller.seekTo((sliderDragValue * duration).toLong())
-                    }
-                },
+                onSeek = { positionMs -> controller.seekTo(positionMs) },
+                onDragStart = { controlsShown = true },
+                onDraggingChange = { dragging -> sliderDragging = dragging },
                 onToggleLooping = {
                     controller.setLooping(!uiState.isLooping)
                     GlobalToasts.show(
@@ -564,20 +551,16 @@ fun HanimeVideoPlayer(
         // 9. 迷你底部进度条
         // 底栏可见时它自带滑块，底边再画一条 2dp 进度线是重复元素；
         // 只在控件收起（含手势锁定）时出现
-        if (showBottomProgress && duration > 0 &&
+        if (showBottomProgress &&
             uiState.state != PlayerState.IDLE && !controlsVisible
         ) {
-            LinearProgressIndicator(
-                progress = { sliderValue.coerceIn(0f, 1f) },
+            PlayerMiniProgressBar(
+                progress = progress,
+                fallbackDurationMs = uiState.durationMs,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .height(2.dp),
-                colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                    foregroundColor = Color.White,
-                    backgroundColor = Color.White.copy(alpha = 0.15f),
-                ),
-                height = 2.dp,
             )
         }
 
@@ -682,4 +665,109 @@ fun HanimeVideoPlayer(
             )
         }
     }
+}
+
+/**
+ * 进度条底栏。
+ *
+ * [PlayerProgress] 的读取点：100ms ticker 只让本节点重组，播放器顶层组合期
+ * 不再订阅进度。拖动中的最新值与 seek 所需的时长都留在这一层，外层只感知
+ * 「是否正在拖动」。
+ *
+ * @param progress 播放器高频进度流
+ * @param fallbackDurationMs 起播前的时长回退（预加载回填的 uiState.durationMs）
+ * @param onSeek 松手后的定位目标（ms）
+ * @param onDragStart 拖动开始（控件保持显示）
+ * @param onDraggingChange 拖动状态变化（冻结控件自动隐藏）
+ */
+@Composable
+private fun PlayerProgressBottomBar(
+    progress: State<PlayerProgress>,
+    fallbackDurationMs: Long,
+    isLooping: Boolean,
+    qualityLabel: String,
+    isFullscreen: Boolean,
+    onSeek: (positionMs: Long) -> Unit,
+    onDragStart: () -> Unit,
+    onDraggingChange: (Boolean) -> Unit,
+    onToggleLooping: () -> Unit,
+    onQualityClick: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit,
+    onToggleFullscreen: () -> Unit,
+) {
+    val current = progress.value
+    // 起播后以 ticker 的时长为准，起播前回退到预加载回填值
+    val duration = current.durationMs.takeIf { it > 0 } ?: fallbackDurationMs
+    var dragFraction by remember { mutableFloatStateOf(0f) }
+
+    PlayerBottomBar(
+        currentTime = PlayerUtils.stringForTime(current.positionMs),
+        totalTime = PlayerUtils.stringForTime(duration),
+        progress = if (duration > 0) current.positionMs.toFloat() / duration else 0f,
+        buffered = current.bufferedPercent / 100f,
+        isLooping = isLooping,
+        qualityLabel = qualityLabel,
+        isFullscreen = isFullscreen,
+        onProgressChange = { fraction ->
+            onDraggingChange(true)
+            onDragStart()
+            dragFraction = fraction
+        },
+        onProgressChangeFinished = {
+            onDraggingChange(false)
+            if (duration > 0) {
+                onSeek((dragFraction * duration).toLong())
+            }
+        },
+        onToggleLooping = onToggleLooping,
+        onQualityClick = onQualityClick,
+        onToggleFullscreen = onToggleFullscreen,
+    )
+}
+
+/**
+ * 迷你底部进度条（控件收起时）。
+ *
+ * 与底栏同源：进度也只在本节点读取，时长为 0 时不渲染任何内容。
+ */
+@Composable
+private fun PlayerMiniProgressBar(
+    progress: State<PlayerProgress>,
+    fallbackDurationMs: Long,
+    modifier: Modifier = Modifier,
+) {
+    val current = progress.value
+    val duration = current.durationMs.takeIf { it > 0 } ?: fallbackDurationMs
+    if (duration <= 0) return
+
+    LinearProgressIndicator(
+        progress = { (current.positionMs.toFloat() / duration).coerceIn(0f, 1f) },
+        modifier = modifier,
+        colors = ProgressIndicatorDefaults.progressIndicatorColors(
+            foregroundColor = Color.White,
+            backgroundColor = Color.White.copy(alpha = 0.15f),
+        ),
+        height = 2.dp,
+    )
+}
+
+/**
+ * 关键帧倒计时。
+ *
+ * 播放位置的读取下沉到本节点：ticker 每 100ms 只让倒计时（全屏时才有）失效。
+ */
+@Composable
+private fun KeyframeCountdownWithProgress(
+    progress: State<PlayerProgress>,
+    keyframes: HKeyframeEntity?,
+    remindAheadMs: Int,
+    showComment: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    KeyframeCountdownOverlay(
+        positionMs = progress.value.positionMs,
+        keyframes = keyframes,
+        remindAheadMs = remindAheadMs,
+        showComment = showComment,
+        modifier = modifier,
+    )
 }

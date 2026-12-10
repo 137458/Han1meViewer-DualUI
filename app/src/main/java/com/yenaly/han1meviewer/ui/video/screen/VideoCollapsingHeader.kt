@@ -126,9 +126,12 @@ fun VideoCollapsingHeader(
         }
     }
 
-    // 折叠比例上报：snapshotFlow 只在值实际变化时发射，不引起重组
+    // 折叠比例上报：snapshotFlow 只在值实际变化时发射，不引起重组。
+    // 效应以 Unit 为键常驻，回调走 rememberUpdatedState 取最新闭包，
+    // 否则页面重组后这里仍持有首次组合的那份回调
+    val currentOnCollapseRatioChange by rememberUpdatedState(onCollapseRatioChange)
     LaunchedEffect(Unit) {
-        snapshotFlow { effectiveRatio.value }.collect { onCollapseRatioChange(it) }
+        snapshotFlow { effectiveRatio.value }.collect { currentOnCollapseRatioChange(it) }
     }
 
     fun consumeFold(delta: Float): Float {
