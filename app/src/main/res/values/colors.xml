@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 红心图标的 tint 色（ic_baseline_favorite_24 的 android:tint）。 -->
     <color name="red">#FFFF0000</color>
-    <!-- XML 矢量图标通过 ?attr/colorPrimary 取色；沿用移除 Material 主题前的品牌主色。 -->
-    <color name="brand_primary">#904A43</color>
+    <!-- XML 矢量图标经 ?attr/colorPrimary 取色：取值对齐 Compose 浅色色板的 primary
+         （ThemePresets.kt 的 libraryColors(dark = false)，经 WCAG 补偿后为 #2C72E0）。
+         动态取色（SYSTEM 预设）的 primary 由系统决定，静态资源无法跟随，未着色路径仍用此处取值。 -->
+    <color name="theme_primary">#FF2C72E0</color>
 </resources>

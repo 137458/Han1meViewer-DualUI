@@ -21,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.HanimeInfo
 import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
@@ -30,6 +29,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import com.yenaly.han1meviewer.ui.component.video.rememberCardResponsiveWidth
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import com.yenaly.han1meviewer.ui.theme.SpacingLarge
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import top.yukonga.miuix.kmp.basic.Text
@@ -63,18 +63,18 @@ fun CategoryRow(
         ) {
             Text(
                 text = title,
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
-                letterSpacing = 0.15.sp,
+                fontSize = HanimeTypeScale.TitleMedium.fontSize,
+                lineHeight = HanimeTypeScale.TitleMedium.lineHeight,
+                letterSpacing = HanimeTypeScale.TitleMedium.letterSpacing,
                 fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
             Text(
                 text = stringResource(R.string.more),
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                letterSpacing = 0.5.sp,
+                fontSize = HanimeTypeScale.LabelMedium.fontSize,
+                lineHeight = HanimeTypeScale.LabelMedium.lineHeight,
+                letterSpacing = HanimeTypeScale.LabelMedium.letterSpacing,
                 fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.primary,
                 modifier = Modifier

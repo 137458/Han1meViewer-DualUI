@@ -38,6 +38,7 @@ import com.yenaly.han1meviewer.ui.component.preview.fakeHeroItems
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.home.model.HomeHeroItem
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -128,9 +129,9 @@ fun BannerCarousel(
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = desc,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
-                                letterSpacing = 0.4.sp,
+                                fontSize = HanimeTypeScale.BodySmall.fontSize,
+                                lineHeight = HanimeTypeScale.BodySmall.lineHeight,
+                                letterSpacing = HanimeTypeScale.BodySmall.letterSpacing,
                                 color = Color.White.copy(alpha = 0.8f),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis

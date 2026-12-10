@@ -28,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
@@ -36,6 +35,7 @@ import com.yenaly.han1meviewer.ui.component.preview.fakeHeroItems
 import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.home.model.HomeHeroItem
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -84,7 +84,9 @@ fun HeroQueue(
     ) {
         items(
             count = items.size,
-            key = { index -> items[index].videoCode ?: index }
+            // 业务键：视频条目用 videoCode，官网运营位没有 videoCode 时用图片地址；
+            // 两者都不随列表顺序变化，前插或重排不会让全部行重新组合、重载图片。
+            key = { index -> items[index].videoCode ?: items[index].imageUrl }
         ) { index ->
             HeroQueueItem(
                 item = items[index],
@@ -141,9 +143,9 @@ private fun HeroQueueItem(
         Spacer(Modifier.width(10.dp))
         Text(
             text = item.title,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            letterSpacing = 0.25.sp,
+            fontSize = HanimeTypeScale.BodyMedium.fontSize,
+            lineHeight = HanimeTypeScale.BodyMedium.lineHeight,
+            letterSpacing = HanimeTypeScale.BodyMedium.letterSpacing,
             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
             color = if (isCurrent) MiuixTheme.colorScheme.primary
             else MiuixTheme.colorScheme.onSurface,

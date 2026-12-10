@@ -85,35 +85,34 @@ fun HanimeTheme(
     }
     val preset = ThemeColorPreset.fromKey(appearance.themeColor)
 
+    // 色板按「决定它的输入」记忆：Colors 是 @Stable class、没有 equals，
+    // 每次重组新建实例会让下游 remember(themeSpec) / SkinTokens 永久失效（重组即重建 ThemeController）。
+    val paletteInput = ThemePaletteInput(
+        preset = preset,
+        isDark = isDark,
+        pureBlack = appearance.pureBlack,
+        systemDarkMode = systemDarkMode,
+    )
     // 双皮肤共用一份组件库 Colors：动态取色只在当前命中的明暗分支按需调用，
     // 未命中的分支回落到组件库默认色板，避免每次重组双次调用 platformDynamicColors。
     // 深色下 pureBlack 同时作用于两套皮肤（SYSTEM 预设也一致）：纯黑叠加在动态色之上下发，
     // 不靠关闭动态模式标记来实现 —— 关标记会让 MiuixTheme.isDynamicColor 变 false，
     // 库内 Switch 的拇指弱化策略随之与同页其它控件不一致。
-    val skinColorsLight = if (preset == ThemeColorPreset.SYSTEM && !isDark) {
-        dynamicColors(dark = false)
-    } else {
-        libraryColors(dark = false)
+    val palette = rememberThemePalette(paletteInput)
+    val skinColorsLight = palette.light
+    val skinColorsDark = palette.dark
+    val resolvedThemeSpec = remember(palette, effectiveDarkMode, appearance.pureBlack) {
+        resolveAppThemeSpec(
+            settings = AppThemeSettings(
+                darkMode = effectiveDarkMode,
+                pureBlack = appearance.pureBlack,
+                useDynamicColor = preset == ThemeColorPreset.SYSTEM,
+            ),
+            systemInDarkTheme = systemDarkMode,
+            lightColors = palette.light,
+            darkColors = palette.dark,
+        )
     }
-    val skinColorsDark = when {
-        preset == ThemeColorPreset.SYSTEM && !isDark -> libraryColors(dark = true)
-        preset == ThemeColorPreset.SYSTEM -> {
-            val dynamic = dynamicColors(dark = true)
-            if (appearance.pureBlack) dynamic.toPureBlackColors() else dynamic
-        }
-        appearance.pureBlack -> libraryColors(dark = true).toPureBlackColors()
-        else -> libraryColors(dark = true)
-    }
-    val resolvedThemeSpec = resolveAppThemeSpec(
-        settings = AppThemeSettings(
-            darkMode = effectiveDarkMode,
-            pureBlack = appearance.pureBlack,
-            useDynamicColor = preset == ThemeColorPreset.SYSTEM,
-        ),
-        systemInDarkTheme = systemDarkMode,
-        lightColors = skinColorsLight,
-        darkColors = skinColorsDark,
-    )
     val skin = UiSkin.fromKey(appearance.uiSkin)
 
     // 取系统原始值，而不是 Activity 的 Configuration：AppLocale.wrap 会把旧的
@@ -206,6 +205,57 @@ fun HanimeTheme(
     }
 }
 
+/** 决定主题色板的稳定输入；任何一项变化都要重算，其余重组复用上次结果。 */
+private data class ThemePaletteInput(
+    val preset: ThemeColorPreset,
+    val isDark: Boolean,
+    val pureBlack: Boolean,
+    val systemDarkMode: Boolean,
+)
+
+/** 双皮肤共用的明暗两份色板。 */
+private data class ThemePalette(val light: Colors, val dark: Colors)
+
+/** 记忆槽：缓存上一次 [ThemePaletteInput] 及其色板。 */
+private class ThemePaletteSlot {
+    var input: ThemePaletteInput? = null
+    var palette: ThemePalette? = null
+}
+
+/**
+ * 按 [input] 记忆明暗两份色板。
+ *
+ * [dynamicColors] 是 @Composable（内部读 LocalContext 与系统色板设置），无法放进 remember 的计算块，
+ * 这里用「输入相同的记忆槽」复用上次结果：输入未变时不再重跑 platformDynamicColors。
+ * 系统更换色板会重建 Activity（主题覆盖不在 configChanges 里），记忆槽随组合一起销毁，不会读到过期色板。
+ */
+@Composable
+private fun rememberThemePalette(input: ThemePaletteInput): ThemePalette {
+    val slot = remember { ThemePaletteSlot() }
+    val cached = slot.palette
+    if (cached != null && slot.input == input) return cached
+
+    val usesMonet = input.preset == ThemeColorPreset.SYSTEM
+    val light = if (usesMonet && !input.isDark) {
+        dynamicColors(dark = false)
+    } else {
+        libraryColors(dark = false)
+    }
+    val dark = when {
+        usesMonet && !input.isDark -> libraryColors(dark = true)
+        usesMonet -> {
+            val dynamic = dynamicColors(dark = true)
+            if (input.pureBlack) dynamic.toPureBlackColors() else dynamic
+        }
+        input.pureBlack -> libraryColors(dark = true).toPureBlackColors()
+        else -> libraryColors(dark = true)
+    }
+    return ThemePalette(light = light, dark = dark).also {
+        slot.input = input
+        slot.palette = it
+    }
+}
+
 /**
  * 主题装配壳：Miuix（HyperOS）→ COUI（ColorOS 色板派生）→ 皮肤 CompositionLocal。
  *
@@ -221,6 +271,8 @@ private fun AppThemeHost(
     skinColorsDark: Colors,
     content: @Composable () -> Unit,
 ) {
+    // themeSpec / 色板实例已按 (preset, isDark, pureBlack, systemDarkMode) 记忆，
+    // 这里的相等判定即等价于那组输入：无关重组不再新建 ThemeController 与 SkinTokens。
     val controller = remember(themeSpec) { themeSpec.toThemeController() }
     val skinTokens = remember(skin, skinColorsLight, skinColorsDark) {
         SkinTokens(id = skin, lightColors = skinColorsLight, darkColors = skinColorsDark)

@@ -17,6 +17,9 @@ object HanimeTypeScale {
     /** M3 bodyMedium：正文。 */
     val BodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp)
 
+    /** M3 bodyLarge：回复栏等主输入区的文本。 */
+    val BodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp)
+
     /** M3 bodySmall：辅助说明。 */
     val BodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp)
 
