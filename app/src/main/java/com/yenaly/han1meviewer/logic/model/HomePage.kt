@@ -1,12 +1,14 @@
 package com.yenaly.han1meviewer.logic.model
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
 
 /**
  * 首页一次抓取的完整快照。
  *
  * 各分类列表由解析器一次性构建后不再增删（见 [com.yenaly.han1meviewer.logic.Parser]），
- * 因此对外只暴露只读 [List]，并整体标 [Immutable]：首页按值相等即可跳过未变内容的重组。
+ * 因此用 [ImmutableList]（Compose 视为稳定类型）暴露，并整体标 [Immutable]：
+ * 首页按值相等即可跳过未变内容的重组。
  *
  * @project Hanime1
  * @author Yenaly Liew
@@ -18,19 +20,19 @@ data class HomePage(
     val avatarUrl: String?,
     val username: String?,
     val banner: Banner?,
-    val latestHanime: List<HanimeInfo>,
-    val latestRelease: List<HanimeInfo>,
-    val ecchiAnime: List<HanimeInfo>,
-    val shortEpisodeAnime: List<HanimeInfo>,
-    val twoPointFiveDAnime: List<HanimeInfo>,
-    val threeDCG: List<HanimeInfo>,
-    val motionAnime: List<HanimeInfo>,
-    val twoDAnime: List<HanimeInfo>,
-    val aiGenerated: List<HanimeInfo>,
-    val mmd: List<HanimeInfo>,
-    val cosplay: List<HanimeInfo>,
-    val watchingNow: List<HanimeInfo>,
-    val newAnimeTrailer: List<HanimeInfo>,
+    val latestHanime: ImmutableList<HanimeInfo>,
+    val latestRelease: ImmutableList<HanimeInfo>,
+    val ecchiAnime: ImmutableList<HanimeInfo>,
+    val shortEpisodeAnime: ImmutableList<HanimeInfo>,
+    val twoPointFiveDAnime: ImmutableList<HanimeInfo>,
+    val threeDCG: ImmutableList<HanimeInfo>,
+    val motionAnime: ImmutableList<HanimeInfo>,
+    val twoDAnime: ImmutableList<HanimeInfo>,
+    val aiGenerated: ImmutableList<HanimeInfo>,
+    val mmd: ImmutableList<HanimeInfo>,
+    val cosplay: ImmutableList<HanimeInfo>,
+    val watchingNow: ImmutableList<HanimeInfo>,
+    val newAnimeTrailer: ImmutableList<HanimeInfo>,
     val timestamp: Long = System.currentTimeMillis(),
     val userId: String
 ) {

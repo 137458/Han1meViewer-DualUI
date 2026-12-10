@@ -23,6 +23,8 @@ import com.yenaly.han1meviewer.logic.model.VideoComments
 import com.yenaly.han1meviewer.logic.state.DownloadState
 import com.yenaly.han1meviewer.ui.home.model.HomeCategory
 import com.yenaly.han1meviewer.ui.home.model.HomeHeroItem
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 
 
@@ -199,7 +201,7 @@ val fakeHeroItems = listOf(
 
 )
 
-val fakeAnnouncements = listOf(
+val fakeAnnouncements = persistentListOf(
     Announcement(
         title = "服务器维护通知",
         content = "将于明日凌晨2:00-4:00进行服务器维护，届时可能无法正常访问。",
@@ -294,19 +296,19 @@ val fakeCategories = listOf(
         key = "preview_latest",
         titleRes = R.string.latest_hanime,
         genre = "裏番",
-        videos = fakeHomePageVideos,
+        videos = fakeHomePageVideos.toImmutableList(),
     ),
     HomeCategory(
         key = "preview_release",
         titleRes = R.string.latest_release,
         sort = "最新上市",
-        videos = fakeHomePageVideos.shuffled().take(4),
+        videos = fakeHomePageVideos.shuffled().take(4).toImmutableList(),
     ),
     HomeCategory(
         key = "preview_watched",
         titleRes = R.string.they_watched,
         sort = "他們在看",
-        videos = fakeHomePageVideos.shuffled().take(5),
+        videos = fakeHomePageVideos.shuffled().take(5).toImmutableList(),
     ),
 )
 
@@ -315,19 +317,19 @@ val fakeHomePage = HomePage(
     avatarUrl = "https://picsum.photos/128/128?random=avatar",
     username = "Preview User",
     banner = fakeBanner.firstOrNull(),
-    latestHanime = fakeHomePageVideos.toMutableList(),
-    latestRelease = fakeHomePageVideos.shuffled().toMutableList(),
-    ecchiAnime = fakeHomePageVideos.shuffled().toMutableList(),
-    shortEpisodeAnime = fakeHomePageVideos.shuffled().toMutableList(),
-    twoPointFiveDAnime = fakeHomePageVideos.shuffled().toMutableList(),
-    threeDCG = fakeHomePageVideos.shuffled().toMutableList(),
-    motionAnime = fakeHomePageVideos.shuffled().toMutableList(),
-    twoDAnime = fakeHomePageVideos.shuffled().toMutableList(),
-    aiGenerated = fakeHomePageVideos.shuffled().toMutableList(),
-    mmd = fakeHomePageVideos.shuffled().toMutableList(),
-    cosplay = fakeHomePageVideos.shuffled().toMutableList(),
-    watchingNow = fakeHomePageVideos.shuffled().toMutableList(),
-    newAnimeTrailer = fakeHomePageVideos.shuffled().toMutableList(),
+    latestHanime = fakeHomePageVideos.toImmutableList(),
+    latestRelease = fakeHomePageVideos.shuffled().toImmutableList(),
+    ecchiAnime = fakeHomePageVideos.shuffled().toImmutableList(),
+    shortEpisodeAnime = fakeHomePageVideos.shuffled().toImmutableList(),
+    twoPointFiveDAnime = fakeHomePageVideos.shuffled().toImmutableList(),
+    threeDCG = fakeHomePageVideos.shuffled().toImmutableList(),
+    motionAnime = fakeHomePageVideos.shuffled().toImmutableList(),
+    twoDAnime = fakeHomePageVideos.shuffled().toImmutableList(),
+    aiGenerated = fakeHomePageVideos.shuffled().toImmutableList(),
+    mmd = fakeHomePageVideos.shuffled().toImmutableList(),
+    cosplay = fakeHomePageVideos.shuffled().toImmutableList(),
+    watchingNow = fakeHomePageVideos.shuffled().toImmutableList(),
+    newAnimeTrailer = fakeHomePageVideos.shuffled().toImmutableList(),
     userId = "preview-user-id",
 )
 

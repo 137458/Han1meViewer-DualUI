@@ -28,6 +28,7 @@ import com.yenaly.han1meviewer.logic.model.VideoComments
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.util.ext.applicationContext
 import com.yenaly.han1meviewer.util.toVideoCode
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 import org.json.JSONObject
 import org.jsoup.Jsoup
@@ -187,19 +188,19 @@ object Parser {
             HomePage(
                 csrfToken,
                 avatarUrl, username, banner = banner,
-                latestHanime = latestHanimeList,
-                latestRelease = latestReleaseList,
-                ecchiAnime = ecchiAnimeList,
-                shortEpisodeAnime = shortEpisodeAnimeList,
-                twoPointFiveDAnime = twoPointFiveDAnimeList,
-                threeDCG = threeDCGList,
-                motionAnime = motionAnimeList,
-                twoDAnime = twoDAnimeList,
-                aiGenerated = aiGeneratedList,
-                mmd = mmdList,
-                cosplay = cosplayList,
-                watchingNow = watchingNowList,
-                newAnimeTrailer = newAnimeTrailerList,
+                latestHanime = latestHanimeList.toImmutableList(),
+                latestRelease = latestReleaseList.toImmutableList(),
+                ecchiAnime = ecchiAnimeList.toImmutableList(),
+                shortEpisodeAnime = shortEpisodeAnimeList.toImmutableList(),
+                twoPointFiveDAnime = twoPointFiveDAnimeList.toImmutableList(),
+                threeDCG = threeDCGList.toImmutableList(),
+                motionAnime = motionAnimeList.toImmutableList(),
+                twoDAnime = twoDAnimeList.toImmutableList(),
+                aiGenerated = aiGeneratedList.toImmutableList(),
+                mmd = mmdList.toImmutableList(),
+                cosplay = cosplayList.toImmutableList(),
+                watchingNow = watchingNowList.toImmutableList(),
+                newAnimeTrailer = newAnimeTrailerList.toImmutableList(),
                 userId = userId
             )
         )

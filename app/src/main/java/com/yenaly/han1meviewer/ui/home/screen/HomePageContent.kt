@@ -53,6 +53,7 @@ import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.LocalTabReselectTick
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 
 /**
@@ -271,7 +272,7 @@ private fun HomePageContentTabletPreviewWithQueue() {
             HomePageContent(
                 data = HomeData(
                     page = fakeHomePage,
-                    announcements = emptyList(),
+                    announcements = persistentListOf(),
                 ),
                 onEvent = {},
                 onCloseAnnouncement = {},

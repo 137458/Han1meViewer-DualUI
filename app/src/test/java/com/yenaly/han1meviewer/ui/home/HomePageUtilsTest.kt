@@ -1,6 +1,7 @@
 package com.yenaly.han1meviewer.ui.home
 
 import com.yenaly.han1meviewer.ui.home.model.HomeCategory
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,7 +22,7 @@ class HomePageUtilsTest {
             genre = "3D",
             sort = "latest",
             tags = "tagA",
-            videos = emptyList(),
+            videos = persistentListOf(),
         )
         assertEquals(
             mapOf("genre" to "3D", "sort" to "latest", "tags" to "tagA"),
@@ -34,11 +35,11 @@ class HomePageUtilsTest {
             genre = null,
             sort = "popular",
             tags = null,
-            videos = emptyList(),
+            videos = persistentListOf(),
         )
         assertEquals(mapOf("sort" to "popular"), partial.toAdvancedSearchParams())
 
-        val empty = HomeCategory(key = "k3", titleRes = 0, videos = emptyList())
+        val empty = HomeCategory(key = "k3", titleRes = 0, videos = persistentListOf())
         assertTrue(empty.toAdvancedSearchParams().isEmpty())
     }
 

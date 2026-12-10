@@ -6,6 +6,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.yenaly.han1meviewer.logic.model.Announcement
 import com.yenaly.han1meviewer.logic.model.HanimeInfo
 import com.yenaly.han1meviewer.logic.model.HomePage
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * 首页主要数据源
@@ -18,7 +20,7 @@ import com.yenaly.han1meviewer.logic.model.HomePage
 @Immutable
 data class HomeData(
     val page: HomePage,
-    val announcements: List<Announcement> = emptyList()
+    val announcements: ImmutableList<Announcement> = persistentListOf()
 )
 
 /**
@@ -62,5 +64,5 @@ data class HomeCategory(
     val genre: String? = null,
     val sort: String? = null,
     val tags: String? = null,
-    val videos: List<HanimeInfo>
+    val videos: ImmutableList<HanimeInfo>
 )

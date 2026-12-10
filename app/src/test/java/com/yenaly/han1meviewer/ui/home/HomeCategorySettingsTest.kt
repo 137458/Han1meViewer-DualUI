@@ -2,6 +2,7 @@ package com.yenaly.han1meviewer.ui.home
 
 import com.yenaly.han1meviewer.logic.model.HanimeInfo
 import com.yenaly.han1meviewer.ui.home.model.HomeCategory
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,7 +15,7 @@ class HomeCategorySettingsTest {
     private fun category(key: String) = HomeCategory(
         key = key,
         titleRes = 0,
-        videos = listOf(
+        videos = persistentListOf(
             HanimeInfo(
                 title = "title-$key",
                 coverUrl = "cover-$key",

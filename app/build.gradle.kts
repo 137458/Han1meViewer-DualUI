@@ -254,6 +254,7 @@ dependencies {
     // datetime
 
     implementation(libs.datetime)
+    implementation(libs.kotlinx.collections.immutable)
 
     // parse
 

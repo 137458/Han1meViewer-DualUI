@@ -19,11 +19,14 @@ import com.yenaly.han1meviewer.ui.home.model.HomeData
 import com.yenaly.han1meviewer.ui.viewmodel.UiEffect
 import com.yenaly.han1meviewer.ui.viewmodel.emitRefreshResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -48,7 +51,7 @@ class HomePageViewModel @Inject constructor(private val appSession: AppSession) 
 
 
     private val _sessionExpiredMessage = MutableSharedFlow<SessionExpiredMessage>()
-    val sessionExpiredMessage = _sessionExpiredMessage
+    val sessionExpiredMessage: SharedFlow<SessionExpiredMessage> = _sessionExpiredMessage.asSharedFlow()
 
     private var homePageJob: Job? = null
 
@@ -102,7 +105,10 @@ class HomePageViewModel @Inject constructor(private val appSession: AppSession) 
                             AppDataStore.session.set { it.copy(userId = userId) }
                         }
                         val homeData =
-                            HomeData(page = networkState.info, announcements = currentAnnouncements)
+                            HomeData(
+                                page = networkState.info,
+                                announcements = currentAnnouncements.toImmutableList(),
+                            )
                         _homePageFlow.value = PageState.Success(info = homeData, isRefreshing = false)
                         if (userRefresh) _effects.emitRefreshResult(true)
                     }
@@ -124,7 +130,7 @@ class HomePageViewModel @Inject constructor(private val appSession: AppSession) 
         }
         val current = _homePageFlow.value
         if (current is PageState.Success) {
-            _homePageFlow.value = current.copy(info = current.info.copy(announcements = emptyList()))
+            _homePageFlow.value = current.copy(info = current.info.copy(announcements = persistentListOf()))
         }
     }
 

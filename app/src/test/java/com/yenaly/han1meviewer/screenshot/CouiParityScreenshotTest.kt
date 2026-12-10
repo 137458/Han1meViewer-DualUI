@@ -122,6 +122,7 @@ import com.yenaly.han1meviewer.ui.settings.screen.PlayerSettingsUiState
 import com.yenaly.han1meviewer.ui.skin.UiSkin
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -229,19 +230,19 @@ class CouiParityScreenshotTest {
         avatarUrl = "https://example.com/avatar.jpg",
         username = "Preview User",
         banner = fakeBanner.firstOrNull(),
-        latestHanime = fakeHomePageVideos.toMutableList(),
-        latestRelease = (fakeHomePageVideos.drop(1) + fakeHomePageVideos.take(1)).toMutableList(),
-        ecchiAnime = fakeHomePageVideos.toMutableList(),
-        shortEpisodeAnime = fakeHomePageVideos.toMutableList(),
-        twoPointFiveDAnime = fakeHomePageVideos.toMutableList(),
-        threeDCG = fakeHomePageVideos.toMutableList(),
-        motionAnime = fakeHomePageVideos.toMutableList(),
-        twoDAnime = fakeHomePageVideos.toMutableList(),
-        aiGenerated = fakeHomePageVideos.toMutableList(),
-        mmd = fakeHomePageVideos.toMutableList(),
-        cosplay = fakeHomePageVideos.toMutableList(),
-        watchingNow = fakeHomePageVideos.toMutableList(),
-        newAnimeTrailer = fakeHomePageVideos.toMutableList(),
+        latestHanime = fakeHomePageVideos.toImmutableList(),
+        latestRelease = (fakeHomePageVideos.drop(1) + fakeHomePageVideos.take(1)).toImmutableList(),
+        ecchiAnime = fakeHomePageVideos.toImmutableList(),
+        shortEpisodeAnime = fakeHomePageVideos.toImmutableList(),
+        twoPointFiveDAnime = fakeHomePageVideos.toImmutableList(),
+        threeDCG = fakeHomePageVideos.toImmutableList(),
+        motionAnime = fakeHomePageVideos.toImmutableList(),
+        twoDAnime = fakeHomePageVideos.toImmutableList(),
+        aiGenerated = fakeHomePageVideos.toImmutableList(),
+        mmd = fakeHomePageVideos.toImmutableList(),
+        cosplay = fakeHomePageVideos.toImmutableList(),
+        watchingNow = fakeHomePageVideos.toImmutableList(),
+        newAnimeTrailer = fakeHomePageVideos.toImmutableList(),
         timestamp = 1_700_000_000L,
         userId = "preview-user-id",
     )
