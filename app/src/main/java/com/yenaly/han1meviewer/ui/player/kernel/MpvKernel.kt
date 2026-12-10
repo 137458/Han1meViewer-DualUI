@@ -12,6 +12,7 @@ import android.view.Surface
 import androidx.core.net.toUri
 import com.yenaly.han1meviewer.BuildConfig
 import com.yenaly.han1meviewer.logic.player.MediaMemoryBudget
+import com.yenaly.han1meviewer.logic.player.MpvRuntime
 import com.yenaly.han1meviewer.logic.player.PlaybackDegradeStep
 import com.yenaly.han1meviewer.logic.player.PlaybackStallWatchdog
 import com.yenaly.han1meviewer.logic.player.StallSignal
@@ -398,6 +399,8 @@ class MpvKernel(
     }
 
     private fun init() {
+        // 启动时的 mpv 预热是 idle 异步的，极快进入播放页时在这里兜底
+        MpvRuntime.ensureInitialized(context)
         mpvOptions.forEach { (key, value) ->
             Log.i("MPV_config", "$key,$value")
             MPVLib.setOptionString(key, value)

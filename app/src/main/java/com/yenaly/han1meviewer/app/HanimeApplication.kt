@@ -33,6 +33,7 @@ import com.yenaly.han1meviewer.base.BaseApplication
 import com.yenaly.han1meviewer.logic.network.HDns
 import com.yenaly.han1meviewer.logic.network.HProxySelector
 import com.yenaly.han1meviewer.logic.player.MediaMemoryBudget
+import com.yenaly.han1meviewer.logic.player.MpvRuntime
 import com.yenaly.han1meviewer.logic.prefs.AppSettingsStore
 import com.yenaly.han1meviewer.logic.prefs.isMainProcess
 import com.yenaly.han1meviewer.logic.session.AppSession
@@ -42,7 +43,6 @@ import com.yenaly.han1meviewer.util.ui.AnimeShaders
 import com.yenaly.han1meviewer.util.analytics.HAnalytics
 import com.yenaly.han1meviewer.util.ui.ThemeUtils
 import dagger.hilt.android.HiltAndroidApp
-import `is`.xyz.mpv.MPVLib
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import okhttp3.OkHttpClient
@@ -153,8 +153,8 @@ class HanimeApplication : BaseApplication(), SingletonImageLoader.Factory, Confi
         HProxySelector.rebuildNetwork()
         initFirebase()
         initNotificationChannel()
-        MPVLib.create(applicationContext)
-        MPVLib.init()
+        // 首帧后再预热：mpv 的 native 装载（约 13MB）不再占用启动关键路径
+        MpvRuntime.warmUpOnIdle(applicationContext)
 
         if (AnimeShaders.copyShaderAssets(applicationContext) <= 0) {
             Log.w(TAG, "Shader 复制失败")
