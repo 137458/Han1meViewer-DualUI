@@ -36,6 +36,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiSettingDivider
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingGroup
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
+import com.yenaly.han1meviewer.ui.coui.component.couiScrollEdgeHaptic
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.page.settings.component.CouiSettingSliderRow
 import com.yenaly.han1meviewer.ui.coui.page.settings.component.CouiSettingValueText
@@ -182,7 +183,8 @@ fun CouiMpvPlayerSettingsContent(
     )
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        // 顶到边缘继续拉时给一次 COUI ScrollEdge 触感（只挂触感，不接管手势）。
+        modifier = modifier.fillMaxSize().couiScrollEdgeHaptic(),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
         enableItemAnimation = false,

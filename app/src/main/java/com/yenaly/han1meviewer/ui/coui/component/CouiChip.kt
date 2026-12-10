@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -29,6 +30,8 @@ import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.chip.ChipTabRow
 import com.itos.coui.chip.CouiChipTabItem
 import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.input.CouiHapticFeedback
+import com.itos.coui.input.performCouiHapticFeedback
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
@@ -86,11 +89,16 @@ private fun CouiChipRowFloating(
     // 选中态显式传强调色：库默认 null = 保留中性玻璃，会和 API < 34 的强调色实心胶囊、
     // 以及底栏 CouiFloatingBar 的选中色对不上。
     val scheme = CouiTheme.colorScheme
+    // 分类切换走 COUI 触感通道，与底栏 CouiFloatingBar 同一条反馈。
+    val view = LocalView.current
     ChipTabRow(
         modifier = modifier.fillMaxWidth(),
         items = items.mapIndexed { index, label -> CouiChipTabItem(index, label) },
         selectedKey = selectedIndex,
-        onSelectedKeyChange = { key -> onSelect(key as Int) },
+        onSelectedKeyChange = { key ->
+            view.performCouiHapticFeedback(CouiHapticFeedback.Switch, enabled = true)
+            onSelect(key as Int)
+        },
         backdrop = backdrop,
         selectedColor = scheme.accent,
         selectedContentColor = scheme.onAccent,
@@ -147,6 +155,7 @@ private fun CouiChipPill(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val scheme = CouiTheme.colorScheme
+    val view = LocalView.current
     // selectable 已带选中语义，但不可点标签（纯展示）同样要能报读选中态，这里统一补一次。
     val selectedState = selected
     val click = if (onClick != null) {
@@ -157,7 +166,11 @@ private fun CouiChipPill(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Tab,
-                onClick = onClick,
+                onClick = {
+                    // 可点胶囊（分类降级行 / 可选标签）的切换触感，与浮动分类栏同一条反馈。
+                    view.performCouiHapticFeedback(CouiHapticFeedback.Switch, enabled = true)
+                    onClick()
+                },
             )
     } else {
         Modifier

@@ -49,6 +49,7 @@ import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
+import com.yenaly.han1meviewer.ui.coui.component.couiScrollEdgeHaptic
 import com.yenaly.han1meviewer.util.text.parseTimeStrToMinutes
 import com.yenaly.han1meviewer.util.text.safeSortedBy
 import kotlinx.coroutines.flow.Flow
@@ -186,7 +187,8 @@ fun CouiChildCommentSheet(
                 onRetry = onRefresh,
             ) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    // 顶到边缘继续拉时给一次 COUI ScrollEdge 触感（只挂触感，不接管手势）。
+                    modifier = Modifier.fillMaxSize().couiScrollEdgeHaptic(),
                     contentPadding = PaddingValues(
                         horizontal = CouiDimens.Space12,
                         vertical = CouiDimens.Space8,

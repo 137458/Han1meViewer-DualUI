@@ -31,10 +31,13 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.effect.couiNavigationFeedback
+import com.itos.coui.input.CouiHapticFeedback
+import com.itos.coui.input.performCouiHapticFeedback
 import com.itos.coui.navigation.CouiNavigationItem
 import com.itos.coui.navigation.NavigationBar
 import com.itos.coui.shape.CouiCapsuleShape
@@ -100,6 +103,8 @@ private fun CouiFloatingBarFloating(
     modifier: Modifier,
 ) {
     val scheme = CouiTheme.colorScheme
+    // 选中切换走 COUI 触感通道（ROM 不支持时库内直接返回 false，不抛错）。
+    val view = LocalView.current
     NavigationBar(
         modifier = modifier.fillMaxWidth(),
         backdrop = backdrop,
@@ -108,7 +113,10 @@ private fun CouiFloatingBarFloating(
         visible = visible,
         selectedColor = scheme.accent,
         unselectedColor = scheme.onSurfaceVariant,
-        onSelection = { index -> onSelect(items[index].key) },
+        onSelection = { index ->
+            view.performCouiHapticFeedback(CouiHapticFeedback.Switch, enabled = true)
+            onSelect(items[index].key)
+        },
     )
 }
 
@@ -122,6 +130,8 @@ private fun CouiFloatingBarFlat(
 ) {
     val scheme = CouiTheme.colorScheme
     val dark = CouiTheme.isDark
+    // 降级条同样给选中切换补 COUI 触感，两档 API 的手感保持一致。
+    val view = LocalView.current
     // 实心降级条没有库内显隐动画：隐藏时整条移出窗口底部，只改放置位置、不改测量高度。
     val slideFraction by animateFloatAsState(
         targetValue = if (visible) 0f else 1f,
@@ -160,7 +170,10 @@ private fun CouiFloatingBarFlat(
                         interactionSource = interaction,
                         indication = null,
                         role = Role.Tab,
-                        onClick = { onSelect(item.key) },
+                        onClick = {
+                            view.performCouiHapticFeedback(CouiHapticFeedback.Switch, enabled = true)
+                            onSelect(item.key)
+                        },
                     )
                     .padding(top = CouiDimens.Space4),
                 horizontalAlignment = Alignment.CenterHorizontally,

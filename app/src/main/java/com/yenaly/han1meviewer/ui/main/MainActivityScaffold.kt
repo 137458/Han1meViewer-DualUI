@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.yenaly.han1meviewer.BuildConfig
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.layout.WindowWidthExpandedLowerBound
 import com.yenaly.han1meviewer.ui.component.layout.WindowWidthMediumLowerBound
@@ -43,7 +44,9 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiBarItem
 import com.yenaly.han1meviewer.ui.coui.component.CouiBodyBackdropHandle
 import com.yenaly.han1meviewer.ui.coui.component.CouiFloatingBar
 import com.yenaly.han1meviewer.ui.coui.component.CouiNavigationRail
+import com.yenaly.han1meviewer.ui.coui.component.CouiRenderDiagnosticsInDebug
 import com.yenaly.han1meviewer.ui.coui.component.couiBodyBackdrop
+import com.yenaly.han1meviewer.ui.coui.component.couiRenderProbe
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiBodyBackdrop
 import com.yenaly.han1meviewer.ui.navigation.MainTopLevelDestination
 import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
@@ -187,6 +190,9 @@ fun MainActivityScaffold(
         diagnosticName = "main.body",
     )
 
+    // 底栏逐帧重排的排查入口（T-F-20 ③）：只在 debug 打开，release 连探针节点都不挂。
+    CouiRenderDiagnosticsInDebug(enabled = BuildConfig.DEBUG)
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         // 状态栏区由外壳底色填充；取 surface 与顶栏背景同色，消除浅色「白状态栏 + 灰顶栏」、
@@ -200,6 +206,8 @@ fun MainActivityScaffold(
                 // 库内动画，正文与正文底部留白都不会随显隐重排。
                 val measureBottomBar = Modifier
                     .fillMaxWidth()
+                    // 显隐动画区间的重排诊断探针（debug only）。
+                    .couiRenderProbe(name = "bottom-bar", enabled = BuildConfig.DEBUG)
                     .onSizeChanged { size ->
                         if (size.height > bottomBarHeightPx) bottomBarHeightPx = size.height
                     }
