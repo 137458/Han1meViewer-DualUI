@@ -563,7 +563,7 @@ private fun CouiCategorySettingsRoute(category: SettingsCategory) {
                         .fillMaxWidth()
                         .heightIn(max = 420.dp)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
                 ) {
                     launcherItems.forEach { item ->
                         Card(
@@ -575,12 +575,12 @@ private fun CouiCategorySettingsRoute(category: SettingsCategory) {
                                 GlobalToasts.show(fakeIconHint, level = GlobalToasts.ToastLevel.INFO)
                                 dialog = null
                             },
-                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                            insideMargin = PaddingValues(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space12),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                             ) {
                                 Icon(
                                     painter = painterResource(item.iconRes),

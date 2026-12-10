@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -43,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
@@ -76,6 +76,7 @@ import com.yenaly.han1meviewer.ui.home.viewmodel.HomePageViewModel
 import com.yenaly.han1meviewer.ui.library.viewmodel.OnlineWatchHistoryViewModel
 import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.WatchHistoryRoute
+import com.yenaly.han1meviewer.ui.skin.HanimeImageOverlay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -344,6 +345,7 @@ internal fun CouiHistoryRow(
             .fillMaxWidth()
             .clip(CouiHistoryCardShape)
             .background(scheme.card)
+            .couiButtonFeedback(CouiTheme.isDark, interaction)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
@@ -371,8 +373,8 @@ internal fun CouiHistoryRow(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .clip(CouiHistoryCoverShape)
-                        .background(Color.Black.copy(alpha = 0.62f))
-                        .padding(horizontal = CouiDimens.Space4, vertical = 1.dp),
+                        .background(HanimeImageOverlay.Scrim)
+                        .padding(horizontal = CouiDimens.Space4, vertical = CouiDimens.Space1),
                 ) {
                     Text(
                         text = stringResource(
@@ -380,7 +382,7 @@ internal fun CouiHistoryRow(
                             progressMinutes,
                         ),
                         kind = CouiTextKind.ItemSummary,
-                        color = Color.White,
+                        color = HanimeImageOverlay.Content,
                         maxLines = 1,
                     )
                 }
@@ -429,7 +431,7 @@ private fun CouiHistoryDeleteAction(onDelete: () -> Unit) {
         Image(
             painter = painterResource(R.drawable.ic_baseline_delete_24),
             contentDescription = stringResource(R.string.delete_history),
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(CouiDimens.Space18),
             colorFilter = ColorFilter.tint(scheme.onSurfaceVariant),
         )
     }
@@ -559,4 +561,4 @@ private fun CouiOnlineHistoryGrid(
 }
 
 /** 本地历史卡片圆角。 */
-private val CouiHistoryCardShape = CouiShape(18.dp, 3f)
+private val CouiHistoryCardShape = CouiShape(CouiDimens.Space18, 3f)

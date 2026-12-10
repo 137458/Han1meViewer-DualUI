@@ -29,3 +29,17 @@ object HanimeTypeScale {
     /** M3 titleMedium：区块标题。 */
     val TitleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.15.sp)
 }
+
+/**
+ * 卡片封面角标与元信息行的度量。
+ *
+ * 这两档不在 M3 比例表内（角标行高要与图标行对齐、元信息行沿用 24sp 行高撑住两行卡片高度），
+ * 所以不塞进 [HanimeTypeScale]——那里是 M3 度量的镜像，混入项目自有档位会让「M3 泄漏」排查失效。
+ */
+object HanimeCardMetrics {
+    /** 封面角标（已看过 / 正在播放）：10sp / 16sp 行高。 */
+    val OverlayLabel = TextStyle(fontSize = 10.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp)
+
+    /** 元信息行（点赞数 / 上传时间）：11sp / 24sp 行高。 */
+    val MetaRow = TextStyle(fontSize = 11.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp)
+}

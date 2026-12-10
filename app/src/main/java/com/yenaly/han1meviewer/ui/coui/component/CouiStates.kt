@@ -128,7 +128,7 @@ private fun CouiLoadingIndicator(modifier: Modifier = Modifier) {
         label = "sweep",
     )
     Canvas(modifier.size(32.dp)) {
-        val stroke = 3.dp.toPx()
+        val stroke = CouiDimens.Space3.toPx()
         drawArc(
             color = color,
             startAngle = rotation,

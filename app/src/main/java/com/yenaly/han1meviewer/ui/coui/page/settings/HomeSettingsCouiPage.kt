@@ -30,7 +30,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.itos.coui.icons.CouiIcons
-import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
@@ -42,6 +41,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiEmptyState
 import com.yenaly.han1meviewer.ui.coui.component.CouiErrorState
+import com.yenaly.han1meviewer.ui.coui.component.CouiMediaThumbShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
@@ -98,7 +98,7 @@ fun CouiHomeSettingsScreen(key: HomeSettingsRoute) {
                 )
                 Box(
                     modifier = Modifier
-                        .width(1.dp)
+                        .width(CouiDimens.Space1)
                         .fillMaxHeight()
                         .background(CouiTheme.colorScheme.outlineVariant),
                 )
@@ -184,8 +184,8 @@ fun CouiHomeSettingsContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(CouiShape(14.dp, 3f))
+                            .size(CouiDimens.Space40)
+                            .clip(CouiMediaThumbShape)
                             .background(CouiTheme.colorScheme.container),
                         contentAlignment = Alignment.Center,
                     ) {

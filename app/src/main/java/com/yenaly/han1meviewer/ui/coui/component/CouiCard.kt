@@ -16,10 +16,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.shape.CouiShape
 import com.itos.coui.theme.CouiTheme
 
 /** 页面卡片圆角：直接复用 COUI 页面组件（Group/Item）的形状，避免两套几何漂移。 */
 internal val CouiPageCardShape = CouiPageDefaults.shape
+
+/** 缩略图 / 图标底托的圆角：ui/coui 内 14dp 圆角的唯一来源（封面、示例图、入口图标共用）。 */
+internal val CouiMediaThumbShape = CouiShape(CouiDimens.Space14, 3f)
 
 /**
  * 页面卡片：COUI 卡片底色 + 页面圆角。

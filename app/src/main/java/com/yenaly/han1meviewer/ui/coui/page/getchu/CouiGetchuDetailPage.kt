@@ -45,6 +45,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.getchu.GetchuPreviewDetail
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
+import com.yenaly.han1meviewer.ui.coui.component.CouiMediaThumbShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageCardShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
@@ -178,7 +179,7 @@ fun CouiGetchuDetailContent(
                     SelectionContainer(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(14.dp)
+                            .padding(CouiDimens.Space14)
                     ) {
                         CouiText(
                             text = detail.title,
@@ -190,7 +191,7 @@ fun CouiGetchuDetailContent(
                     }
                 }
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(CouiDimens.Space14),
                     verticalArrangement = Arrangement.spacedBy(CouiDimens.Space6),
                 ) {
                     detail.brand?.let { brand ->
@@ -256,7 +257,7 @@ fun CouiGetchuDetailContent(
                         .fillMaxWidth()
                         .clip(CouiPageCardShape)
                         .background(scheme.card)
-                        .padding(14.dp),
+                        .padding(CouiDimens.Space14),
                 ) {
                     SelectionContainer {
                         CouiText(
@@ -288,7 +289,7 @@ fun CouiGetchuDetailContent(
                                 modifier = Modifier
                                     .width(150.dp)
                                     .height(96.dp)
-                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                                    .clip(CouiMediaThumbShape)
                                     .clickable { onOpenImage(index, detail.sampleImages) },
                             )
                         }

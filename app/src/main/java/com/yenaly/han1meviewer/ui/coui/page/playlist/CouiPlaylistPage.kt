@@ -74,6 +74,7 @@ import com.yenaly.han1meviewer.ui.navigation.VideoRoute
 import com.yenaly.han1meviewer.ui.playlist.model.PlaylistEvent
 import com.yenaly.han1meviewer.ui.playlist.screen.PlaylistBottomSheet
 import com.yenaly.han1meviewer.ui.playlist.viewmodel.MyPlayListViewModel
+import com.yenaly.han1meviewer.ui.skin.HanimeImageOverlay
 import com.yenaly.han1meviewer.util.clip.copyTextToClipboard
 import com.yenaly.han1meviewer.util.getHanimeShareText
 import kotlinx.coroutines.launch
@@ -370,17 +371,19 @@ private fun CouiPlaylistTile(
                 error = painterResource(R.drawable.h_chan_load_failed),
                 contentScale = ContentScale.Crop,
             )
+            // 数量角标压在封面上：遮罩取「图片遮罩色」，不要用页面表面色（浅色下会变成近白底）。
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(CouiDimens.Space6)
                     .clip(CouiCapsuleShape)
-                    .background(scheme.surface.copy(alpha = 0.8f))
+                    .background(HanimeImageOverlay.Scrim)
                     .padding(horizontal = CouiDimens.Space6, vertical = CouiDimens.Space2),
             ) {
                 CouiText(
                     text = stringResource(R.string.video_count, playlist.total),
                     kind = CouiTextKind.ItemSummary,
+                    color = HanimeImageOverlay.Content,
                 )
             }
         }

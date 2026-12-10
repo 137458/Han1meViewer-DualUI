@@ -32,6 +32,8 @@ data class SkinShapes(
     val dialogCorner: Dp = 28.dp,
     val extraSmallCorner: Dp = 4.dp,
     val smallCorner: Dp = 8.dp,
+    /** 卡片内小药丸（角标、正在播放标识）的圆角。 */
+    val pillCorner: Dp = 20.dp,
 )
 
 /**
@@ -96,3 +98,26 @@ private fun useSquircleShapes(): Boolean =
 fun Modifier.skinSurface(color: Color, corner: Dp): Modifier =
     if (useSquircleShapes()) squircleSurface(color, corner)
     else clip(RoundedCornerShape(corner)).background(color)
+
+/**
+ * 图片（封面 / 头像 / 示例图）上的遮罩与内容色。
+ *
+ * 遮罩必须与图片内容比对比度，而不是与页面表面色比对：两套皮肤沿用同一视觉语言（黑底白字）。
+ * 两套皮肤当前取值差 0.03（COUI 页面 0.62、HyperOS 视频卡片 0.65），本轮各自保留原值以免引入
+ * 视觉回归；跨皮肤统一取值仍在待办（见 ui-audit T-b-10）。禁止再往图片上叠 `colorScheme.surface`：
+ * 那会把「页面表面色」当「图片遮罩色」用，浅色下变成近白底（T-b-10 根因）。
+ */
+object HanimeImageOverlay {
+    /** COUI 页面图片遮罩。 */
+    val Scrim = Color.Black.copy(alpha = 0.62f)
+
+    /** HyperOS 视频卡片图片遮罩（沿用原 0.65 取值）。 */
+    val CardScrim = Color.Black.copy(alpha = 0.65f)
+
+    /** 正在播放遮罩：整块封面压暗。 */
+    val PlayingScrim = Color.Black.copy(alpha = 0.5f)
+
+    /** 遮罩上的文字与图标色。 */
+    val Content = Color.White
+}
+

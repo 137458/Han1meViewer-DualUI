@@ -33,7 +33,9 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.VideoItemType
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeVideosItem
+import com.yenaly.han1meviewer.ui.skin.HanimeImageOverlay
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.HanimeCardMetrics
 import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import com.yenaly.han1meviewer.util.text.DisplayTextLocalizer
 import top.yukonga.miuix.kmp.basic.Card
@@ -121,17 +123,17 @@ fun VideoCardItem(
                             .align(Alignment.TopEnd)
                             .padding(top = 6.dp, end = 6.dp)
                             .background(
-                                color = Color.Black.copy(alpha = 0.65f),
+                                color = HanimeImageOverlay.CardScrim,
                                 shape = RoundedCornerShape(shapes.extraSmallCorner)
                             )
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.played),
-                            color = Color.White,
-                            fontSize = 10.sp,
-                            lineHeight = 16.sp,
-                            letterSpacing = 0.5.sp,
+                            color = HanimeImageOverlay.Content,
+                            fontSize = HanimeCardMetrics.OverlayLabel.fontSize,
+                            lineHeight = HanimeCardMetrics.OverlayLabel.lineHeight,
+                            letterSpacing = HanimeCardMetrics.OverlayLabel.letterSpacing,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -183,7 +185,7 @@ fun VideoCardItem(
                     Box(
                         modifier = Modifier
                             .matchParentSize()
-                            .background(Color.Black.copy(alpha = 0.5f)),
+                            .background(HanimeImageOverlay.PlayingScrim),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(
@@ -191,8 +193,8 @@ fun VideoCardItem(
                             horizontalArrangement = Arrangement.Center,
                             modifier = Modifier
                                 .background(
-                                    color = MiuixTheme.colorScheme.primary.copy(alpha = 0.85f),
-                                    shape = RoundedCornerShape(20.dp)
+                                    color = MiuixTheme.colorScheme.primary.copy(alpha = PLAYING_PILL_ALPHA),
+                                    shape = RoundedCornerShape(shapes.pillCorner)
                                 )
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
@@ -260,9 +262,9 @@ fun VideoCardItem(
                     Spacer(modifier = Modifier.width(2.dp))
                     Text(
                         text = reviewsText,
-                        fontSize = 11.sp,
-                        lineHeight = 24.sp,
-                        letterSpacing = 0.5.sp,
+                        fontSize = HanimeCardMetrics.MetaRow.fontSize,
+                        lineHeight = HanimeCardMetrics.MetaRow.lineHeight,
+                        letterSpacing = HanimeCardMetrics.MetaRow.letterSpacing,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -272,9 +274,9 @@ fun VideoCardItem(
                 if (relativeTime != null) {
                     Text(
                         text = relativeTime,
-                        fontSize = 11.sp,
-                        lineHeight = 24.sp,
-                        letterSpacing = 0.5.sp,
+                        fontSize = HanimeCardMetrics.MetaRow.fontSize,
+                        lineHeight = HanimeCardMetrics.MetaRow.lineHeight,
+                        letterSpacing = HanimeCardMetrics.MetaRow.letterSpacing,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = MiuixTheme.colorScheme.onSurface,
@@ -284,6 +286,9 @@ fun VideoCardItem(
         }
     }
 }
+
+/** 正在播放药丸的强调色透明度：压住封面又保证白字对比度。 */
+private const val PLAYING_PILL_ALPHA = 0.85f
 
 @Preview(showBackground = true)
 @Composable

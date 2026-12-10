@@ -32,6 +32,7 @@ import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
+import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -54,7 +55,7 @@ fun CouiCalendarGrid(
     val firstDayOfMonth = yearMonth.atDay(1)
     val daysInMonth = yearMonth.lengthOfMonth()
     val firstDayOfWeek = firstDayOfMonth.dayOfWeek.value
-    val cellShape = CouiShape(10.dp, 3f)
+    val cellShape = CouiShape(CouiDimens.Space10, 3f)
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(7),
@@ -77,7 +78,7 @@ fun CouiCalendarGrid(
                         text = day,
                         kind = CouiTextKind.ItemSummary,
                         color = scheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 8.dp),
+                        modifier = Modifier.padding(vertical = CouiDimens.Space8),
                     )
                 }
             }
@@ -111,11 +112,11 @@ fun CouiCalendarGrid(
             Box(
                 modifier = Modifier
                     .size(52.dp)
-                    .padding(2.dp)
+                    .padding(CouiDimens.Space2)
                     .clip(cellShape)
                     .background(bgColor)
                     .border(
-                        width = if (isToday) 2.dp else 1.dp,
+                        width = if (isToday) CouiDimens.Space2 else CouiDimens.Space1,
                         color = borderColor,
                         shape = cellShape,
                     )

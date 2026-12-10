@@ -373,8 +373,8 @@ private fun CouiExistingRecordItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
-                        .clip(CouiShape(6.dp, 3f))
+                        .size(CouiDimens.Space24)
+                        .clip(CouiShape(CouiDimens.Space6, 3f))
                         .background(scheme.accent),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -422,7 +422,7 @@ private fun CouiExistingRecordItem(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(max = 90.dp)
-                                .clip(CouiShape(8.dp, 3f))
+                                .clip(CouiShape(CouiDimens.Space8, 3f))
                                 .clickable { onNavigateToVideo(code) },
                             contentScale = ContentScale.Crop,
                         )
@@ -466,7 +466,7 @@ private fun CouiExistingRecordItem(
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(CouiShape(8.dp, 3f))
+                    .clip(CouiShape(CouiDimens.Space8, 3f))
                     .background(scheme.container)
                     .padding(CouiDimens.Space8),
             )
@@ -491,7 +491,7 @@ private fun CouiWatchHistoryItem(
                 contentDescription = watch.title,
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(CouiShape(6.dp, 3f))
+                    .clip(CouiShape(CouiDimens.Space6, 3f))
                     .clickable(role = Role.Button, onClick = onNavigateToVideo),
                 contentScale = ContentScale.Crop,
             )
@@ -571,7 +571,7 @@ private fun CouiIconAction(
         Image(
             painter = rememberVectorPainter(Icons.Filled.Close),
             contentDescription = contentDescription,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(CouiDimens.Space18),
             colorFilter = ColorFilter.tint(tint),
         )
     }

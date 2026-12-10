@@ -32,6 +32,33 @@ import androidx.compose.foundation.lazy.LazyRow as FoundationLazyRow
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid as FoundationLazyVerticalGrid
 
 /**
+ * 列表入场动画规格。
+ *
+ * 时长与错峰参数原先散落在三个入口的默认值与 [AnimatedLazyItemContainer] 里，改一处观感就会漂移；
+ * 这里收敛成一份常量。转场类时长（MainNavHost / 首页 / 内容库 / 预览页）仍写在各自调用点，
+ * 待后续批次与本节一起抽成同一套动效令牌。
+ *
+ * 本轮只统一规格，不翻转 [LazyColumn] / [LazyRow] / [LazyVerticalGrid] 的
+ * `enableItemAnimation` 默认值——那会一次性改变全站列表观感。
+ */
+object HanimeMotion {
+    /** item 入场淡入时长。 */
+    const val ItemFadeMillis = 100
+
+    /** item 入场缩放的时长：略长于淡入，收缩感更自然。 */
+    const val ItemScaleMillis = 180
+
+    /** 相邻 item 的错峰步长。 */
+    const val ItemStaggerStepMillis = 12
+
+    /** 错峰上限：靠后的 item 不再继续累加等待。 */
+    const val ItemMaxStaggerIndex = 6
+
+    /** 入场缩放的起始比例。 */
+    const val ItemScaleFrom = 0.985f
+}
+
+/**
  * 带通用 item 动画的 LazyColumn 封装。
  *
  * 目标是尽量兼容原生 `LazyColumn` / `LazyRow` / `LazyVerticalGrid` 的常用调用方式，
@@ -47,8 +74,8 @@ fun LazyColumn(
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     userScrollEnabled: Boolean = true,
     enableItemAnimation: Boolean = false,
-    staggerStepMillis: Int = 12,
-    maxStaggerIndex: Int = 6,
+    staggerStepMillis: Int = HanimeMotion.ItemStaggerStepMillis,
+    maxStaggerIndex: Int = HanimeMotion.ItemMaxStaggerIndex,
     content: AnimatedLazyListScope.() -> Unit,
 ) {
     FoundationLazyColumn(
@@ -79,8 +106,8 @@ fun LazyRow(
     verticalAlignment: Alignment.Vertical = Alignment.Top,
     userScrollEnabled: Boolean = true,
     enableItemAnimation: Boolean = false,
-    staggerStepMillis: Int = 12,
-    maxStaggerIndex: Int = 6,
+    staggerStepMillis: Int = HanimeMotion.ItemStaggerStepMillis,
+    maxStaggerIndex: Int = HanimeMotion.ItemMaxStaggerIndex,
     content: AnimatedLazyListScope.() -> Unit,
 ) {
     FoundationLazyRow(
@@ -112,8 +139,8 @@ fun LazyVerticalGrid(
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     userScrollEnabled: Boolean = true,
     enableItemAnimation: Boolean = false,
-    staggerStepMillis: Int = 12,
-    maxStaggerIndex: Int = 6,
+    staggerStepMillis: Int = HanimeMotion.ItemStaggerStepMillis,
+    maxStaggerIndex: Int = HanimeMotion.ItemMaxStaggerIndex,
     content: AnimatedLazyGridScope.() -> Unit,
 ) {
     FoundationLazyVerticalGrid(
@@ -387,12 +414,12 @@ private fun AnimatedLazyItemContainer(
     }
     val animatedAlpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = 100),
+        animationSpec = tween(durationMillis = HanimeMotion.ItemFadeMillis),
         label = "lazy-item-alpha",
     )
     val animatedScale by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.985f,
-        animationSpec = tween(durationMillis = 180),
+        targetValue = if (visible) 1f else HanimeMotion.ItemScaleFrom,
+        animationSpec = tween(durationMillis = HanimeMotion.ItemScaleMillis),
         label = "lazy-item-scale",
     )
     Box(

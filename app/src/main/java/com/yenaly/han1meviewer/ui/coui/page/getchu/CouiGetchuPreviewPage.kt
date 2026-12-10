@@ -34,7 +34,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
-import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
@@ -43,6 +42,7 @@ import com.yenaly.han1meviewer.logic.getchu.GetchuPreview
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
+import com.yenaly.han1meviewer.ui.coui.component.CouiMediaThumbShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageCardShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
@@ -184,7 +184,7 @@ internal fun CouiGetchuItemCard(
             modifier = Modifier
                 .width(96.dp)
                 .height(132.dp)
-                .clip(CouiShape(14.dp, 3f)),
+                .clip(CouiMediaThumbShape),
         )
         Column(
             modifier = Modifier.weight(1f),

@@ -39,7 +39,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -567,7 +566,7 @@ private fun CouiDialogTextField(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = CouiDimens.Space6)
-                .height(1.dp)
+                .height(CouiDimens.Space1)
                 .background(CouiTheme.colorScheme.outlineVariant),
         )
     }

@@ -3,7 +3,6 @@
 package com.yenaly.han1meviewer.ui.coui.page.creator
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,7 +37,6 @@ import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.component.list.PaginationPager
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
-import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.coui.component.CouiAlertDialog
 import com.yenaly.han1meviewer.ui.coui.component.CouiChipRow
@@ -47,8 +45,9 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
-import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
+import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
+import com.yenaly.han1meviewer.ui.coui.page.library.CouiVideoCard
 import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterEvent
 import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterUiState
 import com.yenaly.han1meviewer.ui.creatorcenter.screen.CreatorUploadingCard
@@ -88,8 +87,12 @@ internal fun couiCreatorSortOf(index: Int): CreatorSort =
 /**
  * 创作者中心 ColorOS 入口。
  *
- * 复用 [CreatorCenterViewModel]；Tab、排序栏、三态与分页装配按 COUI 重排，
- * 视频卡片沿用既有无状态卡片（[VideoCardItem] / [CreatorUploadingCard]）。
+ * 复用 [CreatorCenterViewModel]；Tab、排序栏、三态与分页装配按 COUI 重排。
+ * 已上传视频用 COUI 视频卡片 [CouiVideoCard]（ColorOS 下不再复用 HyperOS 的 Miuix 卡片），
+ * 审核中仍用 [CreatorUploadingCard]：它承载上传进度与审核态，属流程卡片而非视频卡片。
+ *
+ * 信息量差异：COUI 卡片当前没有「已看过 / 正在播放 / 点赞数」三项（T-b-16），
+ * 补齐口径与产品确认一并登记在该卡，不在此处另造分支。
  */
 @Composable
 fun CouiCreatorCenterScreen(key: CreatorCenterRoute) {
@@ -230,10 +233,10 @@ fun CouiCreatorCenterContent(
                 onEvent = onEvent,
                 key = { item -> item.videoCode },
             ) { item ->
-                VideoCardItem(
-                    videoItem = item,
-                    onClickVideosItem = { onEvent(CreatorCenterEvent.OnOpenUploadedVideo(item)) },
-                    onLongClickVideosItem = { _, _ -> },
+                CouiVideoCard(
+                    video = item,
+                    onClick = { onEvent(CreatorCenterEvent.OnOpenUploadedVideo(item)) },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
@@ -258,7 +261,6 @@ fun CouiCreatorCenterContent(
 }
 
 /** 单个 Tab：排序栏 + 三态宿主 + 分页网格。 */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun <I> CouiCreatorTabPage(
     state: PageState<PagedList<MyListItems<I>>>,

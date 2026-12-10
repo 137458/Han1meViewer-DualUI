@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.search.SearchBar
 import com.itos.coui.search.rememberCouiSearchBarState
 import com.itos.coui.shape.CouiCapsuleShape
@@ -64,6 +65,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarTextAction
 import com.yenaly.han1meviewer.ui.coui.page.library.CouiLoadMoreFooter
 import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
+import com.yenaly.han1meviewer.ui.skin.HanimeImageOverlay
 import com.yenaly.han1meviewer.util.text.DisplayTextLocalizer
 
 /** 搜索页无状态内容：只吃不可变状态与回调，供截图与回归使用。 */
@@ -389,6 +391,7 @@ fun CouiVideoTile(
         modifier = modifier
             .clip(CouiPageCardShape)
             .background(scheme.card)
+            .couiButtonFeedback(CouiTheme.isDark, interaction)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
@@ -408,15 +411,20 @@ fun CouiVideoTile(
                 contentScale = ContentScale.Crop,
             )
             if (isWatched) {
+                // 角标压在图片上，遮罩取「图片遮罩色」而不是页面表面色（浅色下后者是近白底）。
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(CouiDimens.Space6)
                         .clip(CouiCapsuleShape)
-                        .background(scheme.surface.copy(alpha = 0.8f))
+                        .background(HanimeImageOverlay.Scrim)
                         .padding(horizontal = CouiDimens.Space6, vertical = CouiDimens.Space2),
                 ) {
-                    CouiText(text = stringResource(R.string.played), kind = CouiTextKind.ItemSummary)
+                    CouiText(
+                        text = stringResource(R.string.played),
+                        kind = CouiTextKind.ItemSummary,
+                        color = HanimeImageOverlay.Content,
+                    )
                 }
             }
             video.duration?.let { duration ->
@@ -425,10 +433,14 @@ fun CouiVideoTile(
                         .align(Alignment.BottomEnd)
                         .padding(CouiDimens.Space6)
                         .clip(CouiCapsuleShape)
-                        .background(scheme.surface.copy(alpha = 0.8f))
+                        .background(HanimeImageOverlay.Scrim)
                         .padding(horizontal = CouiDimens.Space6, vertical = CouiDimens.Space2),
                 ) {
-                    CouiText(text = duration, kind = CouiTextKind.ItemSummary)
+                    CouiText(
+                        text = duration,
+                        kind = CouiTextKind.ItemSummary,
+                        color = HanimeImageOverlay.Content,
+                    )
                 }
             }
         }

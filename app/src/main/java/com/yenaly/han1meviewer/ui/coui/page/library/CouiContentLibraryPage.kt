@@ -26,7 +26,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
-import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
@@ -36,6 +35,7 @@ import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
+import com.yenaly.han1meviewer.ui.coui.component.CouiMediaThumbShape
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
@@ -48,8 +48,8 @@ import com.yenaly.han1meviewer.ui.navigation.MyWatchLaterRoute
 import com.yenaly.han1meviewer.ui.navigation.WatchHistoryRoute
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
 
-/** 入口卡的图标底托圆角：COUI 卡片内的小图标块。 */
-private val CouiEntryIconShape = CouiShape(14.dp, 3f)
+/** 入口卡的图标底托圆角：COUI 卡片内的小图标块，与 COUI 缩略图共用同一档 14dp。 */
+private val CouiEntryIconShape = CouiMediaThumbShape
 
 /** 展开宽度断点：Material 3 自适应规范 WIDTH_DP_EXPANDED_LOWER_BOUND 的 840dp。 */
 private const val CouiLibraryExpandedWidthDp = 840f

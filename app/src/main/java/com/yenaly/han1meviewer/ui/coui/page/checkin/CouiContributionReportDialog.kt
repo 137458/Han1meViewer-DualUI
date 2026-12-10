@@ -250,10 +250,10 @@ private fun CouiYearContributionView(
         stringResource(R.string.fri), stringResource(R.string.sat),
         stringResource(R.string.sun),
     )
-    val cellSize = 14.dp
-    val cellPadding = 1.dp
+    val cellSize = CouiDimens.Space14
+    val cellPadding = CouiDimens.Space1
     val columnWidth = cellSize + cellPadding * 2
-    val labelColWidth = 24.dp
+    val labelColWidth = CouiDimens.Space24
     val scrollState = rememberScrollState()
 
     Column {
@@ -279,7 +279,7 @@ private fun CouiYearContributionView(
         Spacer(Modifier.height(CouiDimens.Space12))
 
         Column(modifier = Modifier.horizontalScroll(scrollState)) {
-            Row(modifier = Modifier.height(20.dp), verticalAlignment = Alignment.Bottom) {
+            Row(modifier = Modifier.height(CouiDimens.Space20), verticalAlignment = Alignment.Bottom) {
                 Spacer(Modifier.width(labelColWidth))
                 Box(modifier = Modifier.width(columnWidth * weeks.size)) {
                     monthLabels.forEach { (label, weekIdx) ->
@@ -316,14 +316,14 @@ private fun CouiYearContributionView(
                             modifier = Modifier
                                 .size(cellSize)
                                 .padding(cellPadding)
-                                .clip(CouiShape(2.dp, 3f))
+                                .clip(CouiShape(CouiDimens.Space2, 3f))
                                 .background(
                                     if (count > 0) contributionColors()[level]
                                     else scheme.container.copy(alpha = 0.5f)
                                 )
                                 .then(
                                     if (isToday) {
-                                        Modifier.border(1.5.dp, scheme.accent, CouiShape(2.dp, 3f))
+                                        Modifier.border(1.5.dp, scheme.accent, CouiShape(CouiDimens.Space2, 3f))
                                     } else {
                                         Modifier
                                     }
@@ -427,16 +427,16 @@ private fun CouiMonthContributionView(
                 val level = getContributionLevel(count)
                 val isToday = date == today
                 val cellBg = if (count > 0) contributionColors()[level] else scheme.container.copy(alpha = 0.5f)
-                val shape = CouiShape(8.dp, 3f)
+                val shape = CouiShape(CouiDimens.Space8, 3f)
 
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .padding(3.dp)
+                        .padding(CouiDimens.Space3)
                         .clip(shape)
                         .background(cellBg)
                         .then(
-                            if (isToday) Modifier.border(2.dp, scheme.accent, shape) else Modifier
+                            if (isToday) Modifier.border(CouiDimens.Space2, scheme.accent, shape) else Modifier
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -478,9 +478,9 @@ private fun CouiContributionLegend() {
         contributionColors().forEach { color ->
             Box(
                 modifier = Modifier
-                    .size(14.dp)
-                    .padding(1.dp)
-                    .clip(CouiShape(2.dp, 3f))
+                    .size(CouiDimens.Space14)
+                    .padding(CouiDimens.Space1)
+                    .clip(CouiShape(CouiDimens.Space2, 3f))
                     .background(
                         if (color == Color.Transparent) scheme.container.copy(alpha = 0.5f) else color
                     ),

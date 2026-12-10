@@ -48,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogActionStyle
@@ -369,7 +368,7 @@ internal fun CouiCommentCard(
             AsyncImage(
                 model = comment.avatar,
                 contentDescription = comment.username,
-                modifier = Modifier.size(40.dp).clip(CircleShape),
+                modifier = Modifier.size(CouiDimens.Space40).clip(CircleShape),
                 contentScale = ContentScale.Crop,
             )
             Column(modifier = Modifier.weight(1f)) {
@@ -473,7 +472,7 @@ private fun CouiCommentAction(
         Image(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(CouiDimens.Space18),
             colorFilter = ColorFilter.tint(tint),
         )
         if (!label.isNullOrEmpty()) {
@@ -534,7 +533,7 @@ private fun CouiWriteCommentButton(onClick: () -> Unit) {
         Image(
             painter = painterResource(R.drawable.ic_baseline_reply_24),
             contentDescription = null,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(CouiDimens.Space18),
             colorFilter = ColorFilter.tint(scheme.onAccent),
         )
         CouiText(

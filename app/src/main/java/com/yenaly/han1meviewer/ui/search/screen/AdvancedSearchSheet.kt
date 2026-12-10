@@ -30,6 +30,7 @@ import com.yenaly.han1meviewer.ui.search.model.AdvancedSearchDialogState
 import com.yenaly.han1meviewer.ui.search.model.SearchScopeSection
 import com.yenaly.han1meviewer.ui.search.model.searchDateLabel
 import com.yenaly.han1meviewer.ui.search.viewmodel.SearchViewModel
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -132,7 +133,8 @@ fun AdvancedSearchSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(28.dp),
+            // 面板圆角走皮肤令牌（当前两套皮肤同为 28dp），换肤后随皮肤变化。
+            shape = RoundedCornerShape(currentSkinShapes().sheetCorner),
         ) {
             LazyColumn(
                 modifier = Modifier
