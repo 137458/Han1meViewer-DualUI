@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.constant.FirebaseConstants
@@ -93,6 +94,8 @@ fun MainActivityContent(
         var currentMainDestination by remember { mutableStateOf(MainDestinationSpec.Home) }
         var pendingUpdate by remember { mutableStateOf<Latest?>(null) }
         var usageNoticeVisible by remember { mutableStateOf(!Preferences.usageNoticeAccepted) }
+        // 底栏当前占位高度（不含导航栏留白）：由壳层实测并回调，供 Scaffold 之外的提示条定位。
+        var bottomBarOccupiedHeight by remember { mutableStateOf(0.dp) }
         val updateDownloadBackground = stringResource(R.string.update_download_background)
 
         val homeState by viewModel.homePageFlow.collectAsStateWithLifecycle()
@@ -151,6 +154,7 @@ fun MainActivityContent(
                     onRequireLogin = onRequireLogin,
                 )
             },
+            onBottomBarOccupiedHeightChange = { bottomBarOccupiedHeight = it },
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 MainNavHost(
@@ -236,6 +240,6 @@ fun MainActivityContent(
 
         GlobalDialogHost()
         GlobalToastHost()
-        ActionPromptHost()
+        ActionPromptHost(bottomBarOccupiedHeight = bottomBarOccupiedHeight)
     }
 }

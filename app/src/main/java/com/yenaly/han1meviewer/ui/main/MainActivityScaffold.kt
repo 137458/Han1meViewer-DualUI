@@ -87,12 +87,18 @@ val LocalNavigationSuiteBottomInset = compositionLocalOf<Dp> { 0.dp }
  * 展开宽度（≥ 840dp）下导航轨自动展开标签。
  *
  * 详情页通过 [showNavigationSuite] 控制导航组件显示或隐藏。
+ *
+ * @param onBottomBarOccupiedHeightChange 底栏当前占位高度（不含导航栏留白）变化时的回调。
+ * 该值随底栏滚动收起归零、重新显现回满，供 [Scaffold] 之外的浮层（如 ActionPromptHost）
+ * 贴着胶囊上沿摆放；正文底部留白仍用 [LocalNavigationSuiteBottomInset]（取最大实测高度，
+ * 不随显隐逐帧重排）。
  */
 @Composable
 fun MainActivityScaffold(
     selectedDestination: MainTopLevelDestination?,
     showNavigationSuite: Boolean,
     onDestinationSelected: (MainTopLevelDestination) -> Boolean,
+    onBottomBarOccupiedHeightChange: (Dp) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val windowWidthDp = rememberWindowWidthDp()
@@ -163,6 +169,13 @@ fun MainActivityScaffold(
         }
     } else {
         0.dp
+    }
+
+    // 浮层用的是「当前」占位高度而不是最大实测值：底栏滚动收起后归零，
+    // 提示条才能落到导航栏之上，而不是停在底栏曾经的高度悬空。
+    val bottomBarOccupiedHeight = if (bottomBarVisible) navigationSuiteBottomInset else 0.dp
+    LaunchedEffect(bottomBarOccupiedHeight) {
+        onBottomBarOccupiedHeightChange(bottomBarOccupiedHeight)
     }
 
     // ColorOS 底栏的玻璃材质只采样正文：正文节点是唯一采样源，底栏自身是消费者。

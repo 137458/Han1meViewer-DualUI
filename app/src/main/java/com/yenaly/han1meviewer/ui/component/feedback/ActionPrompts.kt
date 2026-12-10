@@ -1,5 +1,6 @@
 package com.yenaly.han1meviewer.ui.component.feedback
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
@@ -78,13 +80,23 @@ object ActionPrompts {
 }
 
 @Composable
-fun ActionPromptHost(modifier: Modifier = Modifier) {
+fun ActionPromptHost(
+    modifier: Modifier = Modifier,
+    bottomBarOccupiedHeight: Dp = 0.dp,
+) {
     val prompt by ActionPrompts.prompt.collectAsState()
     val current = prompt ?: return
 
-    // 贴在底部导航栏之上、与 BOTTOM 位置的 Toast 同一基线
+    // 底栏显隐跟底栏自身同一条默认弹簧（stiffness/阻尼都取库默认），提示条才跟着胶囊一起
+    // 上浮/下沉，而不是在底栏滑动途中被胶囊扫过。
+    val bottomBarHeight by animateDpAsState(
+        targetValue = bottomBarOccupiedHeight,
+        label = "actionPromptBottomBar",
+    )
+
+    // 贴在底栏胶囊上沿之上：导航栏留白 + 底栏当前占位高度（底栏收起时只剩导航栏留白）。
     val bottomOffsetPx = with(LocalDensity.current) {
-        WindowInsets.navigationBars.getBottom(this) + 60.dp.roundToPx()
+        WindowInsets.navigationBars.getBottom(this) + bottomBarHeight.roundToPx()
     }
 
     Popup(
