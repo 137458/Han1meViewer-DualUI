@@ -113,15 +113,8 @@ fun PreviewImageViewerDialog(
                                     )
                                 )
                         )
-                        AsyncImage(
-                            model = imageUrls[page],
-                            imageLoader = resolvedImageLoader,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .align(Alignment.Center),
-                            contentScale = ContentScale.Fit,
-                        )
+                        // 中间这层 Fit 全幅图与顶层 ZoomablePreviewImage 几何完全一致、
+                        // 100% 被遮挡，纯属重复解码，已移除；氛围背景只保留淡影 + 渐变
                         ZoomablePreviewImage(
                             imageUrl = imageUrls[page],
                             imageLoader = resolvedImageLoader,
@@ -217,12 +210,15 @@ fun ZoomablePreviewImage(
     onDismiss: () -> Unit,
     imageLoader: ImageLoader,
 ) {
-    var scale by remember(imageUrl) { mutableFloatStateOf(1f) }
-    var offset by remember(imageUrl) { mutableStateOf(Offset.Zero) }
+    // 手势回调只在 pointerInput 的 key 变化时重建，用局部 var 会被旧快照捕获；
+    // 缩放与位移放进状态对象，由回调每次读最新值
+    val scaleState = remember(imageUrl) { mutableFloatStateOf(1f) }
+    val offsetState = remember(imageUrl) { mutableStateOf(Offset.Zero) }
+    val zoomed = scaleState.floatValue > 1.01f
 
-    LaunchedEffect(scale, isActivePage) {
+    LaunchedEffect(zoomed, isActivePage) {
         if (isActivePage) {
-            onZoomStateChange(scale > 1.01f)
+            onZoomStateChange(zoomed)
         }
     }
 
@@ -232,31 +228,36 @@ fun ZoomablePreviewImage(
         contentDescription = null,
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(imageUrl, scale) {
+            .pointerInput(imageUrl, zoomed) {
                 detectTapGestures(
                     onTap = {
-                        if (scale <= 1.01f) onDismiss()
+                        if (!zoomed) onDismiss()
                     },
                     onDoubleTap = {
-                        if (scale > 1.01f) {
-                            scale = 1f
-                            offset = Offset.Zero
+                        if (scaleState.floatValue > 1.01f) {
+                            scaleState.floatValue = 1f
+                            offsetState.value = Offset.Zero
                         } else {
-                            scale = 2f
+                            scaleState.floatValue = 2f
                         }
                     },
                 )
             }
             .then(
-                if (scale > 1.01f) {
+                if (zoomed) {
                     Modifier.pointerInput(imageUrl) {
                         detectTransformGestures { _, pan, zoom, _ ->
-                            val newScale = (scale * zoom).coerceIn(1f, 4f)
-                            scale = newScale
-                            offset = if (newScale <= 1f) {
+                            val newScale = (scaleState.floatValue * zoom).coerceIn(1f, 4f)
+                            scaleState.floatValue = newScale
+                            offsetState.value = if (newScale <= 1f) {
                                 Offset.Zero
                             } else {
-                                offset + pan
+                                clampZoomPan(
+                                    offset = offsetState.value + pan,
+                                    scale = newScale,
+                                    containerWidth = size.width.toFloat(),
+                                    containerHeight = size.height.toFloat(),
+                                )
                             }
                         }
                     }
@@ -265,11 +266,32 @@ fun ZoomablePreviewImage(
                 }
             )
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                translationX = offset.x
-                translationY = offset.y
+                scaleX = scaleState.floatValue
+                scaleY = scaleState.floatValue
+                translationX = offsetState.value.x
+                translationY = offsetState.value.y
             },
         contentScale = ContentScale.Fit,
+    )
+}
+
+/**
+ * 缩放拖动后的位移钳制。
+ *
+ * [scale] 倍下最多只能移动「多出来的那一半」，否则可以把图片拖到完全离开
+ * 可视区，且只能靠双击复位才拖得回来。
+ */
+internal fun clampZoomPan(
+    offset: Offset,
+    scale: Float,
+    containerWidth: Float,
+    containerHeight: Float,
+): Offset {
+    if (scale <= 1f) return Offset.Zero
+    val maxX = (scale - 1f) * containerWidth / 2f
+    val maxY = (scale - 1f) * containerHeight / 2f
+    return Offset(
+        x = offset.x.coerceIn(-maxX, maxX),
+        y = offset.y.coerceIn(-maxY, maxY),
     )
 }
