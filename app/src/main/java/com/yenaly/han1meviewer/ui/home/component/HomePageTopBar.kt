@@ -82,6 +82,9 @@ fun HomePageTopBar(
         color = MiuixTheme.colorScheme.surface,
         modifier = modifier
             .fillMaxWidth()
+            // 阴影必须排在裁剪之外：drawWithContent 里的 clipRect 会连内层画出的阴影外沿一起裁平，
+            // 顺序反过来后裁剪只作用在顶栏内容上。
+            .shadow(elevation = 2.dp)
             .drawWithContent {
                 clipRect(
                     left = 0f,
@@ -92,7 +95,6 @@ fun HomePageTopBar(
                     this@drawWithContent.drawContent()
                 }
             }
-            .shadow(elevation = 2.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
