@@ -14,8 +14,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -24,6 +24,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -144,6 +146,21 @@ internal fun resolveJumpPage(input: String, totalPages: Int): Int? {
 }
 
 /**
+ * 跳转输入框要持久化的内容：只有文本。
+ *
+ * 光标与选区不参与持久化——重建后输入框尚未聚焦，选区没有意义。
+ */
+internal fun TextFieldState.toJumpText(): String = text.toString()
+
+/** 用持久化的文本重建跳转输入框状态。 */
+internal fun jumpTextFieldState(text: String): TextFieldState = TextFieldState(text)
+
+private val JumpTextFieldStateSaver = Saver<TextFieldState, String>(
+    save = { it.toJumpText() },
+    restore = { jumpTextFieldState(it) }
+)
+
+/**
  * 跳转省略号组件（"..."）。
  *
  * 点击省略号时切换为输入框，用户可输入目标页码并提交，
@@ -158,14 +175,14 @@ private fun JumpEllipsisItem(
     totalPages: Int,
     onJump: (Int) -> Unit
 ) {
-    var isEditing by remember { mutableStateOf(false) }
-    val jumpState = rememberTextFieldState()
+    var isEditing by rememberSaveable { mutableStateOf(false) }
+    val jumpState = rememberSaveable(saver = JumpTextFieldStateSaver) { TextFieldState() }
     val maxDigits = remember(totalPages) { totalPages.toString().length }
 
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
-    var hasFocused by remember { mutableStateOf(false) }
+    var hasFocused by rememberSaveable { mutableStateOf(false) }
 
     if (isEditing) {
         Surface(

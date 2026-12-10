@@ -59,6 +59,14 @@ object HanimeMotion {
 }
 
 /**
+ * 无条目类型的列表（[AnimatedLazyListScope.items] 的 count 重载、可空条目）共用的复用类型键。
+ *
+ * contentType 只在同一个 LazyLayout 的复用池内比较，因此同一列表里的同构条目共用一个键即可；
+ * 结构不同的条目（如卡片与头部）必须给出不同的键，否则会复用错组合槽。
+ */
+private const val AnimatedLazyItemContentType = "animated-lazy-item"
+
+/**
  * 带通用 item 动画的 LazyColumn 封装。
  *
  * 目标是尽量兼容原生 `LazyColumn` / `LazyRow` / `LazyVerticalGrid` 的常用调用方式，
@@ -187,7 +195,7 @@ class AnimatedLazyListScope internal constructor(
     fun items(
         count: Int,
         key: ((index: Int) -> Any)? = null,
-        contentType: (index: Int) -> Any? = { null },
+        contentType: (index: Int) -> Any? = { AnimatedLazyItemContentType },
         itemContent: @Composable LazyItemScope.(index: Int) -> Unit,
     ) {
         scope.items(
@@ -207,7 +215,7 @@ class AnimatedLazyListScope internal constructor(
     fun <T> items(
         items: List<T>,
         key: ((item: T) -> Any)? = null,
-        contentType: (item: T) -> Any? = { null },
+        contentType: (item: T) -> Any? = { item -> item?.let { it::class } ?: AnimatedLazyItemContentType },
         itemContent: @Composable LazyItemScope.(item: T) -> Unit,
     ) {
         scope.items(
@@ -227,7 +235,9 @@ class AnimatedLazyListScope internal constructor(
     fun <T> itemsIndexed(
         items: List<T>,
         key: ((index: Int, item: T) -> Any)? = null,
-        contentType: ((index: Int, item: T) -> Any?)? = null,
+        contentType: ((index: Int, item: T) -> Any?)? = { _, item ->
+            item?.let { it::class } ?: AnimatedLazyItemContentType
+        },
         itemContent: @Composable LazyItemScope.(index: Int, item: T) -> Unit,
     ) {
         scope.items(
@@ -276,7 +286,7 @@ class AnimatedLazyGridScope internal constructor(
         count: Int,
         key: ((index: Int) -> Any)? = null,
         span: (LazyGridItemSpanScope.(index: Int) -> GridItemSpan)? = null,
-        contentType: (index: Int) -> Any? = { null },
+        contentType: (index: Int) -> Any? = { AnimatedLazyItemContentType },
         itemContent: @Composable LazyGridItemScope.(index: Int) -> Unit,
     ) {
         scope.items(
@@ -298,7 +308,7 @@ class AnimatedLazyGridScope internal constructor(
         items: List<T>,
         key: ((item: T) -> Any)? = null,
         span: (LazyGridItemSpanScope.(item: T) -> GridItemSpan)? = null,
-        contentType: (item: T) -> Any? = { null },
+        contentType: (item: T) -> Any? = { item -> item?.let { it::class } ?: AnimatedLazyItemContentType },
         itemContent: @Composable LazyGridItemScope.(item: T) -> Unit,
     ) {
         scope.items(
@@ -320,7 +330,9 @@ class AnimatedLazyGridScope internal constructor(
         items: List<T>,
         key: ((index: Int, item: T) -> Any)? = null,
         span: (LazyGridItemSpanScope.(index: Int, item: T) -> GridItemSpan)? = null,
-        contentType: ((index: Int, item: T) -> Any?)? = null,
+        contentType: ((index: Int, item: T) -> Any?)? = { _, item ->
+            item?.let { it::class } ?: AnimatedLazyItemContentType
+        },
         itemContent: @Composable LazyGridItemScope.(index: Int, item: T) -> Unit,
     ) {
         scope.items(

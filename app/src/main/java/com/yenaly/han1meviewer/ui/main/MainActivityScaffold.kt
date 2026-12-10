@@ -136,7 +136,9 @@ fun MainActivityScaffold(
     val hideThreshold = with(density) { BottomBarHideThreshold.toPx() }
     val currentShowNavigationSuite by rememberUpdatedState(showNavigationSuite)
     val currentBottomNavigation by rememberUpdatedState(isBottomNavigation)
-    val nestedScrollConnection = remember {
+    // hideThreshold 是随 LocalDensity 变化的像素值：字体缩放/显示大小改动后必须重建连接，
+    // 否则底栏仍按旧 density 的 4dp 阈值判定显隐。
+    val nestedScrollConnection = remember(hideThreshold) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (source != NestedScrollSource.UserInput ||
