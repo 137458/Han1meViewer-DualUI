@@ -14,6 +14,7 @@ plugins {
     alias(libs.plugins.com.google.devtools.ksp)
     alias(libs.plugins.com.google.dagger.hilt.android)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.androidx.baselineprofile)
     id("com.mikepenz.aboutlibraries.plugin") version "14.2.1"
     id("com.github.ben-manes.versions") version "0.54.0"
     id("io.github.takahirom.roborazzi")
@@ -302,6 +303,9 @@ dependencies {
     testImplementation(libs.konsist)
     androidTestImplementation(libs.test.junit)
     implementation(libs.androidx.cardview)
+    // 安装/更新后在后台写入 Baseline Profile（minSdk 31 时系统亦可直接使用 APK 内配置）
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     implementation(libs.crashx) {
         // CrashX 崩溃页只使用 AppCompat + CardView，Material Components 是其未使用的传递依赖。
         exclude(group = "com.google.android.material", module = "material")
