@@ -253,7 +253,7 @@ fun CouiHKeyframesContent(
     var editingEntityTitle by remember { mutableStateOf("") }
     LaunchedEffect(editEntityVisible, currentEntity) {
         if (editEntityVisible) {
-            editingEntityTitle = currentEntity?.title.orEmpty()
+            editingEntityTitle = currentEntity.title
         }
     }
     Dialog(
