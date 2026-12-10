@@ -716,6 +716,9 @@ Recommendations are as follows:\n
     <string name="load_failed_retry">Load failed, please retry</string>
     <string name="refresh_success">Refreshed</string>
     <string name="refresh_failed">Refresh failed</string>
+    <string name="pull_to_refresh_pulling">Pull to refresh</string>
+    <string name="pull_to_refresh_release">Release to refresh</string>
+    <string name="pull_to_refresh_refreshing">Refreshing</string>
     <string name="video_count">%d videos</string>
     <string name="load_complete_with_pages">Load complete, %d pages in total</string>
     <string name="mpv_advanced_settings">MPV Playback Engine Settings</string>

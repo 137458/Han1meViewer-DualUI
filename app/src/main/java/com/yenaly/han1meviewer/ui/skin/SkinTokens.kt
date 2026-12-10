@@ -34,6 +34,8 @@ data class SkinShapes(
     val smallCorner: Dp = 8.dp,
     /** 卡片内小药丸（角标、正在播放标识）的圆角。 */
     val pillCorner: Dp = 20.dp,
+    /** 列表行内缩略图、次要卡片的紧圆角。 */
+    val tightCorner: Dp = 14.dp,
 )
 
 /**

@@ -720,6 +720,9 @@ hanime1.me以外のドメインは、特定の時間帯にhanime1.meにリダイ
     <string name="load_failed_retry">読み込み失敗、再試行してください</string>
     <string name="refresh_success">更新に成功しました</string>
     <string name="refresh_failed">更新に失敗しました</string>
+    <string name="pull_to_refresh_pulling">引っ張って更新</string>
+    <string name="pull_to_refresh_release">離して更新</string>
+    <string name="pull_to_refresh_refreshing">更新中</string>
     <string name="video_count">%d本の動画</string>
     <string name="load_complete_with_pages">読み込み完了、全%dページ</string>
     <string name="mpv_advanced_settings">MPV 再生エンジン設定</string>

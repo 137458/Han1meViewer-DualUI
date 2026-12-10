@@ -17,6 +17,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.HanimeAdvancedSearchHistoryEntity
 import top.yukonga.miuix.kmp.basic.Icon
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -49,7 +50,8 @@ fun AdvancedSearchHistoryCard(
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        // 圆角走皮肤令牌，与同页 SearchAppBar / 高级搜索弹层同源（原硬编码 14.dp）。
+        shape = RoundedCornerShape(currentSkinShapes().tightCorner),
         color = MiuixTheme.colorScheme.surfaceContainer,
         onClick = onClick,
     ) {

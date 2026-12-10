@@ -742,6 +742,9 @@
     <string name="load_failed_retry">載入失敗，請重試</string>
     <string name="refresh_success">重新整理成功</string>
     <string name="refresh_failed">重新整理失敗</string>
+    <string name="pull_to_refresh_pulling">下拉重新整理</string>
+    <string name="pull_to_refresh_release">鬆開重新整理</string>
+    <string name="pull_to_refresh_refreshing">正在重新整理</string>
     <string name="video_count">%d部影片</string>
     <string name="load_complete_with_pages">載入完畢，共%d頁</string>
     <string name="mpv_advanced_settings">MPV 播放核心設定</string>

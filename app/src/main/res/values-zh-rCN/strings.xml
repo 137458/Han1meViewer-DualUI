@@ -721,6 +721,9 @@
     <string name="load_failed_retry">加载失败，请重试</string>
     <string name="refresh_success">刷新成功</string>
     <string name="refresh_failed">刷新失败</string>
+    <string name="pull_to_refresh_pulling">下拉刷新</string>
+    <string name="pull_to_refresh_release">松开刷新</string>
+    <string name="pull_to_refresh_refreshing">正在刷新</string>
     <string name="video_count">%d部影片</string>
     <string name="load_complete_with_pages">加载完毕，共%d页</string>
     <string name="mpv_advanced_settings">MPV 播放内核设置</string>

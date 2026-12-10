@@ -5,10 +5,14 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.yenaly.han1meviewer.R
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.PullToRefreshState
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -39,19 +43,33 @@ fun HanimePullToRefreshBox(
         Box(modifier = modifier) { content() }
         return
     }
+    // 指示器的三态文案：Miuix 指示器自带一行状态文本，此处按「下拉 / 松开 / 刷新中」下发本地化文案，
+    // 读屏用户据此得到状态（原先文案为空串且字号 0，三态均无任何可读内容）。
+    val refreshTexts = listOf(
+        stringResource(R.string.pull_to_refresh_pulling),
+        stringResource(R.string.pull_to_refresh_release),
+        stringResource(R.string.pull_to_refresh_refreshing),
+    )
+    val liveStateText = when {
+        isRefreshing -> refreshTexts[2]
+        else -> refreshTexts[0]
+    }
     PullToRefresh(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
-        modifier = modifier,
+        // 状态文本随刷新开始/结束变化：liveRegion 让读屏在状态切换时主动播报，
+        // 不必等用户去逐个聚焦指示器。
+        modifier = modifier.semantics {
+            liveRegion = LiveRegionMode.Polite
+            stateDescription = liveStateText
+        },
         pullToRefreshState = state,
         // 只让位指示器，不缩进内容：与 CollapsingHeaderBox 的顶栏让位配合
         contentPadding = PaddingValues(top = indicatorTopPadding),
         topAppBarScrollBehavior = scrollBehavior,
         color = MiuixTheme.colorScheme.primary,
-        // Miuix 的指示器自带一行状态文案；本项目的下拉刷新一直是无文案的纯指示器，
-        // 这里把文案字号收为 0，保持与既有页面一致的观感。
-        refreshTexts = listOf(""),
-        refreshTextStyle = TextStyle(fontSize = 0.sp, lineHeight = 0.sp),
+        refreshTexts = refreshTexts,
+        // 不再覆盖 refreshTextStyle：沿用库默认字号，文案才真正可见。
     ) {
         Box { content() }
     }

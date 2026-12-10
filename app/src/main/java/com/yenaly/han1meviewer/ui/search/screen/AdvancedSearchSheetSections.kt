@@ -49,6 +49,7 @@ import com.yenaly.han1meviewer.ui.component.settings.SettingChoiceItem
 import com.yenaly.han1meviewer.ui.component.video.SelectableTag
 import com.yenaly.han1meviewer.ui.search.model.AdvancedSearchDialogState
 import com.yenaly.han1meviewer.ui.search.model.SearchScopeSection
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NumberPicker
@@ -532,7 +533,8 @@ private fun CriteriaPill(
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        // 圆角走皮肤令牌：取值与原硬编码 16.dp 完全一致（cardCorner），替代仅换来源、零视觉变化。
+        shape = RoundedCornerShape(currentSkinShapes().tightCorner),
         color = if (selected) {
             MiuixTheme.colorScheme.primary
         } else {
