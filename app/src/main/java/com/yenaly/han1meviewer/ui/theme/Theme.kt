@@ -87,8 +87,9 @@ fun HanimeTheme(
 
     // 双皮肤共用一份组件库 Colors：动态取色只在当前命中的明暗分支按需调用，
     // 未命中的分支回落到组件库默认色板，避免每次重组双次调用 platformDynamicColors。
-    // 深色下 pureBlack 同时作用于两套皮肤，并在 SYSTEM + pureBlack + isDark 时关闭动态模式标记，
-    // 让 Miuix ThemeController 走 ColorSchemeMode.Dark 消费已叠加纯黑处理的 skinColorsDark。
+    // 深色下 pureBlack 同时作用于两套皮肤（SYSTEM 预设也一致）：纯黑叠加在动态色之上下发，
+    // 不靠关闭动态模式标记来实现 —— 关标记会让 MiuixTheme.isDynamicColor 变 false，
+    // 库内 Switch 的拇指弱化策略随之与同页其它控件不一致。
     val skinColorsLight = if (preset == ThemeColorPreset.SYSTEM && !isDark) {
         dynamicColors(dark = false)
     } else {
@@ -103,13 +104,11 @@ fun HanimeTheme(
         appearance.pureBlack -> libraryColors(dark = true).toPureBlackColors()
         else -> libraryColors(dark = true)
     }
-    val usePureBlackDynamicFallback =
-        preset == ThemeColorPreset.SYSTEM && appearance.pureBlack && isDark
     val resolvedThemeSpec = resolveAppThemeSpec(
         settings = AppThemeSettings(
             darkMode = effectiveDarkMode,
             pureBlack = appearance.pureBlack,
-            useDynamicColor = preset == ThemeColorPreset.SYSTEM && !usePureBlackDynamicFallback,
+            useDynamicColor = preset == ThemeColorPreset.SYSTEM,
         ),
         systemInDarkTheme = systemDarkMode,
         lightColors = skinColorsLight,
@@ -226,14 +225,23 @@ private fun AppThemeHost(
     val skinTokens = remember(skin, skinColorsLight, skinColorsDark) {
         SkinTokens(id = skin, lightColors = skinColorsLight, darkColors = skinColorsDark)
     }
+    val resolvedSemanticColors = remember(themeSpec.resolvedDark) { semanticColors(dark = themeSpec.resolvedDark) }
     CompositionLocalProvider(LocalDensity provides density) {
+        // 外层 MiuixTheme(controller) 提供 LocalColorSchemeMode 等模式标记；
+        // Monet 分支的颜色由 controller 自己取平台色板，不消费应用传入的色板，
+        // 所以内层再用 MiuixTheme(colors = ...) 覆盖一次，把修正好角色的 Monet 色板
+        // （ThemePresets.kt 的 correctMonetRoles）与纯黑叠加值交给组件。
+        // 内层不提供 LocalColorSchemeMode，模式标记沿用外层，动态色判断保持真实。
         MiuixTheme(controller = controller) {
-            CouiSkinTheme(colors = themeSpec.colors(), isDark = themeSpec.resolvedDark) {
-                CompositionLocalProvider(
-                    LocalUiSkin provides skin,
-                    LocalSkinTokens provides skinTokens,
-                    content = content,
-                )
+            MiuixTheme(colors = themeSpec.colors()) {
+                CouiSkinTheme(colors = themeSpec.colors(), isDark = themeSpec.resolvedDark) {
+                    CompositionLocalProvider(
+                        LocalUiSkin provides skin,
+                        LocalSkinTokens provides skinTokens,
+                        LocalSemanticColors provides resolvedSemanticColors,
+                        content = content,
+                    )
+                }
             }
         }
     }

@@ -63,10 +63,54 @@ fun libraryColors(dark: Boolean): Colors =
 
 /** 跟随系统动态取色；低版本系统由组件库内部回落到默认种子色。 */
 @Composable
-fun dynamicColors(dark: Boolean): Colors = platformDynamicColors(dark = dark)
+fun dynamicColors(dark: Boolean): Colors = platformDynamicColors(dark = dark).correctMonetRoles()
 
 /**
- * 纯黑（OLED）模式：只替换背景与表面层级，其余角色保持组件库原值。
+ * 修正 Monet 映射里被填错角色的三个字段（库缺陷，miuix 升级后复核移除）。
+ *
+ * 库侧 `MonetMapping.kt` 把三个角色接到了语义相反的来源上，动态取色下会改变可见行为：
+ * - `onBackgroundVariant` 取 `roles.primary`：次要文字变强调色，层级消失；
+ * - `disabledOnSurface` 取 `roles.onSurface`：禁用态与可用态同色，不可辨；
+ * - `tertiaryContainerVariant` 取 `roles.onTertiaryContainer`：容器角色被填成文字色，作底色即高饱和块。
+ * 该映射在 `ThemeController` 的 Monet 分支里生成（`keyColor == null` 时走 `platformDynamicColors`），
+ * 不消费应用传入的色板，所以只能在拿到颜色之后 copy 修正，再由 `Theme.kt` 用
+ * `MiuixTheme(colors = ...)` 重载把修正值交给组件。
+ */
+internal fun Colors.correctMonetRoles(): Colors = copy(
+    onBackgroundVariant = onSurfaceVariantSummary,
+    disabledOnSurface = opaqueOver(onSurface.copy(alpha = DISABLED_ALPHA), surface),
+    tertiaryContainerVariant = tertiaryContainer,
+)
+
+/**
+ * 把带 alpha 的前景压到背景上，得到不透明色。
+ *
+ * 组件库要求色板里全部字段不透明（MonetMapping 的 `ensureOpaqueOver` 同一算法）；
+ * 动态取色的 surface 本身不透明，前景按 0.38 压上去后即为不透明结果。
+ */
+private fun opaqueOver(foreground: Color, background: Color): Color {
+    val alpha = foreground.alpha
+    if (alpha >= 1f) return foreground
+    return Color(
+        red = foreground.red * alpha + background.red * (1f - alpha),
+        green = foreground.green * alpha + background.green * (1f - alpha),
+        blue = foreground.blue * alpha + background.blue * (1f - alpha),
+        alpha = 1f,
+    )
+}
+
+/**
+ * 禁用态前景的透明度：与 MonetMapping 里 disabledPrimary / disabledOnSecondary 等
+ * disabled 角色一致。禁用控件不受 WCAG AA 约束（1.4.3 豁免），只需与可用态可辨。
+ */
+private const val DISABLED_ALPHA = 0.38f
+
+/**
+ * 纯黑（OLED）模式：替换背景与表面层级，其余角色保持组件库原值。
+ *
+ * `surfaceVariant` 必须一起下移：库深色色板里它等于 `surfaceContainer`（#242424），
+ * 只改容器却留着它，纯黑页面上就会出现 #242424 灰块（卡片底、搜索栏、回复栏等 6 处消费）。
+ * `secondaryContainer`（深色 #434343）不在本轮范围，纯黑下仍是灰块。
  */
 fun Colors.toPureBlackColors(): Colors = copy(
     background = Color.Black,
@@ -74,4 +118,7 @@ fun Colors.toPureBlackColors(): Colors = copy(
     surfaceContainer = Color(0xFF111111),
     surfaceContainerHigh = Color(0xFF1B1B1B),
     surfaceContainerHighest = Color(0xFF242424),
+    // 与 surfaceContainer 同阶：库深色色板里它等于 surfaceContainer（#242424），
+    // 不一起下移会在纯黑页面上留下 #242424 灰块。
+    surfaceVariant = Color(0xFF111111),
 )

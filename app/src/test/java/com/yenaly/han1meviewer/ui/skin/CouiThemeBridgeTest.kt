@@ -9,6 +9,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import top.yukonga.miuix.kmp.theme.Colors
+import java.util.Locale
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme
 
@@ -50,6 +51,18 @@ class CouiThemeBridgeTest {
         return (lighter + 0.05) / (darker + 0.05)
     }
 
+    /** 半透明前景压在底色上的实际渲染色；COUI 的 onSurfaceVariant 是带 alpha 的角色。 */
+    private fun compositeOver(foreground: Color, background: Color): Color {
+        val alpha = foreground.alpha
+        if (alpha >= 1f) return foreground
+        return Color(
+            red = foreground.red * alpha + background.red * (1f - alpha),
+            green = foreground.green * alpha + background.green * (1f - alpha),
+            blue = foreground.blue * alpha + background.blue * (1f - alpha),
+            alpha = 1f,
+        )
+    }
+
     @Test
     fun `page background takes miuix surface and overlay surface takes miuix background`() {
         val scheme = couiColorSchemeOf(colors)
@@ -85,10 +98,67 @@ class CouiThemeBridgeTest {
         assertEquals(onPrimary, scheme.onAccent)
         assertEquals(onSurface, scheme.onSurface)
         assertEquals(dividerLine, scheme.outlineVariant)
-        assertEquals(onBackgroundVariant, scheme.onSurfaceVariant)
         assertEquals(primary, scheme.checkboxAccent)
-        assertEquals(primary, scheme.accentOnSurface)
         assertEquals(primary, scheme.menuCheckboxAccent)
+        // 该 fixture 的主色在三个 COUI 底色上已 >= 4.5:1，派生值必须原样保留，不做无谓改写。
+        assertEquals(primary, scheme.accentOnSurface)
+    }
+
+    @Test
+    fun `secondary text role comes from the surface variant summary not from the background variant`() {
+        val scheme = couiColorSchemeOf(colors)
+        assertEquals(colors.onSurfaceVariantSummary, scheme.onSurfaceVariant)
+        assertNotEquals(onBackgroundVariant, scheme.onSurfaceVariant)
+    }
+
+    @Test
+    fun `bridge foreground roles reach WCAG AA on every COUI backdrop in every palette`() {
+        listOf("light" to libraryColors(dark = false), "dark" to libraryColors(dark = true))
+            .plus("pure black" to libraryColors(dark = true).toPureBlackColors())
+            .forEach { (label, palette) ->
+                val scheme = couiColorSchemeOf(palette)
+                listOf(
+                    "page" to scheme.background,
+                    "card" to scheme.card,
+                    "menu" to scheme.menuSurface,
+                    "overlay" to scheme.surface,
+                ).forEach { (backdropLabel, backdrop) ->
+                    val variant = compositeOver(scheme.onSurfaceVariant, backdrop)
+                    assertTrue(
+                        String.format(
+                            Locale.US,
+                            "%s %s onSurfaceVariant 对比度 %.3f:1 低于 WCAG AA 4.5:1",
+                            label, backdropLabel, contrastRatio(variant, backdrop),
+                        ),
+                        contrastRatio(variant, backdrop) >= 4.5,
+                    )
+                    assertTrue(
+                        String.format(
+                            Locale.US,
+                            "%s %s accentOnSurface 对比度 %.3f:1 低于 WCAG AA 4.5:1",
+                            label, backdropLabel, contrastRatio(scheme.accentOnSurface, backdrop),
+                        ),
+                        contrastRatio(scheme.accentOnSurface, backdrop) >= 4.5,
+                    )
+                }
+            }
+    }
+
+    @Test
+    fun `accent foreground is lightened on dark surfaces and darkened on light surfaces`() {
+        val darkScheme = couiColorSchemeOf(libraryColors(dark = true))
+        val lightScheme = couiColorSchemeOf(libraryColors(dark = false))
+        val darkPrimary = libraryColors(dark = true).primary
+        val lightPrimary = libraryColors(dark = false).primary
+        assertNotEquals(darkPrimary, darkScheme.accentOnSurface)
+        assertTrue(
+            "深色表面上的强调前景必须比主色更亮",
+            darkScheme.accentOnSurface.luminance() > darkPrimary.luminance(),
+        )
+        assertTrue(
+            "浅色表面上的强调前景必须比主色更深或保持主色",
+            lightScheme.accentOnSurface.luminance() <= lightPrimary.luminance(),
+        )
     }
 
     @Test

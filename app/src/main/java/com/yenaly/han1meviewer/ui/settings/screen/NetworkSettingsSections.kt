@@ -17,7 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,6 +29,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.settings.SettingNavigationItem
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
+import com.yenaly.han1meviewer.ui.theme.hanimeSemanticColors
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
@@ -140,6 +140,7 @@ internal fun DelayTestDialog(
     results: List<DelayResultUi>,
     onDismiss: () -> Unit,
 ) {
+    val semanticColors = hanimeSemanticColors()
     ConfirmDialog(
         visible = true,
         title = stringResource(R.string.current_node_latency),
@@ -171,9 +172,9 @@ internal fun DelayTestDialog(
                             Text(
                                 text = if (item.delay >= 0) "${item.delay} ms" else stringResource(R.string.network_timeout_text),
                                 color = when (item.delay) {
-                                    in 0 until 100 -> Color(0xFF4CAF50)
-                                    in 100..500 -> Color(0xFFFFC107)
-                                    else -> Color(0xFFF44336)
+                                    in 0 until 100 -> semanticColors.latencyFast
+                                    in 100..500 -> semanticColors.latencyMedium
+                                    else -> semanticColors.latencySlow
                                 },
                             )
                         }
@@ -190,6 +191,7 @@ internal fun DohTestDialog(
     results: List<DohTestResultUi>,
     onDismiss: () -> Unit,
 ) {
+    val semanticColors = hanimeSemanticColors()
     ConfirmDialog(
         visible = true,
         title = stringResource(R.string.doh_test_result),
@@ -221,9 +223,9 @@ internal fun DohTestDialog(
                                     }
                                 },
                                 color = when (item.delay) {
-                                    in 0 until 100 -> Color(0xFF4CAF50)
-                                    in 100..500 -> Color(0xFFFFC107)
-                                    else -> Color(0xFFF44336)
+                                    in 0 until 100 -> semanticColors.latencyFast
+                                    in 100..500 -> semanticColors.latencyMedium
+                                    else -> semanticColors.latencySlow
                                 },
                             )
                             if (item.ips.isNotEmpty()) {

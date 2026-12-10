@@ -10,24 +10,23 @@ import android.provider.CalendarContract
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.CheckInType
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
+import com.yenaly.han1meviewer.ui.theme.hanimeSemanticColors
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
 /**
- * 热力图颜色梯度（0 → 4+ 次）。
+ * 热力图颜色梯度（0 → 4+ 次），按当前明暗从语义色读取。
+ *
+ * 0 级透明，才能露出页面底色；1→4 级在浅色下逐级变深、深色下逐级变亮。
  */
-internal val contributionColors = listOf(
-    Color.Transparent,
-    Color(0xFF9BE9A8),
-    Color(0xFF40C463),
-    Color(0xFF30A14E),
-    Color(0xFF216E39),
-)
+@Composable
+internal fun contributionColors(): List<Color> = hanimeSemanticColors().contributionLevels
 
 /**
  * 根据打卡次数返回热力图颜色等级。

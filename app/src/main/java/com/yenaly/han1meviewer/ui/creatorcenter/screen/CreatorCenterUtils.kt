@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.theme.hanimeSemanticColors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
@@ -17,27 +18,31 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * @return 包含本地化文本和颜色的状态信息
  */
 @Composable
-fun String.toReviewStatusInfo(): ReviewStatusInfo = when {
-    contains("已上傳") -> ReviewStatusInfo(
-        text = stringResource(R.string.creator_status_uploaded),
-        color = Color(0xFF27C93F)
-    )
-    contains("排隊") -> ReviewStatusInfo(
-        text = stringResource(R.string.creator_status_queued),
-        color = Color(0xFFF9A825)
-    )
-    contains("待處理") -> ReviewStatusInfo(
-        text = stringResource(R.string.creator_status_pending),
-        color = Color(0xFFFF9800)
-    )
-    contains("轉檔") -> ReviewStatusInfo(
-        text = stringResource(R.string.creator_status_transcoding),
-        color = Color(0xFF42A5F5)
-    )
-    else -> ReviewStatusInfo(
-        text = this,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    )
+fun String.toReviewStatusInfo(): ReviewStatusInfo {
+    // 状态色压在页面底色上，按明暗从语义色读取；浅色页面用深一档、深色页面提亮一档。
+    val semanticColors = hanimeSemanticColors()
+    return when {
+        contains("已上傳") -> ReviewStatusInfo(
+            text = stringResource(R.string.creator_status_uploaded),
+            color = semanticColors.reviewUploaded
+        )
+        contains("排隊") -> ReviewStatusInfo(
+            text = stringResource(R.string.creator_status_queued),
+            color = semanticColors.reviewQueued
+        )
+        contains("待處理") -> ReviewStatusInfo(
+            text = stringResource(R.string.creator_status_pending),
+            color = semanticColors.reviewPending
+        )
+        contains("轉檔") -> ReviewStatusInfo(
+            text = stringResource(R.string.creator_status_transcoding),
+            color = semanticColors.reviewTranscoding
+        )
+        else -> ReviewStatusInfo(
+            text = this,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+        )
+    }
 }
 
 /**

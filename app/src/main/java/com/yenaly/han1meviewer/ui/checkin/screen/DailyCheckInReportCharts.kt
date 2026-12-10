@@ -141,7 +141,7 @@ internal fun YearContributionView(
                                 .padding(cellPadding)
                                 .clip(RoundedCornerShape(2.dp))
                                 .background(
-                                    if (count > 0) contributionColors[level]
+                                    if (count > 0) contributionColors()[level]
                                     else MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.25f)
                                 )
                                 .then(
@@ -266,7 +266,7 @@ internal fun MonthContributionView(
                 val count = records[date] ?: 0
                 val level = getContributionLevel(count)
                 val isToday = date == today
-                val cellBg = if (count > 0) contributionColors[level]
+                val cellBg = if (count > 0) contributionColors()[level]
                 else MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.25f)
 
                 Box(
@@ -324,7 +324,7 @@ internal fun ContributionLegend() {
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         Spacer(modifier = Modifier.width(4.dp))
-        contributionColors.forEach { color ->
+        contributionColors().forEach { color ->
             Box(
                 modifier = Modifier
                     .size(14.dp)

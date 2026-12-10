@@ -308,7 +308,7 @@ private fun CouiYearContributionView(
                                 .padding(cellPadding)
                                 .clip(CouiShape(2.dp, 3f))
                                 .background(
-                                    if (count > 0) contributionColors[level]
+                                    if (count > 0) contributionColors()[level]
                                     else scheme.container.copy(alpha = 0.5f)
                                 )
                                 .then(
@@ -416,7 +416,7 @@ private fun CouiMonthContributionView(
                 val count = records[date] ?: 0
                 val level = getContributionLevel(count)
                 val isToday = date == today
-                val cellBg = if (count > 0) contributionColors[level] else scheme.container.copy(alpha = 0.5f)
+                val cellBg = if (count > 0) contributionColors()[level] else scheme.container.copy(alpha = 0.5f)
                 val shape = CouiShape(8.dp, 3f)
 
                 Box(
@@ -465,7 +465,7 @@ private fun CouiContributionLegend() {
             color = scheme.onSurfaceVariant,
         )
         Spacer(Modifier.width(CouiDimens.Space4))
-        contributionColors.forEach { color ->
+        contributionColors().forEach { color ->
             Box(
                 modifier = Modifier
                     .size(14.dp)
