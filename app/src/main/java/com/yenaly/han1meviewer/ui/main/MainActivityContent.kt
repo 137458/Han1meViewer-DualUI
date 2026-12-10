@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ import com.yenaly.han1meviewer.ui.component.dialog.UpdateDialog
 import com.yenaly.han1meviewer.ui.component.dialog.UsageNoticeDialog
 import com.yenaly.han1meviewer.ui.navigation.Navigator
 import com.yenaly.han1meviewer.ui.navigation.ContentLibraryRoute
+import com.yenaly.han1meviewer.ui.navigation.LocalTabReselectTick
 import com.yenaly.han1meviewer.ui.navigation.HomeRoute
 import com.yenaly.han1meviewer.ui.navigation.MainDestinationSpec
 import com.yenaly.han1meviewer.ui.navigation.MainNavHost
@@ -144,75 +146,79 @@ fun MainActivityContent(
                 }
             }
         }
-        MainActivityScaffold(
-            selectedDestination = selectedTopLevelDestination,
-            showNavigationSuite = currentMainDestination.showNavigationSuite,
-            onDestinationSelected = { destination ->
-                appNavigator.navigateTopLevelDestination(
-                    destination = destination,
-                    isLoggedIn = isLoggedIn,
-                    onRequireLogin = onRequireLogin,
-                )
-            },
-            onBottomBarOccupiedHeightChange = { bottomBarOccupiedHeight = it },
+        CompositionLocalProvider(
+            LocalTabReselectTick provides navigationState.tabReselectTick,
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                MainNavHost(
-                    activity = activity,
-                    navigator = appNavigator,
-                    navigationState = navigationState,
-                    isLoggedIn = isLoggedIn,
-                    avatarUrl = headerAvatarUrl,
-                    username = headerUsername,
-                    currentSite = Preferences.baseUrl,
-                    onRequireLogin = onRequireLogin,
-                    onSwitchSiteClick = onSwitchSiteClick,
-                    onLogoutClick = onLogoutClick,
-                    onDestinationChanged = { destination ->
-                        currentMainDestination = destination
-                    },
-                )
-                if (showAuthGuard) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.55f)),
+            MainActivityScaffold(
+                selectedDestination = selectedTopLevelDestination,
+                showNavigationSuite = currentMainDestination.showNavigationSuite,
+                onDestinationSelected = { destination ->
+                    appNavigator.navigateTopLevelDestination(
+                        destination = destination,
+                        isLoggedIn = isLoggedIn,
+                        onRequireLogin = onRequireLogin,
                     )
-                }
-
-                pendingUpdate?.let { latest ->
-                    UpdateDialog(
-                        latest = latest,
-                        onDismiss = { pendingUpdate = null },
-                        onConfirm = {
-                            pendingUpdate = null
-                            // 用户确认更新埋点（记录目标版本）
-                            HAnalytics.logEvent(
-                                FirebaseConstants.EVENT_UPDATE_CONFIRM,
-                                FirebaseConstants.PARAM_METHOD to latest.version,
-                            )
-                            scope.launch {
-                                val file = activity.getUpdateIfExists(latest)
-                                if (file != null) {
-                                    activity.installApkPackage(file)
-                                } else {
-                                    if (activity.requestPostNotificationPermission()) {
-                                        HUpdateWorker.enqueue(activity.applicationContext, latest)
-                                        GlobalToasts.show(updateDownloadBackground, level = GlobalToasts.ToastLevel.INFO)
-                                    }
-                                }
-                            }
+                },
+                onBottomBarOccupiedHeightChange = { bottomBarOccupiedHeight = it },
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    MainNavHost(
+                        activity = activity,
+                        navigator = appNavigator,
+                        navigationState = navigationState,
+                        isLoggedIn = isLoggedIn,
+                        avatarUrl = headerAvatarUrl,
+                        username = headerUsername,
+                        currentSite = Preferences.baseUrl,
+                        onRequireLogin = onRequireLogin,
+                        onSwitchSiteClick = onSwitchSiteClick,
+                        onLogoutClick = onLogoutClick,
+                        onDestinationChanged = { destination ->
+                            currentMainDestination = destination
                         },
                     )
+                    if (showAuthGuard) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.55f)),
+                        )
+                    }
+
+                    pendingUpdate?.let { latest ->
+                        UpdateDialog(
+                            latest = latest,
+                            onDismiss = { pendingUpdate = null },
+                            onConfirm = {
+                                pendingUpdate = null
+                                // 用户确认更新埋点（记录目标版本）
+                                HAnalytics.logEvent(
+                                    FirebaseConstants.EVENT_UPDATE_CONFIRM,
+                                    FirebaseConstants.PARAM_METHOD to latest.version,
+                                )
+                                scope.launch {
+                                    val file = activity.getUpdateIfExists(latest)
+                                    if (file != null) {
+                                        activity.installApkPackage(file)
+                                    } else {
+                                        if (activity.requestPostNotificationPermission()) {
+                                            HUpdateWorker.enqueue(activity.applicationContext, latest)
+                                            GlobalToasts.show(updateDownloadBackground, level = GlobalToasts.ToastLevel.INFO)
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    UsageNoticeDialog(
+                        visible = usageNoticeVisible,
+                        onAccepted = {
+                            AppDataStore.settings.set { it.copy(misc = it.misc.copy(usageNoticeAccepted = true)) }
+                            usageNoticeVisible = false
+                        },
+                        onDeclined = { activity.finish() },
+                    )
                 }
-                UsageNoticeDialog(
-                    visible = usageNoticeVisible,
-                    onAccepted = {
-                        AppDataStore.settings.set { it.copy(misc = it.misc.copy(usageNoticeAccepted = true)) }
-                        usageNoticeVisible = false
-                    },
-                    onDeclined = { activity.finish() },
-                )
             }
         }
 

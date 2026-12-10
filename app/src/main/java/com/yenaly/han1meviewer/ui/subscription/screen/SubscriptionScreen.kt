@@ -7,6 +7,9 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -20,6 +23,7 @@ import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.component.list.PageContent
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
+import com.yenaly.han1meviewer.ui.navigation.LocalTabReselectTick
 import com.yenaly.han1meviewer.ui.subscription.viewmodel.MySubscriptionsViewModel
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -47,6 +51,14 @@ fun SubscriptionScreen(
     val state by viewModel.subscriptionsState.collectAsStateWithLifecycle()
     val scrollBehavior = rememberPinnedAppBarScrollBehavior()
     val gridState = rememberLazyGridState()
+    val reselectTick = LocalTabReselectTick.current
+    var lastReselectTick by rememberSaveable { mutableStateOf(reselectTick) }
+    LaunchedEffect(reselectTick) {
+        if (reselectTick != lastReselectTick) {
+            lastReselectTick = reselectTick
+            gridState.animateScrollToItem(0)
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (state is PageState.Loading && state.dataOrNull == null) viewModel.refresh()

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,6 +26,11 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +46,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.settings.ExpressiveEntryCard
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
+import com.yenaly.han1meviewer.ui.navigation.LocalTabReselectTick
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
@@ -106,6 +113,16 @@ fun ProfileScreen(
         onBack = null,
         modifier = modifier,
     ) { paddingValues ->
+        val gridState = rememberLazyGridState()
+        // 重复点已选中的底栏「我的」时滚回顶部；首次组合不触发。
+        val reselectTick = LocalTabReselectTick.current
+        var lastReselectTick by rememberSaveable { mutableStateOf(reselectTick) }
+        LaunchedEffect(reselectTick) {
+            if (reselectTick != lastReselectTick) {
+                lastReselectTick = reselectTick
+                gridState.animateScrollToItem(0)
+            }
+        }
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val horizontalPadding = 20.dp
             val itemSpacing = 12.dp
@@ -117,6 +134,7 @@ fun ProfileScreen(
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
                 modifier = Modifier.fillMaxSize(),
+                state = gridState,
                 contentPadding = PaddingValues(
                     start = horizontalPadding,
                     end = horizontalPadding,

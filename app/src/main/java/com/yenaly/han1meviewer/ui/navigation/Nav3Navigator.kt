@@ -2,6 +2,8 @@ package com.yenaly.han1meviewer.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +26,15 @@ class NavigationState(
 ) {
     var topLevelRoute: NavKey by topLevelRoute
 
+    /** 重复点当前 Tab 时的自增信号，根页列表消费后滚回顶部。 */
+    var tabReselectTick: Int by mutableStateOf(0)
+        private set
+
+    /** 通知当前 Tab 根页放下滚动位置。 */
+    fun requestTabReselect() {
+        tabReselectTick++
+    }
+
     /** 当前顶层 Tab 的返回栈。 */
     val currentStack: NavBackStack<NavKey>
         get() = backStacks.getValue(topLevelRoute)
@@ -43,6 +54,9 @@ class NavigationState(
             backStacks.getValue(startRoute) + backStacks.getValue(topLevelRoute)
         }
 }
+
+/** 重复点当前 Tab 时的自增信号；根页列表观察它滚回顶部，首次组合不触发。 */
+val LocalTabReselectTick: ProvidableCompositionLocal<Int> = compositionLocalOf { 0 }
 
 /**
  * 处理导航事件的唯一入口（单向数据流：Navigator 改 [NavigationState]，NavDisplay 观察渲染）。
@@ -72,7 +86,10 @@ class Navigator(val state: NavigationState) {
         val reselect = route == state.topLevelRoute
         state.topLevelRoute = route
         // 只在重复点当前 Tab 时修剪：切到别的 Tab 要保留它自己的浏览进度。
-        if (reselect) state.currentStack.trimToRoot()
+        if (reselect) {
+            state.currentStack.trimToRoot()
+            state.requestTabReselect()
+        }
     }
 
     /** 带节流的安全导航：吸收 450ms 转场内的重复点击，并跳过与栈顶相同的目标。 */

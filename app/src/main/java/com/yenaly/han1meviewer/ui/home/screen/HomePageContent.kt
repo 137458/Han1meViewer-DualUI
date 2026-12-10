@@ -14,10 +14,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -44,6 +50,7 @@ import com.yenaly.han1meviewer.ui.home.component.HeroQueue
 import com.yenaly.han1meviewer.ui.home.model.rememberHomeHeroSpec
 import com.yenaly.han1meviewer.ui.home.toAdvancedSearchParams
 import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
+import com.yenaly.han1meviewer.ui.navigation.LocalTabReselectTick
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
@@ -79,6 +86,15 @@ fun HomePageContent(
     val heroItems = remember(data.page, categories) {
         buildHomeHeroItems(data.page, categories)
     }
+    val listState = rememberLazyListState()
+    val reselectTick = LocalTabReselectTick.current
+    var lastReselectTick by rememberSaveable { mutableStateOf(reselectTick) }
+    LaunchedEffect(reselectTick) {
+        if (reselectTick != lastReselectTick) {
+            lastReselectTick = reselectTick
+            listState.animateScrollToItem(0)
+        }
+    }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
     val heroSpec = rememberHomeHeroSpec(
         hasSideContent = announcements.isNotEmpty() || heroItems.size > 1,
@@ -99,6 +115,7 @@ fun HomePageContent(
     val layoutDirection = LocalLayoutDirection.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = listState,
         // 页面壳不再把内边距加在滚动节点外层：顶栏让位与导航栏留白折进 contentPadding，
         // 底栏浮层高度经 LocalNavigationSuiteBottomInset 下发（不含导航栏留白），
         // 正文才能从顶栏模糊区下方滚过且最后一行不被浮层永久遮挡。

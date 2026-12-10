@@ -22,8 +22,10 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +46,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.video.LocalVideoGridAvailableWidth
 import com.yenaly.han1meviewer.ui.library.ContentLibraryDetailRoutePane
 import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
+import com.yenaly.han1meviewer.ui.navigation.LocalTabReselectTick
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -262,6 +265,15 @@ private fun ContentLibraryEntryList(
     onEntryClick: (ContentLibraryEntry) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    val gridState = rememberLazyGridState()
+    val reselectTick = LocalTabReselectTick.current
+    var lastReselectTick by rememberSaveable { mutableStateOf(reselectTick) }
+    LaunchedEffect(reselectTick) {
+        if (reselectTick != lastReselectTick) {
+            lastReselectTick = reselectTick
+            gridState.animateScrollToItem(0)
+        }
+    }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val layoutDirection = LocalLayoutDirection.current
         val horizontalPadding =
@@ -277,6 +289,7 @@ private fun ContentLibraryEntryList(
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             modifier = Modifier.fillMaxSize(),
+            state = gridState,
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(itemSpacing),
             verticalArrangement = Arrangement.spacedBy(itemSpacing),
