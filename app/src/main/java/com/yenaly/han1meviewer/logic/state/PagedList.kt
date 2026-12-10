@@ -1,5 +1,7 @@
 package com.yenaly.han1meviewer.logic.state
 
+import androidx.compose.runtime.Immutable
+
 /**
  * 分页列表页的 [PageState.Success] 载荷。刷新 / 加载下一页的进度用 [PageState.Success] 的两个标记承载，
  * "没有下一页"用 [hasMore] 表达（换成 NoMoreData 会丢掉已加载的数据）。
@@ -9,6 +11,7 @@ package com.yenaly.han1meviewer.logic.state
  * @param totalPages 服务端给的总页数，分页模式下用
  * @param hasMore 是否还有下一页
  */
+@Immutable
 data class PagedList<out T>(
     val items: T,
     val page: Int = 0,

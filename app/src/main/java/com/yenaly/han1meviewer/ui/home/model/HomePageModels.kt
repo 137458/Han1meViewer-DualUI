@@ -1,6 +1,7 @@
 package com.yenaly.han1meviewer.ui.home.model
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.yenaly.han1meviewer.logic.model.Announcement
 import com.yenaly.han1meviewer.logic.model.HanimeInfo
@@ -8,9 +9,13 @@ import com.yenaly.han1meviewer.logic.model.HomePage
 
 /**
  * 首页主要数据源
+ *
+ * [page] 与 [announcements] 都是构造后不再修改的快照，标 [Immutable] 让首页宿主按值相等跳过重组。
+ *
  * @param page 主页主要数据
  * @param announcements 从firebase获取的公告列表
  */
+@Immutable
 data class HomeData(
     val page: HomePage,
     val announcements: List<Announcement> = emptyList()
@@ -33,6 +38,7 @@ val LocalSearchHistoryQuery = staticCompositionLocalOf<suspend (String) -> List<
  * @param subtitle 副标题，视频条目为「艺术家 · 观看数 · 上传时间」。
  * @param videoCode 点击后打开的视频编号，官网运营位可能为空。
  */
+@Immutable
 data class HomeHeroItem(
     val imageUrl: String,
     val title: String,
@@ -47,8 +53,9 @@ data class HomeHeroItem(
  * @param genre 高级搜索使用的可选类型参数。
  * @param sort 高级搜索使用的可选排序参数。
  * @param tags 高级搜索使用的可选标签参数。
- * @param videos 当前分类下展示的视频列表。
+ * @param videos 当前分类下展示的视频列表，由映射函数生成后不再增删。
  */
+@Immutable
 data class HomeCategory(
     val key: String,
     @param:StringRes val titleRes: Int,

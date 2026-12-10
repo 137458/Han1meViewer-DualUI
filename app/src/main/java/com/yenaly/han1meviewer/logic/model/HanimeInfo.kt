@@ -1,5 +1,7 @@
 package com.yenaly.han1meviewer.logic.model
 
+import androidx.compose.runtime.Immutable
+
 /**
  * @project Han1meViewer
  * @author Yenaly Liew
@@ -11,6 +13,7 @@ interface HanimeInfoType : MultiItemEntity
  * @author Yenaly Liew
  * @time 2022/06/08 008 22:56
  */
+@Immutable
 data class HanimeInfo(
     override val title: String,
     override val coverUrl: String,
@@ -24,7 +27,7 @@ data class HanimeInfo(
 
     val playlistItemId: String? = null,
 
-    override var itemType: Int,
+    override val itemType: Int,
     override val reviews: String? = "",
     override val currentArtist: String? = "",
     val watched: Boolean ?= false,
