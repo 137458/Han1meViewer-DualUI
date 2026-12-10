@@ -1,9 +1,7 @@
 package com.yenaly.han1meviewer.ui.component.settings
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -39,6 +37,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.theme.HanimeSpring
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -75,6 +74,13 @@ private val PawSwitchIconSize = 16.dp
 /** 禁用态透明度，与 M3 Switch 的禁用视觉一致。 */
 private const val DisabledAlpha = 0.38f
 
+/**
+ * 猫爪撞墙的第一段时长：极短促的冲击，慢于此值就只剩「漂移」而没有「撞」。
+ *
+ * 只有本组件用到，因此留作私有常量；跨组件复用的弹簧规格见 [HanimeSpring]。
+ */
+private const val PawSwitchImpactMillis = 70
+
 /** 按压态透明度：按下时轨道与拇指整体变淡，作为没有 indication 时的按压反馈。 */
 private const val PawSwitchPressedAlpha = 0.7f
 
@@ -109,15 +115,9 @@ fun PawSwitch(
         // 开启时拇指向右滑（撞右墙、顺时针倾倒），关闭时相反。
         val wall = if (checked) 50f else -50f
         // 第一段：快速冲向墙。
-        pawRotation.animateTo(wall, tween(durationMillis = 70))
+        pawRotation.animateTo(wall, tween(durationMillis = PawSwitchImpactMillis))
         // 第二段：低阻尼弹性摇晃着回正。
-        pawRotation.animateTo(
-            targetValue = 0f,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioHighBouncy,
-                stiffness = Spring.StiffnessMedium,
-            ),
-        )
+        pawRotation.animateTo(targetValue = 0f, animationSpec = HanimeSpring.BouncyReturn)
     }
     val trackColor by animateColorAsState(
         if (checked) MiuixTheme.colorScheme.primary
@@ -299,9 +299,11 @@ fun SettingInfoItem(
     summary: String? = null,
     valueText: String? = null,
     iconRes: Int? = null,
+    // 与 SettingSwitchItem / SettingNavigationItem / SettingSliderItem 的参数表对齐（T-e-43）
+    enabled: Boolean = true,
 ) {
     val startAction: (@Composable () -> Unit)? = if (iconRes != null) {
-        { SettingStartIcon(iconRes = iconRes) }
+        { SettingStartIcon(iconRes = iconRes, enabled = enabled) }
     } else {
         null
     }
@@ -313,6 +315,7 @@ fun SettingInfoItem(
             endActions = {
                 valueText?.takeIf { it.isNotBlank() }?.let { SettingValueText(it) }
             },
+            enabled = enabled,
         )
     }
 }
@@ -337,7 +340,7 @@ fun SettingSliderItem(
         0
     }
     val startAction: (@Composable () -> Unit)? = if (iconRes != null) {
-        { SettingStartIcon(iconRes = iconRes) }
+        { SettingStartIcon(iconRes = iconRes, enabled = enabled) }
     } else {
         null
     }
@@ -363,9 +366,11 @@ fun SettingChoiceItem(
     modifier: Modifier = Modifier,
     summary: String? = null,
     iconRes: Int? = null,
+    // 与其余 Setting*Item 的参数表对齐（T-e-43）
+    enabled: Boolean = true,
 ) {
     val startAction: (@Composable () -> Unit)? = if (iconRes != null) {
-        { SettingStartIcon(iconRes = iconRes) }
+        { SettingStartIcon(iconRes = iconRes, enabled = enabled) }
     } else {
         null
     }
@@ -377,6 +382,7 @@ fun SettingChoiceItem(
             summary = summary?.takeIf { it.isNotBlank() },
             startAction = startAction,
             radioButtonLocation = RadioButtonLocation.End,
+            enabled = enabled,
         )
     }
 }

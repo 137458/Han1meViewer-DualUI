@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
@@ -39,6 +38,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
 import com.yenaly.han1meviewer.ui.home.saveImageToGallery
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -96,9 +96,9 @@ fun AnnouncementDialog(
                         Text(
                             text = announcementData.getFormattedDate(),
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                            letterSpacing = 0.4.sp,
+                            fontSize = HanimeTypeScale.BodySmall.fontSize,
+                            lineHeight = HanimeTypeScale.BodySmall.lineHeight,
+                            letterSpacing = HanimeTypeScale.BodySmall.letterSpacing,
                         )
                         Spacer(Modifier.height(12.dp))
                     }
@@ -106,9 +106,9 @@ fun AnnouncementDialog(
                     Text(
                         text = announcementData.getFormatedContent(),
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        letterSpacing = 0.25.sp,
+                        fontSize = HanimeTypeScale.BodyMedium.fontSize,
+                        lineHeight = HanimeTypeScale.BodyMedium.lineHeight,
+                        letterSpacing = HanimeTypeScale.BodyMedium.letterSpacing,
                         modifier = Modifier.fillMaxWidth(),
                     )
 

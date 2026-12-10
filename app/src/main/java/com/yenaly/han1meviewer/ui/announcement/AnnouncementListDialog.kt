@@ -17,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.Announcement
 import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
@@ -26,6 +25,7 @@ import com.yenaly.han1meviewer.ui.component.dialog.SkinDialogFrame
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -77,9 +77,9 @@ fun AnnouncementListDialog(
                                 Text(
                                     text = item.title,
                                     color = MiuixTheme.colorScheme.onSurface,
-                                    fontSize = 14.sp,
-                                    lineHeight = 20.sp,
-                                    letterSpacing = 0.1.sp,
+                                    fontSize = HanimeTypeScale.LabelLarge.fontSize,
+                                    lineHeight = HanimeTypeScale.LabelLarge.lineHeight,
+                                    letterSpacing = HanimeTypeScale.LabelLarge.letterSpacing,
                                     fontWeight = FontWeight.Medium,
                                 )
                             }
