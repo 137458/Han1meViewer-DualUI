@@ -40,6 +40,7 @@ fun VideoTabsContent(
     selectedTabIndex: Int,
     onSelectedTabChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    tabRow: (@Composable (tabs: List<VideoTabItem>, selectedIndex: Int, onSelected: (Int) -> Unit) -> Unit)? = null,
     pageContent: @Composable (Int) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -66,20 +67,27 @@ fun VideoTabsContent(
 
     Column(modifier = modifier.fillMaxSize()) {
         if (tabs.isNotEmpty()) {
-            // Miuix TabRow 只接受字符串标签，角标以「标题 数量」形式并入标签文本，
-            // 避免遮挡标题尾部（原 Badge 叠角标方案同样有此顾虑）。
-            MiuixTabRow(
-                tabs = tabs.map { item ->
-                    val title = stringResource(item.titleRes)
-                    if (item.badgeCount > 0) "$title ${item.badgeCount}" else title
-                },
-                selectedTabIndex = pagerState.currentPage.coerceIn(0, tabs.lastIndex),
-                onTabSelected = { index ->
-                    scope.launch {
-                        pagerState.animateScrollToPage(index)
-                    }
-                },
-            )
+            val onTabSelected: (Int) -> Unit = { index ->
+                scope.launch {
+                    pagerState.animateScrollToPage(index)
+                }
+            }
+            val currentIndex = pagerState.currentPage.coerceIn(0, tabs.lastIndex)
+            if (tabRow != null) {
+                // 皮肤自带的标签行：只接管外观，选中/切换仍走同一个 pager
+                tabRow(tabs, currentIndex, onTabSelected)
+            } else {
+                // Miuix TabRow 只接受字符串标签，角标以「标题 数量」形式并入标签文本，
+                // 避免遮挡标题尾部（原 Badge 叠角标方案同样有此顾虑）。
+                MiuixTabRow(
+                    tabs = tabs.map { item ->
+                        val title = stringResource(item.titleRes)
+                        if (item.badgeCount > 0) "$title ${item.badgeCount}" else title
+                    },
+                    selectedTabIndex = currentIndex,
+                    onTabSelected = onTabSelected,
+                )
+            }
         }
 
         // 不设 beyondViewportPageCount：相邻页（评论页较重：Scaffold + PTR + 列表）

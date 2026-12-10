@@ -65,6 +65,9 @@ private const val FLING_FRICTION_PER_SECOND = 2f
  * @param modifier 布局修饰符，页面可用 `statusBarsPadding` 等避让系统栏
  * @param headerContent 头部内容（播放器，随高度收缩自适应）
  * @param content 主体内容（tabs，自身含滚动容器）
+ * @param collapsedBarHeightPx 折叠栏完全展开时的高度（px），0 表示不启用折叠栏
+ * @param collapsedBar 折叠栏内容，随折叠比例从 0 增高到 [collapsedBarHeightPx]；
+ *   由调用方按皮肤决定是否提供，HyperOS 皮肤不提供
  */
 @Composable
 fun VideoCollapsingHeader(
@@ -75,6 +78,8 @@ fun VideoCollapsingHeader(
     modifier: Modifier = Modifier,
     headerContent: @Composable () -> Unit,
     content: @Composable () -> Unit,
+    collapsedBarHeightPx: Int = 0,
+    collapsedBar: (@Composable () -> Unit)? = null,
 ) {
     /**
      * 折叠比例（0..1）。
@@ -232,6 +237,27 @@ fun VideoCollapsingHeader(
                 .clipToBounds(),
         ) {
             headerContent()
+        }
+        // 折叠栏：高度同样只在 layout 阶段按折叠比例求值，组合期不依赖折叠值；
+        // 高度从 0 连续增长，正文只会平滑让位，不会在折叠到一半时跳变。
+        if (collapsedBar != null && collapsedBarHeightPx > 0) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .layout { measurable, constraints ->
+                        val barMaxHeight = collapsedBarHeightPx
+                        val h = (barMaxHeight * effectiveRatio.value)
+                            .roundToInt()
+                            .coerceIn(0, barMaxHeight)
+                        val placeable = measurable.measure(
+                            constraints.copy(minHeight = h, maxHeight = h),
+                        )
+                        layout(placeable.width, h) { placeable.place(0, 0) }
+                    }
+                    .clipToBounds(),
+            ) {
+                collapsedBar()
+            }
         }
         // 内容：占据剩余空间，嵌套滚动连接挂在内容侧
         Box(

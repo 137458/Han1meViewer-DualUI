@@ -57,6 +57,8 @@ internal fun VideoTabsHost(
     onCheckedQualityChange: (String?) -> Unit,
     onPendingDownloadPromptChange: (DownloadPromptState?) -> Unit,
     onDownloadPermissionDialogRequest: () -> Unit,
+    tabRow: (@Composable (tabs: List<VideoTabItem>, selectedIndex: Int, onSelected: (Int) -> Unit) -> Unit)? = null,
+    commentPage: (@Composable (commentViewModel: CommentViewModel, videoCode: String) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     Box(modifier = modifier) {
@@ -107,6 +109,8 @@ internal fun VideoTabsHost(
         onIntroductionLinkClick = actions::openIntroductionLink,
         stringLongPressShare = stringLongPressShare,
         pageHost = pageHost,
+        tabRow = tabRow,
+        commentPage = commentPage,
         )
     }
 }

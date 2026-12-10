@@ -52,6 +52,8 @@ fun VideoRouteContent(
     onIntroductionLinkClick: (String) -> Unit,
     stringLongPressShare: String,
     pageHost: VideoPageHost,
+    tabRow: (@Composable (tabs: List<VideoTabItem>, selectedIndex: Int, onSelected: (Int) -> Unit) -> Unit)? = null,
+    commentPage: (@Composable (commentViewModel: CommentViewModel, videoCode: String) -> Unit)? = null,
 ) {
     val hostUiState by videoViewModel.videoHostUiStateFlow.collectAsStateWithLifecycle()
     val commentBadgeCount by videoViewModel.commentBadgeCount.collectAsStateWithLifecycle()
@@ -123,6 +125,7 @@ fun VideoRouteContent(
             selectedTabIndex = hostUiState.selectedTabIndex,
             onSelectedTabChange = { videoViewModel.setSelectedTabIndex(it) },
             modifier = Modifier.fillMaxSize(),
+            tabRow = tabRow,
         ) { page ->
             when (tabs.getOrNull(page)?.kind) {
                 VideoTabKind.INTRODUCTION -> {
@@ -164,18 +167,23 @@ fun VideoRouteContent(
                 }
 
                 else -> {
-                    RenderVideoCommentContent(
-                        videoCode = videoCode,
-                        viewModel = commentViewModel,
-                        reportMessages = remember { MutableSharedFlow() },
-                        getMessageText = { message ->
-                            if (message.args.isNotEmpty()) {
-                                application.getString(message.resId, *message.args.toTypedArray())
-                            } else {
-                                application.getString(message.resId)
-                            }
-                        },
-                    )
+                    if (commentPage != null) {
+                        // 皮肤自带的评论区实现：数据装配仍由本页完成，只替换渲染
+                        commentPage(commentViewModel, videoCode)
+                    } else {
+                        RenderVideoCommentContent(
+                            videoCode = videoCode,
+                            viewModel = commentViewModel,
+                            reportMessages = remember { MutableSharedFlow() },
+                            getMessageText = { message ->
+                                if (message.args.isNotEmpty()) {
+                                    application.getString(message.resId, *message.args.toTypedArray())
+                                } else {
+                                    application.getString(message.resId)
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }

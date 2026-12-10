@@ -132,6 +132,10 @@ private sealed interface HostDialog {
 fun VideoRouteHostScreen(
     activity: MainActivity,
     route: VideoRoute,
+    collapsedBarHeightPx: Int = 0,
+    collapsedBar: (@Composable (title: String?, onBack: () -> Unit) -> Unit)? = null,
+    tabRow: (@Composable (tabs: List<VideoTabItem>, selectedIndex: Int, onSelected: (Int) -> Unit) -> Unit)? = null,
+    commentPage: (@Composable (commentViewModel: CommentViewModel, videoCode: String) -> Unit)? = null,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -848,6 +852,17 @@ fun VideoRouteHostScreen(
     /** 折叠展开状态持久化（跨越阈值时才上报）。 */
     var lastReportedExpanded by remember { mutableStateOf(true) }
 
+    /**
+     * 折叠栏插槽：标题取播放器上报的标题，返回走与播放器非全屏返回同一条路径。
+     * 未提供时折叠头部下方不插入任何内容，布局与 HyperOS 皮肤一致。
+     */
+    val collapsedBarSlot: (@Composable () -> Unit)? = collapsedBar?.let { bar ->
+        val slot: @Composable () -> Unit = {
+            bar(videoTitle) { activity.onBackPressedDispatcher.onBackPressed() }
+        }
+        slot
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         when {
             // PiP：仅保留视频画面，无控件
@@ -883,6 +898,8 @@ fun VideoRouteHostScreen(
                         // 这两处同时消费 inset，子内容再写系统栏 padding 只会恒为 0。
                         .statusBarsPadding()
                         .navigationBarsPadding(),
+                    collapsedBarHeightPx = collapsedBarHeightPx,
+                    collapsedBar = collapsedBarSlot,
                     headerContent = {
                         if (showFullscreenOverlay) {
                             // 播放器已移至全屏覆盖层（含切换动画期间），占位避免高度塌陷
@@ -907,6 +924,8 @@ fun VideoRouteHostScreen(
                             onCheckedQualityChange = { checkedQuality = it },
                             onPendingDownloadPromptChange = { pendingDownloadPrompt = it },
                             onDownloadPermissionDialogRequest = { dialog = HostDialog.DownloadPermission },
+                            tabRow = tabRow,
+                            commentPage = commentPage,
                         )
                     },
                 )
@@ -987,6 +1006,8 @@ fun VideoRouteHostScreen(
                                         }
                                     },
                                     modifier = Modifier.fillMaxSize(),
+                                    collapsedBarHeightPx = collapsedBarHeightPx,
+                                    collapsedBar = collapsedBarSlot,
                                     headerContent = {
                                         Box(
                                             modifier = Modifier
@@ -1049,6 +1070,8 @@ fun VideoRouteHostScreen(
                                     onCheckedQualityChange = { checkedQuality = it },
                                     onPendingDownloadPromptChange = { pendingDownloadPrompt = it },
                                     onDownloadPermissionDialogRequest = { dialog = HostDialog.DownloadPermission },
+                                    tabRow = tabRow,
+                                    commentPage = commentPage,
                                 )
                             }
                         }
