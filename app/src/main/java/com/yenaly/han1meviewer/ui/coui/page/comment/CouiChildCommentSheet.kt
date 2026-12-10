@@ -268,10 +268,12 @@ fun CouiChildCommentSheet(
     }
 
     // 检举理由：与评论区一致的 COUI 单选弹窗，未选中时提交不可点。
+    // 弹窗常驻组合、只由 visible 开关，库才会播放退场动画；items 不能随 reportComment 清空，
+    // 退场动画期间库仍会组合内容并对空 items 抛 IllegalArgumentException。
     val reportTarget = reportComment
-    if (reportTarget != null && reportReasons.isNotEmpty()) {
+    if (reportReasons.isNotEmpty()) {
         SingleChoiceDialog(
-            visible = true,
+            visible = reportTarget != null,
             title = stringResource(R.string.whats_wrong_with_him),
             items = reportReasons.mapIndexed { index, reason ->
                 CouiSingleChoiceItem(value = index, text = reason.value)
@@ -296,8 +298,10 @@ fun CouiChildCommentSheet(
                         style = CouiDialogActionStyle.Primary,
                         enabled = selectedReasonIndex in reportReasons.indices,
                         onClick = {
-                            reportReasons.getOrNull(selectedReasonIndex)?.let { reason ->
-                                onReport(reportTarget, reason)
+                            reportTarget?.let { target ->
+                                reportReasons.getOrNull(selectedReasonIndex)?.let { reason ->
+                                    onReport(target, reason)
+                                }
                             }
                             reportComment = null
                             selectedReasonIndex = -1
