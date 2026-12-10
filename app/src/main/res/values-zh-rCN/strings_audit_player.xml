@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 批次 2-A1（播放器与影片页）新增文案：与主 strings.xml 分档，避免多代理同时改同一档冲突。 -->
+<resources>
+    <!-- 关键帧标题在影片信息就绪前的本地化兜底（T-d-21） -->
+    <string name="player_audit_untitled_video">未命名影片</string>
+</resources>

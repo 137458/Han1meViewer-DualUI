@@ -83,7 +83,7 @@ private fun BubbleOptionItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(38.dp)
+            .height(ITEM_HEIGHT)
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
@@ -213,8 +213,8 @@ fun PlayerBubblePopup(
     }
 }
 
-/** 气泡单行高度。 */
-internal val ITEM_HEIGHT = 38.dp
+/** 气泡单行高度（44dp：行本身即点击区，原 38dp 低于无障碍触达下限）。 */
+internal val ITEM_HEIGHT = 44.dp
 
 /** [IntOffset] 版 offset（像素定位气泡与三角）。 */
 private fun Modifier.offsetPx(position: IntOffset): Modifier =
@@ -433,7 +433,9 @@ internal fun KeyframesSheet(
                     HanimeIconButton(onClick = { onDelete(item) }, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.Outlined.Delete,
-                            contentDescription = stringResource(R.string.sure_to_delete),
+                            // 动作名而不是「确定要删除吗？」：读屏应播报「删除」。
+                            // 确认弹窗里的疑问句仍由 DeleteHKeyframeDialog 承担。
+                            contentDescription = stringResource(R.string.delete),
                             tint = Color.White.copy(alpha = 0.8f),
                             modifier = Modifier.size(16.dp),
                         )

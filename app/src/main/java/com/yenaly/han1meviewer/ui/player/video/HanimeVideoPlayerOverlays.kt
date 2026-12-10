@@ -42,7 +42,18 @@ internal fun PlayerCenterArea(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    // COMPLETED 的「重播」提示在 16:9 小窗（约 200–250dp 高）里必然落进
+    // 92dp 底栏的范围：底栏可见时把中部整体上抬一个底栏高度，
+    // 播放键与提示一起浮在底栏之上；底栏隐藏时仍按居中摆放。
+    val replayInset = if (state == PlayerState.COMPLETED && controlsShown) {
+        PlayerBottomBarHeight
+    } else {
+        0.dp
+    }
+    Box(
+        modifier = modifier.padding(bottom = replayInset),
+        contentAlignment = Alignment.Center,
+    ) {
         when (state) {
             // 加载中
             PlayerState.PREPARING, PlayerState.BUFFERING -> {
@@ -58,29 +69,31 @@ internal fun PlayerCenterArea(
             PlayerState.PAUSED,
             PlayerState.COMPLETED,
             PlayerState.IDLE -> {
-                HanimeIconButton(
-                    onClick = onPlayClick,
-                    modifier = Modifier.size(84.dp),
-                    backgroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.92f),
-                    cornerRadius = 42.dp,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.PlayArrow,
-                        contentDescription = stringResource(R.string.play),
-                        tint = MiuixTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(48.dp),
-                    )
-                }
-                if (state == PlayerState.COMPLETED) {
-                    Text(
-                        text = stringResource(R.string.player_replay),
-                        color = Color.White.copy(alpha = 0.8f),
-                        style = MiuixTheme.textStyles.footnote1,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 12.dp),
-                    )
+                // 「重播」提示与播放键同一个 Column：贴在播放器底边会被
+                // 底栏（PlayerBottomBarHeight）的磨砂底与滑块压住，小窗下尤其明显。
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    HanimeIconButton(
+                        onClick = onPlayClick,
+                        modifier = Modifier.size(84.dp),
+                        backgroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.92f),
+                        cornerRadius = 42.dp,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.PlayArrow,
+                            contentDescription = stringResource(R.string.play),
+                            tint = MiuixTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(48.dp),
+                        )
+                    }
+                    if (state == PlayerState.COMPLETED) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.player_replay),
+                            color = Color.White.copy(alpha = 0.8f),
+                            style = MiuixTheme.textStyles.footnote1,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
 

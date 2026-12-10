@@ -119,6 +119,9 @@ fun HanimeVideoPlayer(
     val remindAheadMs = remember { Preferences.whenCountdownRemind }
     val showCommentCountdown = remember { Preferences.showCommentWhenCountdown }
     val showBottomProgress = remember { Preferences.showBottomProgress }
+    // 循环开关 Toast 的文案在组合里取：切系统语言后随 LocalConfiguration 重组刷新
+    val loopOnText = stringResource(R.string.loop_play_on)
+    val loopOffText = stringResource(R.string.loop_play_off)
     val superResLabels = remember {
         listOf(
             R.string.super_resolution_off,
@@ -190,6 +193,14 @@ fun HanimeVideoPlayer(
         }
     }
 
+    // 小窗（非全屏）下左半屏竖滑的亮度改写没有还原路径：全屏进出的备份/还原
+    // 只覆盖全屏切换，退出播放页后整个 App 会停在最后拖到的亮度。
+    // 用 ScreenBrightnessOwner 的引用计数在最后一个播放器离开时还原。
+    DisposableEffect(controller) {
+        ScreenBrightnessOwner.acquire(view)
+        onDispose { ScreenBrightnessOwner.release(view) }
+    }
+
     // 控件自动隐藏：播放中且无弹窗/气泡/拖动时 3 秒后隐藏
     LaunchedEffect(
         controlsShown,
@@ -225,10 +236,12 @@ fun HanimeVideoPlayer(
     // 非 Wi-Fi 播放确认由页面状态驱动
     ConfirmDialog(
         visible = wifiConfirmVisible,
-        title = view.context.getString(R.string.warning),
-        message = view.context.getString(R.string.not_wifi_tips),
-        confirmText = view.context.getString(R.string.not_wifi_confirm),
-        dismissText = view.context.getString(R.string.cancel),
+        // 走 stringResource：切系统语言后随 LocalConfiguration 重组刷新，
+        // 而不是在视图层取一次就定格
+        title = stringResource(R.string.warning),
+        message = stringResource(R.string.not_wifi_tips),
+        confirmText = stringResource(R.string.not_wifi_confirm),
+        dismissText = stringResource(R.string.cancel),
         onConfirm = {
             wifiConfirmVisible = false
             controller.confirmWifiAndPlay()
@@ -528,9 +541,7 @@ fun HanimeVideoPlayer(
                 onToggleLooping = {
                     controller.setLooping(!uiState.isLooping)
                     GlobalToasts.show(
-                        view.context.getString(
-                            if (uiState.isLooping) R.string.loop_play_off else R.string.loop_play_on
-                        ),
+                        if (uiState.isLooping) loopOffText else loopOnText,
                         level = if (uiState.isLooping) {
                             GlobalToasts.ToastLevel.INFO
                         } else {
@@ -546,8 +557,10 @@ fun HanimeVideoPlayer(
         }
 
         // 9. 迷你底部进度条
+        // 底栏可见时它自带滑块，底边再画一条 2dp 进度线是重复元素；
+        // 只在控件收起（含手势锁定）时出现
         if (showBottomProgress && duration > 0 &&
-            uiState.state != PlayerState.IDLE
+            uiState.state != PlayerState.IDLE && !controlsVisible
         ) {
             LinearProgressIndicator(
                 progress = { sliderValue.coerceIn(0f, 1f) },
@@ -568,7 +581,7 @@ fun HanimeVideoPlayer(
             visible = resumeVisible,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 92.dp),
+                .padding(bottom = PlayerBottomBarHeight),
         ) {
             Button(
                 onClick = {

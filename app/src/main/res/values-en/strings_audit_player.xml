@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Batch 2-A1 (player and video pages) strings, kept out of the main strings.xml to avoid concurrent-edit conflicts. -->
+<resources>
+    <!-- Fallback title for a keyframe created before the video info is ready (T-d-21) -->
+    <string name="player_audit_untitled_video">Untitled video</string>
+</resources>

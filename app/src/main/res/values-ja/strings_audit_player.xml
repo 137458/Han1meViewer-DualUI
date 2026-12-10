@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- バッチ 2-A1（プレイヤーと動画ページ）の追加文言。同時編集の衝突を避けるため strings.xml とは別ファイルにしています。 -->
+<resources>
+    <!-- 動画情報が揃う前に作成したキーフレームのタイトル用フォールバック（T-d-21） -->
+    <string name="player_audit_untitled_video">無題の動画</string>
+</resources>

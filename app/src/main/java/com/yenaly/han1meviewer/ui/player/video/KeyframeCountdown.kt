@@ -10,12 +10,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.logic.entity.HKeyframeEntity
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
 
 /**
@@ -64,7 +64,9 @@ fun KeyframeCountdownOverlay(
         val current = countdown ?: return@AnimatedVisibility
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MiuixTheme.colorScheme.surface.copy(alpha = 0.18f),
+            // 固定黑底而不是 surface 半透明：浅色主题下 surface 是近白色，
+            // 白字压在亮画面上几乎不可读；与手势锁按钮的黑底同口径。
+            color = Color.Black.copy(alpha = 0.45f),
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -81,6 +83,8 @@ fun KeyframeCountdownOverlay(
                             color = Color.White.copy(alpha = 0.75f),
                             fontSize = 13.sp,
                             maxLines = 1,
+                            // 备注可能很长：单行硬裁没有省略迹象，补 Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

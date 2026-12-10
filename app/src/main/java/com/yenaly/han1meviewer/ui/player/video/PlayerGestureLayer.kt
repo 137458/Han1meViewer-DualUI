@@ -233,6 +233,39 @@ fun Modifier.playerGestures(
 }
 
 /**
+ * 播放页对 Activity 窗口亮度的占用计数。
+ *
+ * 小窗（非全屏）下左半屏竖滑直接把亮度写进 `window.attributes.screenBrightness`，
+ * 而窗口亮度的备份/还原只挂在全屏进出上——退出播放页后整个 App 会停在最后拖到的亮度。
+ * 这里用引用计数接管整条生命周期：首个播放器组合时记下进入前的亮度，
+ * 最后一个播放器离开时还原，转场期间新旧两页同时组合也不会互相覆盖
+ * （旧页 dispose 时计数仍 > 0，不会提前还原新页正在用的亮度）。
+ */
+internal object ScreenBrightnessOwner {
+    private var holders = 0
+
+    /** 进入播放器前的窗口亮度；-1 表示跟随系统。 */
+    private var backup = -1f
+
+    fun acquire(view: android.view.View) {
+        if (holders == 0) {
+            backup = activityWindowOf(view)?.attributes?.screenBrightness ?: -1f
+        }
+        holders++
+    }
+
+    fun release(view: android.view.View) {
+        if (holders > 0) holders--
+        if (holders > 0) return
+        val window = activityWindowOf(view) ?: return
+        window.attributes = window.attributes.apply { screenBrightness = backup }
+    }
+
+    private fun activityWindowOf(view: android.view.View): android.view.Window? =
+        view.context.findActivityOrNull<Activity>()?.window
+}
+
+/**
  * 读取当前生效的亮度（0..255）。
  *
  * window 未设置过亮度（`screenBrightness < 0`，跟随系统）时读系统设置值。

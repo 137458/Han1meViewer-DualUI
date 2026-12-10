@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -53,9 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 import top.yukonga.miuix.kmp.basic.Icon
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
@@ -101,6 +100,9 @@ internal fun CompactChip(
     }
     Box(
         modifier = modifier
+            // 胶囊本体只有文字 + 上下 5dp（约 28dp 高），全屏横握时点不中；
+            // 触达区抬到 44dp，顶栏行高 56dp 内仍装得下
+            .defaultMinSize(minHeight = 44.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(
                 if (selected) {
@@ -155,10 +157,10 @@ internal fun BatteryTimeChip(modifier: Modifier = Modifier) {
         onDispose { context.unregisterReceiver(receiver) }
     }
 
-    var timeText by remember { mutableStateOf(formatCurrentTime()) }
+    var timeText by remember(context) { mutableStateOf(formatCurrentTime(context)) }
     LaunchedEffect(Unit) {
         while (true) {
-            timeText = formatCurrentTime()
+            timeText = formatCurrentTime(context)
             delay(30_000.milliseconds)
         }
     }
@@ -182,8 +184,15 @@ internal fun BatteryTimeChip(modifier: Modifier = Modifier) {
     }
 }
 
-private fun formatCurrentTime(): String =
-    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+/**
+ * 当前时间文本。
+ *
+ * 用系统时间格式（12 小时制区域显示 AM/PM），不再写死 24 小时制：
+ * [android.text.format.DateFormat.getTimeFormat] 每次调用都会重读系统的
+ * "24 小时制" 设置，因此 30 秒刷新一次就能跟上用户改设置。
+ */
+private fun formatCurrentTime(context: Context): String =
+    android.text.format.DateFormat.getTimeFormat(context).format(Date())
 
 private fun batteryIcon(pct: Int): ImageVector = when {
     pct >= 90 -> Icons.Outlined.BatteryFull
@@ -296,6 +305,13 @@ internal fun PlayerTopBar(
 }
 
 /**
+ * 播放器底栏总高度：上下外内边距 10 + 6、滑块 16、按钮行 48。
+ * 「重播」提示、「从头开始」按钮与迷你进度条要让出这段高度，
+ * 避免被磨砂底栏盖住。
+ */
+internal val PlayerBottomBarHeight = 96.dp
+
+/**
  * 播放器底栏。
  *
  * 时间（当前/总时长）+ 进度条（含缓冲）+ 循环 + 清晰度 + 全屏切换。
@@ -333,10 +349,11 @@ internal fun PlayerBottomBar(
                 onValueChangeFinished = onProgressChangeFinished,
                 modifier = Modifier.height(16.dp),
             )
+            // 行高 36 → 48：底栏图标按钮原先被压在 36dp 行里，触达区不足无障碍下限
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(36.dp),
+                    .height(48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -347,7 +364,7 @@ internal fun PlayerBottomBar(
                 Spacer(modifier = Modifier.weight(1f))
                 HanimeIconButton(
                     onClick = onToggleLooping,
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Repeat,
@@ -369,6 +386,9 @@ internal fun PlayerBottomBar(
                     color = Color.White.copy(alpha = 0.72f),
                     style = MiuixTheme.textStyles.footnote1,
                     modifier = Modifier
+                        // 清晰度是底栏里唯一的文字按钮，原点击区只有文字高 +
+                        // padding 约 22dp；抬到 48dp 与图标按钮一致，横握不误触
+                        .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(6.dp))
                         .onGloballyPositioned { qualityCoords.value = it }
                         .clickable { qualityCoords.value?.let(onQualityClick) }
@@ -377,7 +397,7 @@ internal fun PlayerBottomBar(
                 Spacer(modifier = Modifier.width(2.dp))
                 HanimeIconButton(
                     onClick = onToggleFullscreen,
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         imageVector = if (isFullscreen) {
