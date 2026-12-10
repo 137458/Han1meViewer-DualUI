@@ -17,7 +17,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import com.yenaly.han1meviewer.ui.player.PlayerDefaults
 import com.yenaly.han1meviewer.ui.player.PlayerUtils
-import com.yenaly.han1meviewer.util.ext.appScreenWidth
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
 import com.yenaly.han1meviewer.util.ext.statusBarHeight
 import kotlin.math.abs
@@ -109,8 +108,8 @@ fun Modifier.playerGestures(
                 val down = awaitFirstDown(pass = PointerEventPass.Initial)
                 val downX = down.position.x
                 val downY = down.position.y
-                // 拖动的起点落在状态栏或导航栏区域时忽略
-                if (downY < statusBarHeight || downX > appScreenWidth) {
+                // 拖动的起点落在状态栏区域时忽略
+                if (downY < statusBarHeight) {
                     return@awaitEachGesture
                 }
 
@@ -149,7 +148,9 @@ fun Modifier.playerGestures(
                                 gestureDownPosition = currentPosition()
                             } else {
                                 dragging = true
-                                if (downX < appScreenWidth * 0.5f) {
+                                // 按手势层自身宽度分区：平板分栏 / 小窗下播放器只占屏幕一部分，
+                                // 用整屏宽度会让音量区被挤到最右侧一小条
+                                if (downX < size.width * 0.5f) {
                                     // 左半屏调亮度
                                     changeBrightness = true
                                     gestureDownBrightness = readCurrentBrightness(window)
