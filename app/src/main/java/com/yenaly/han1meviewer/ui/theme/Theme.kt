@@ -77,7 +77,7 @@ fun HanimeTheme(
         else -> systemDarkMode
     }
     // 外部显式覆写 darkTheme 时，同步构造有效的 darkMode 传给 resolveAppThemeSpec，
-    // 保证 colorSchemeMode / pureBlack 与 resolvedDark 一致，不产生模式冲突。
+    // 保证 colorSchemeMode 与 resolvedDark 一致，不产生模式冲突。
     val effectiveDarkMode = when (darkTheme) {
         true -> AppThemeSettings.DARK_MODE_ALWAYS_ON
         false -> AppThemeSettings.DARK_MODE_ALWAYS_OFF
@@ -105,7 +105,6 @@ fun HanimeTheme(
         resolveAppThemeSpec(
             settings = AppThemeSettings(
                 darkMode = effectiveDarkMode,
-                pureBlack = appearance.pureBlack,
                 useDynamicColor = preset == ThemeColorPreset.SYSTEM,
             ),
             systemInDarkTheme = systemDarkMode,

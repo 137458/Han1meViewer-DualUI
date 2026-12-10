@@ -1,14 +1,11 @@
 package com.yenaly.han1meviewer.ui.skin
 
-import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
-import top.yukonga.miuix.kmp.theme.ThemeColorSpec
-import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme
 
@@ -22,11 +19,9 @@ class AppThemeSpecTest {
         darkMode: String,
         systemDark: Boolean,
         useDynamicColor: Boolean = false,
-        pureBlack: Boolean = false,
     ) = resolveAppThemeSpec(
         settings = AppThemeSettings(
             darkMode = darkMode,
-            pureBlack = pureBlack,
             useDynamicColor = useDynamicColor,
         ),
         systemInDarkTheme = systemDark,
@@ -86,20 +81,10 @@ class AppThemeSpecTest {
     }
 
     @Test
-    fun `pure black only counts when resolved dark`() {
-        assertTrue(resolve(AppThemeSettings.DARK_MODE_ALWAYS_ON, false, pureBlack = true).pureBlack)
-        assertFalse(resolve(AppThemeSettings.DARK_MODE_ALWAYS_OFF, true, pureBlack = true).pureBlack)
-    }
-
-    @Test
     fun `theme controller mirrors spec fields`() {
-        val keyColor = Color(0xFF00FF00)
         val spec = resolveAppThemeSpec(
             settings = AppThemeSettings(
                 darkMode = AppThemeSettings.DARK_MODE_ALWAYS_OFF,
-                paletteStyle = ThemePaletteStyle.Vibrant,
-                colorSpec = ThemeColorSpec.Spec2025,
-                keyColor = keyColor,
             ),
             systemInDarkTheme = true,
             lightColors = light,
@@ -108,16 +93,13 @@ class AppThemeSpecTest {
 
         val controller = spec.toThemeController()
         assertEquals(ColorSchemeMode.Light, controller.colorSchemeMode)
-        assertEquals(ThemePaletteStyle.Vibrant, controller.paletteStyle)
-        assertEquals(ThemeColorSpec.Spec2025, controller.colorSpec)
-        assertEquals(keyColor, controller.keyColor)
         assertEquals(false, controller.isDark)
         assertEquals(light, controller.lightColors)
         assertEquals(dark, controller.darkColors)
     }
 
     @Test
-    fun `default settings resolve light tonal spot 2021 without key color`() {
+    fun `default settings do not resolve dark`() {
         val spec = resolveAppThemeSpec(
             settings = AppThemeSettings(),
             systemInDarkTheme = false,
@@ -125,10 +107,6 @@ class AppThemeSpecTest {
             darkColors = dark,
         )
         assertEquals(ColorSchemeMode.Light, spec.colorSchemeMode)
-        assertEquals(ThemePaletteStyle.TonalSpot, spec.paletteStyle)
-        assertEquals(ThemeColorSpec.Spec2021, spec.colorSpec)
-        assertEquals(null, spec.keyColor)
-        assertFalse(spec.pureBlack)
         assertFalse(spec.resolvedDark)
     }
 
@@ -157,14 +135,5 @@ class AppThemeSpecTest {
         assertEquals(true, controller.isDark)
         assertEquals(light, controller.lightColors)
         assertEquals(dark, controller.darkColors)
-    }
-
-    @Test
-    fun `pure black flag passes through controller when dark`() {
-        val spec = resolve(AppThemeSettings.DARK_MODE_ALWAYS_ON, systemDark = false, pureBlack = true)
-        val controller = spec.toThemeController()
-        assertEquals(true, controller.isDark)
-        assertEquals(true, spec.pureBlack)
-        assertEquals(dark, spec.colors())
     }
 }

@@ -9,7 +9,7 @@ import org.junit.Test
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 
 /**
- * 主题管线矩阵：组件库默认色板 × 明暗三态 × pureBlack。
+ * 主题管线矩阵：组件库默认色板 × 明暗三态。
  *
  * 手写色板已移除，这里只验证“组件库颜色 → AppThemeSpec”这一段不再改写色值。
  */
@@ -21,11 +21,9 @@ class ThemePipelineMatrixTest {
     private fun resolve(
         darkMode: String,
         systemDark: Boolean,
-        pureBlack: Boolean = false,
     ) = resolveAppThemeSpec(
         settings = AppThemeSettings(
             darkMode = darkMode,
-            pureBlack = pureBlack,
         ),
         systemInDarkTheme = systemDark,
         lightColors = light,
@@ -66,12 +64,6 @@ class ThemePipelineMatrixTest {
         val lightSpec = resolve("follow_system", systemDark = false)
         assertEquals(ColorSchemeMode.Light, lightSpec.colorSchemeMode)
         assertEquals(light, lightSpec.colors())
-    }
-
-    @Test
-    fun `pure black only counts when resolved dark`() {
-        assertTrue(resolve(AppThemeSettings.DARK_MODE_ALWAYS_ON, false, pureBlack = true).pureBlack)
-        assertFalse(resolve(AppThemeSettings.DARK_MODE_ALWAYS_OFF, true, pureBlack = true).pureBlack)
     }
 
     @Test

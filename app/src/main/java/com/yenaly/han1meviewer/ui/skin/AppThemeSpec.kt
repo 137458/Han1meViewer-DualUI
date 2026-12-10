@@ -2,12 +2,9 @@
 
 package com.yenaly.han1meviewer.ui.skin
 
-import androidx.compose.ui.graphics.Color
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
-import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemeController
-import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
 /**
  * 主题设置的纯数据视图。刻意不 import androidx.compose.runtime，也不依赖
@@ -15,11 +12,7 @@ import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
  */
 data class AppThemeSettings(
     val darkMode: String = DARK_MODE_ALWAYS_OFF,
-    val pureBlack: Boolean = false,
     val useDynamicColor: Boolean = false,
-    val paletteStyle: ThemePaletteStyle = ThemePaletteStyle.TonalSpot,
-    val colorSpec: ThemeColorSpec = ThemeColorSpec.Spec2021,
-    val keyColor: Color? = null,
 ) {
     companion object {
         const val DARK_MODE_ALWAYS_ON = "always_on"
@@ -28,15 +21,11 @@ data class AppThemeSettings(
 }
 
 /**
- * 解析结果：Miuix [ThemeController] 的全部入参 + 最终明暗。
+ * 解析结果：装配 Miuix [ThemeController] 所需的模式、色板与最终明暗。
  * [lightColors] / [darkColors] 由 ui/theme 从既有 10 套 M3 色板换算而来，这里不做二次色板计算。
  */
 data class AppThemeSpec(
     val colorSchemeMode: ColorSchemeMode,
-    val keyColor: Color?,
-    val paletteStyle: ThemePaletteStyle,
-    val colorSpec: ThemeColorSpec,
-    val pureBlack: Boolean,
     val resolvedDark: Boolean,
     val lightColors: Colors,
     val darkColors: Colors,
@@ -47,9 +36,6 @@ data class AppThemeSpec(
         colorSchemeMode = colorSchemeMode,
         lightColors = lightColors,
         darkColors = darkColors,
-        keyColor = keyColor,
-        colorSpec = colorSpec,
-        paletteStyle = paletteStyle,
         isDark = resolvedDark,
     )
 }
@@ -87,10 +73,6 @@ fun resolveAppThemeSpec(
     }
     return AppThemeSpec(
         colorSchemeMode = mode,
-        keyColor = settings.keyColor,
-        paletteStyle = settings.paletteStyle,
-        colorSpec = settings.colorSpec,
-        pureBlack = settings.pureBlack && resolvedDark,
         resolvedDark = resolvedDark,
         lightColors = lightColors,
         darkColors = darkColors,
