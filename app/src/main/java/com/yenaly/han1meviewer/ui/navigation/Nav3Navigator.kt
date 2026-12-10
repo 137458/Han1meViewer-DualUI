@@ -60,13 +60,19 @@ class Navigator(val state: NavigationState) {
 
     /**
      * 常规导航：目标为顶层 Tab 时仅切换栈；否则压入当前 Tab 的栈。
+     *
+     * 目标就是当前 Tab（重复点已选中的底栏项）时连带把该栈修剪到根页：
+     * 只切 topLevelRoute 的话这次点击等于什么都没发生，用户得不到任何反馈。
      */
     fun navigate(route: NavKey) {
-        if (route in state.backStacks.keys) {
-            state.topLevelRoute = route
-        } else {
+        if (route !in state.backStacks.keys) {
             state.currentStack.add(route)
+            return
         }
+        val reselect = route == state.topLevelRoute
+        state.topLevelRoute = route
+        // 只在重复点当前 Tab 时修剪：切到别的 Tab 要保留它自己的浏览进度。
+        if (reselect) state.currentStack.trimToRoot()
     }
 
     /** 带节流的安全导航：吸收 450ms 转场内的重复点击，并跳过与栈顶相同的目标。 */
@@ -90,7 +96,9 @@ class Navigator(val state: NavigationState) {
             return true
         }
         if (state.topLevelRoute != state.startRoute) {
-            state.topLevelRoute = state.startRoute
+            // 只改 topLevelRoute 会停在 Home 栈顶（可能是上一次浏览留下的视频详情页），
+            // 非 Home Tab 按返回的预期是首页根页，故走 goHome 一并修剪 Home 栈。
+            goHome()
             return true
         }
         return false
@@ -115,10 +123,12 @@ class Navigator(val state: NavigationState) {
      */
     fun goHome() {
         state.topLevelRoute = state.startRoute
-        val homeStack = state.backStacks.getValue(state.startRoute)
-        while (homeStack.size > 1) {
-            homeStack.removeLastOrNull()
-        }
+        state.backStacks.getValue(state.startRoute).trimToRoot()
+    }
+
+    /** 修剪到栈底：只保留根页。 */
+    private fun NavBackStack<NavKey>.trimToRoot() {
+        while (size > 1) removeLastOrNull()
     }
 
     /** 当前是否在某个顶层 Tab 的栈底。 */

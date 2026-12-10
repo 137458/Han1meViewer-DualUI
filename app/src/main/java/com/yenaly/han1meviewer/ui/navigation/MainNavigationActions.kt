@@ -2,9 +2,12 @@ package com.yenaly.han1meviewer.ui.navigation
 
 import android.content.Intent
 import androidx.navigation3.runtime.NavKey
+import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.navigation.settings.HomeSettingsRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategory
 import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategoryRoute
+import com.yenaly.han1meviewer.util.ext.application
 import kotlinx.serialization.json.Json
 
 /**
@@ -52,20 +55,28 @@ fun Navigator.navigateSettingsDestination(route: NavKey) {
 }
 
 fun Navigator.handleMainIntent(intent: Intent) {
-    // Intent/深链驱动的导航不走节流：冷启动首帧可能尚无用户手势，
-    // 且到达时用户必然不在应用内的返回操作中，被节流拦截会被静默丢弃。
+    // Intent/深链驱动改走 navigateSafely：同一条深链被重复投递（暖启动 onNewIntent、
+    // 浏览器连点、多入口同时分发）时不再重复入栈。节流基准从 0 起步，
+    // 冷启动的首条深链不会被拦掉。
     if (intent.action == Intent.ACTION_VIEW) {
         val uri = intent.data ?: return
         when (uri.scheme) {
             "http", "https" -> {
+                // 站点分享出来的链接只有 watch?v= 一种能被应用定位到内容，
+                // 其余路径给明确反馈，而不是静默丢弃让用户以为点空了。
                 val videoCode = uri.getQueryParameter("v")
-                if (videoCode != null) {
-                    navigate(VideoRoute(videoCode))
+                if (videoCode.isNullOrBlank()) {
+                    GlobalToasts.show(
+                        application.getString(R.string.comment_audit_link_unsupported),
+                        level = GlobalToasts.ToastLevel.WARNING,
+                    )
+                } else {
+                    navigateSafely(VideoRoute(videoCode))
                 }
             }
 
             "file", "content" -> {
-                navigate(VideoRoute("-1", uri.toString()))
+                navigateSafely(VideoRoute("-1", uri.toString()))
             }
         }
         return

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Batch 2-C (navigation and comments) strings, kept out of the main strings.xml to avoid concurrent-edit conflicts. -->
+<resources>
+    <!-- Comment sort sheet: this option sorts by ascending likes, i.e. fewest likes (T-e-06) -->
+    <string name="comment_audit_sort_least_likes">Fewest likes</string>
+    <!-- Empty-state subtitle for comments; no longer reuses the report result text (T-e-07) -->
+    <string name="comment_audit_empty_hint">Be the first to comment</string>
+    <!-- Shown when a deep link carries no playable watch?v= target (T-e-05) -->
+    <string name="comment_audit_link_unsupported">This link cannot be opened</string>
+</resources>

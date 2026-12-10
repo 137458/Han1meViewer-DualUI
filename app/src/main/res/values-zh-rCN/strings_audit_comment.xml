@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 批次 2-C（导航与评论）新增文案：与主 strings.xml 分档，避免多代理同时改同一档冲突。 -->
+<resources>
+    <!-- 评论排序面板：这条按赞数升序排列，即「最少赞」（T-e-06） -->
+    <string name="comment_audit_sort_least_likes">最少点赞</string>
+    <!-- 评论空态副标题：不再借用举报结果文本（T-e-07） -->
+    <string name="comment_audit_empty_hint">成为第一个评论的人</string>
+    <!-- 深链既非 watch?v= 也未指向可播放内容时的提示（T-e-05） -->
+    <string name="comment_audit_link_unsupported">无法打开这个链接</string>
+</resources>

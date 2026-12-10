@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 批次 2-C（導航與評論）新增文案：與主 strings.xml 分檔，避免多代理同時改同一檔衝突。 -->
+<resources>
+    <!-- 評論排序面板：這條按讚數升序排列，即「最少讚」（T-e-06） -->
+    <string name="comment_audit_sort_least_likes">最少點讚</string>
+    <!-- 評論空態副標題：不再借用檢舉結果文本（T-e-07） -->
+    <string name="comment_audit_empty_hint">成為第一個留言的人</string>
+    <!-- 深鏈既非 watch?v= 也未指向可播放內容時的提示（T-e-05） -->
+    <string name="comment_audit_link_unsupported">無法開啟這個連結</string>
+</resources>

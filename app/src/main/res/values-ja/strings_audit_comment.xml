@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- バッチ 2-C（ナビゲーションとコメント）の追加文言。strings.xml 本体とは別ファイルにして同時編集の衝突を避ける。 -->
+<resources>
+    <!-- コメント並び替え: この項目は「いいね」の昇順、つまり少ない順（T-e-06） -->
+    <string name="comment_audit_sort_least_likes">いいねが少ない順</string>
+    <!-- コメント空状態の補足文。通報結果の文言を流用しない（T-e-07） -->
+    <string name="comment_audit_empty_hint">最初のコメントを投稿しましょう</string>
+    <!-- 再生可能な watch?v= を持たないディープリンクの案内（T-e-05） -->
+    <string name="comment_audit_link_unsupported">このリンクは開けません</string>
+</resources>

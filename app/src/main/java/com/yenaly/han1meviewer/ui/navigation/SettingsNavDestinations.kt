@@ -41,6 +41,7 @@ internal fun EntryProviderScope<NavKey>.registerSettingsDestinations(
         SkinRoute(key) {
             SettingsScaffold(
                 navigator = navigator,
+                entryKey = key,
                 fallbackDestination = HomeSettingsRoute,
             ) {
                 AboutAppScreen()
@@ -51,6 +52,7 @@ internal fun EntryProviderScope<NavKey>.registerSettingsDestinations(
         SkinRoute(key) {
             SettingsScaffold(
                 navigator = navigator,
+                entryKey = key,
                 fallbackDestination = HomeRoute,
             ) {
                 SettingsHomeRouteScreen(
@@ -67,6 +69,7 @@ internal fun EntryProviderScope<NavKey>.registerSettingsDestinations(
                 ?: SettingsCategory.Appearance
             SettingsScaffold(
                 navigator = navigator,
+                entryKey = key,
                 fallbackDestination = HomeSettingsRoute,
             ) {
                 SettingsCategoryRouteScreen(
@@ -92,6 +95,7 @@ internal fun EntryProviderScope<NavKey>.registerSettingsDestinations(
         SkinRoute(key) {
             SettingsScaffold(
                 navigator = navigator,
+                entryKey = key,
                 fallbackDestination = HomeSettingsRoute,
             ) {
                 PlayerSettingsRouteScreen(
@@ -106,6 +110,7 @@ internal fun EntryProviderScope<NavKey>.registerSettingsDestinations(
         SkinRoute(key) {
             SettingsScaffold(
                 navigator = navigator,
+                entryKey = key,
                 fallbackDestination = HomeSettingsRoute,
             ) {
                 NetworkSettingsRouteScreen()
@@ -116,6 +121,7 @@ internal fun EntryProviderScope<NavKey>.registerSettingsDestinations(
         SkinRoute(key) {
             SettingsScaffold(
                 navigator = navigator,
+                entryKey = key,
                 fallbackDestination = HomeSettingsRoute,
             ) {
                 DownloadSettingsRouteScreen(activity = activity)
@@ -126,6 +132,7 @@ internal fun EntryProviderScope<NavKey>.registerSettingsDestinations(
         SkinRoute(key) {
             SettingsScaffold(
                 navigator = navigator,
+                entryKey = key,
                 fallbackDestination = PlayerSettingsRoute,
             ) {
                 MpvPlayerSettingsRouteScreen()
@@ -137,6 +144,7 @@ internal fun EntryProviderScope<NavKey>.registerSettingsDestinations(
             var importDialogVisible by remember { mutableStateOf(false) }
             SettingsScaffold(
                 navigator = navigator,
+                entryKey = key,
                 fallbackDestination = HKeyframeSettingsRoute,
                 actions = {
                     HKeyframesTopBarActions(onImportClick = { importDialogVisible = true })
@@ -154,6 +162,7 @@ internal fun EntryProviderScope<NavKey>.registerSettingsDestinations(
         SkinRoute(key) {
             SettingsScaffold(
                 navigator = navigator,
+                entryKey = key,
                 fallbackDestination = HKeyframeSettingsRoute,
             ) {
                 SharedHKeyframesRouteScreen(
@@ -166,6 +175,7 @@ internal fun EntryProviderScope<NavKey>.registerSettingsDestinations(
         SkinRoute(key) {
             SettingsScaffold(
                 navigator = navigator,
+                entryKey = key,
                 fallbackDestination = HomeSettingsRoute,
             ) {
                 HKeyframeSettingsRouteScreen(

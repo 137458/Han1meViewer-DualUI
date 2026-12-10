@@ -41,18 +41,23 @@ private val SettingsListPaneWidth = 320.dp
 @Composable
 fun SettingsScaffold(
     navigator: com.yenaly.han1meviewer.ui.navigation.Navigator,
+    entryKey: androidx.navigation3.runtime.NavKey,
     fallbackDestination: androidx.navigation3.runtime.NavKey,
     actions: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val activity = context.findActivityOrNull<MainActivity>()
-    val currentScreen = navigator.state.currentKey.resolveSettingsScreenDestination()
+    // 标题/顶栏/染色复位用本 entry 自己的 destination：转场期间新旧两个 entry 同时组合，
+    // 取全局 currentKey 会让旧页立刻显示新页的标题与顶栏可见性。
+    val entryScreen = entryKey.resolveSettingsScreenDestination()
+    // 返回语义与双栏左栏选中态仍以真正位于栈顶的 entry 为准。
+    val focusedScreen = navigator.state.currentKey.resolveSettingsScreenDestination()
     val useTwoPane = rememberIsWidthAtLeast(WindowWidthExpandedLowerBound)
 
     fun navigateBack() {
         // 双栏模式下 HomeSettingsRoute 只是右栏空占位页；从一级分类返回时跳过该占位页直接退出设置。
-        if (useTwoPane && currentScreen is SettingsScreenDestination.Category) {
+        if (useTwoPane && focusedScreen is SettingsScreenDestination.Category) {
             val stack = navigator.state.currentStack
             if (stack.size >= 2 &&
                 stack[stack.lastIndex] is SettingsCategoryRoute &&
@@ -78,12 +83,12 @@ fun SettingsScaffold(
     }
 
     // 拦截平板双栏下选中一级分类后的系统返回，确保与顶栏返回按钮一样跳过空占位死页。
-    BackHandler(enabled = useTwoPane && currentScreen is SettingsScreenDestination.Category) {
+    BackHandler(enabled = useTwoPane && focusedScreen is SettingsScreenDestination.Category) {
         navigateBack()
     }
 
-    LaunchedEffect(currentScreen, activity) {
-        activity?.logScreenViewEvent(currentScreen.screenClassName)
+    LaunchedEffect(entryScreen, activity) {
+        activity?.logScreenViewEvent(entryScreen.screenClassName)
     }
 
     // 单一稳定 Row 容器：窄屏时隐藏左栏与分隔线，右栏保持同组合位置，跨 840dp 不断裂状态。
@@ -91,7 +96,7 @@ fun SettingsScaffold(
         if (useTwoPane) {
             Box(modifier = Modifier.width(SettingsListPaneWidth).fillMaxHeight()) {
                 SettingsListPane(
-                    selectedCategory = currentScreen.category,
+                    selectedCategory = focusedScreen.category,
                     onSelect = { category ->
                         navigator.navigateSettingsCategoryDestination(category)
                     },
@@ -102,7 +107,7 @@ fun SettingsScaffold(
         key("settings_detail_pane") {
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 SettingsSinglePaneScaffold(
-                    currentScreen = currentScreen,
+                    currentScreen = entryScreen,
                     actions = actions,
                     onBack = ::navigateBack,
                     content = content,
