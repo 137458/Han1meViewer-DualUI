@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -36,6 +37,7 @@ import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.effect.CouiFloatingRenderer
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.icons.CouiIcons
+import com.itos.coui.layout.rememberCouiImeInsets
 import com.itos.coui.messageinput.CouiMessageInputAction
 import com.itos.coui.messageinput.MessageInputBar
 import com.itos.coui.shape.CouiCapsuleShape
@@ -48,6 +50,9 @@ import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
  *
  * API 34 起使用 COUI 官方 [MessageInputBar]（玻璃浮层 + 发送主操作）；API 31–33
  * 降级为同几何的实心胶囊输入框，回调与发送语义保持一致。
+ *
+ * 根节点自行消费 COUI 的 IME 占位（[rememberCouiImeInsets]），键盘弹出时整条输入栏上移到键盘之上；
+ * 宿主页面不要再叠加 `imePadding`。
  */
 @Composable
 fun CouiCommentReplyBar(
@@ -69,7 +74,13 @@ fun CouiCommentReplyBar(
         focusRequester.requestFocus()
         keyboardController?.show()
     }
-    val focusModifier = modifier.focusRequester(focusRequester)
+    // 键盘占位由输入条自己让出：调用方都把它直接贴在窗口底缘，宿主页面没有可挂
+    // imePadding 的容器。COUI 的 IME 占位在窗口失焦时只允许减小，别的窗口的键盘
+    // 不会把本页抬高；消费该 inset 同时把所在窗口切到 adjustResize（见 CouiImeInsets）。
+    val imeInsets = rememberCouiImeInsets()
+    val focusModifier = modifier
+        .windowInsetsPadding(imeInsets)
+        .focusRequester(focusRequester)
     if (Build.VERSION.SDK_INT >= 34) {
         CouiFloatingReplyBar(
             state = state,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,7 +57,8 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  * @param onTextChange 文本变化回调
  * @param onSend 发送回调
  * @param placeholder 输入框 hint
- * @param modifier 修饰器
+ * @param modifier 组件根节点修饰符：布局与手势修饰符（对齐、`clickable` 等）作用于整条输入栏容器；
+ *   键盘避让已在根节点内部处理，调用方不要再叠加 `imePadding`。
  *
  */
 
@@ -79,13 +81,17 @@ internal fun CommentReplyBar(
         keyboardController?.show()
     }
 
+    // 键盘占位放在根节点：输入栏贴在窗口底缘，弹出键盘时必须整条上移到键盘之上，
+    // 否则输入框与发送按钮都会被遮挡。放在根节点而不是调用方，是为了让三个调用点
+    // （评论页、子评论面板、预览页）都无需各写一次。
     Box(
-        modifier = Modifier
+        modifier = modifier
+            .imePadding()
             .background(MiuixTheme.colorScheme.surfaceVariant)
             .padding(8.dp)
     ) {
         MiuixSurface(
-            modifier = modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(currentSkinShapes().dialogCorner),
             color = MiuixTheme.colorScheme.surface,
             contentColor = MiuixTheme.colorScheme.onSurface,

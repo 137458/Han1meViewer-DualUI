@@ -95,7 +95,8 @@
             android:configChanges="orientation|smallestScreenSize|screenLayout|screenSize|keyboardHidden|uiMode|fontScale|density|locale|layoutDirection"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.Hanime">
+            android:theme="@style/Theme.Hanime"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
