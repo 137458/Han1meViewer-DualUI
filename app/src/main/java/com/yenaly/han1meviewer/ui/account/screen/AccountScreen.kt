@@ -2,6 +2,7 @@ package com.yenaly.han1meviewer.ui.account.screen
 
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ import com.yenaly.han1meviewer.ui.component.content.ErrorContent
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.list.PageContent
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.util.net.pickVisualMedia
 import java.io.File
 
@@ -82,17 +84,20 @@ fun AccountScreen(
         onBack = onBack,
     ) { paddingValues ->
         val loadingHint = rememberRandomLoadingHint()
+        // 主外壳不再施加 innerPadding，页面壳的内边距只能由内容根承接：三态与正文都得
+        // 自己让出状态栏 + 顶栏，否则加载 / 空态会画到顶栏下方。
         PageContent(
             isLoading = state is PageState.Loading,
             isError = state is PageState.Error,
-            isEmpty = state !is PageState.Success,
+            // 空态只对真正的空状态生效，Loading / Error 已由上面两个入参先行命中。
+            isEmpty = state is PageState.Empty || state is PageState.NoMoreData,
+            modifier = Modifier.padding(paddingValues),
             onRetry = { viewModel.loadAccount(forceReload = true) },
             loadingMessage = loadingHint,
+            emptyHint = stringResource(R.string.empty_content),
             error = {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
                     ErrorContent(
@@ -106,7 +111,11 @@ fun AccountScreen(
             AccountContent(
                 account = account,
                 submittingState = submittingState,
-                contentPadding = paddingValues,
+                // 页面壳的内边距已由外层 PageContent 的内容根让出，这里只补浮层底栏的
+                // 占位高度（不含导航栏留白），最后一段表单才浮在底栏之上。
+                contentPadding = PaddingValues(
+                    bottom = LocalNavigationSuiteBottomInset.current,
+                ),
                 onUpdateProfile = viewModel::updateProfile,
                 onUpdatePassword = viewModel::updatePassword,
                 onPickAvatar = {

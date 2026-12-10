@@ -34,10 +34,13 @@ fun CloudflareScreen(
     HanimeScaffold(
         title = stringResource(R.string.complete_cloudflare_verification),
         onBack = onClose,
-    ) {
+    ) { paddingValues ->
+        // WebView 没有 contentPadding，内容根直接承接页面壳的内边距：顶部让出状态栏与
+        // 顶栏，底部让出导航栏 / 手势条，底部提示卡才不会落进去。
         Box(
             modifier = Modifier
-                .fillMaxSize(),
+                .fillMaxSize()
+                .padding(paddingValues),
         ) {
             AndroidView(
                 factory = { webViewFactory() },

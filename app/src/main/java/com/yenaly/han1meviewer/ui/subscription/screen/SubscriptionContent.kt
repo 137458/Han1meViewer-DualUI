@@ -47,6 +47,7 @@ import com.yenaly.han1meviewer.ui.component.preview.fakeVideos
 import com.yenaly.han1meviewer.ui.component.video.ArtistItem
 import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.theme.ArtistIconSize
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import kotlinx.coroutines.launch
@@ -87,7 +88,14 @@ fun SubscriptionContent(
             state = gridState,
             columns = GridCells.Fixed(videoColumns),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(SpacingNormal),
+            // 外层 HanimeScaffold 的底部留白只含导航栏；浮层底栏的高度另经
+            // LocalNavigationSuiteBottomInset 下发，两者相加才让最后一行浮到底栏之上。
+            contentPadding = PaddingValues(
+                start = SpacingNormal,
+                top = SpacingNormal,
+                end = SpacingNormal,
+                bottom = SpacingNormal + LocalNavigationSuiteBottomInset.current,
+            ),
             horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
             verticalArrangement = Arrangement.spacedBy(SpacingNormal)
         ) {
