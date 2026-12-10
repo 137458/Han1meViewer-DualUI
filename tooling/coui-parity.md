@@ -178,5 +178,18 @@
 - EX-SEG-01：库 `SegmentedControl` 为 `@RequiresApi(34)` 且换上后是等宽分段的视觉改版（涉及 7 处），本批保留 `CouiChipRow`，待设计确认后统一。
 - EX-BLUR-01：`miuix-blur` 的 minSdk 为 33，与应用 minSdk 31 冲突，HyperOS 皮肤暂不引入模糊，需决策是否提升 minSdk。
 - EX-DLG-01：COUI `Dialog` 要求至少一个动作行，`LoadingDialog` 无标题/无按钮/无确定进度，故「带按钮的加载弹窗」与「确定进度加载弹窗」在 ColorOS 下退化为单行文案的加载弹窗（`CouiLoadingDialog`）。
+## 2026-12-11 验证状态与残余风险
+
+验证：`:app:compileDebugKotlin`（0 error / 0 warning）、`:app:testDebugUnitTest`（549 单测全绿）、`:app:assembleDebug`（APK 可打包）。仍**未做真机验证**。
+
+改为 COUI 后需要真机确认的点：
+
+1. `CouiScaffold` 的窗口采样让整窗离屏，WebView（登录、Cloudflare 校验）在该层内的显示与滚动未验证；异常则退回 `HanimeScaffold` 并登记例外。
+2. `BottomSheet` 的材质默认为「有采样源即开」，`Dialog`/`SingleChoiceDialog` 需显式传 `material`；新增弹层时容易漏掉后者。
+3. API 33–34 档位：浮动组件（顶栏/底栏/分类栏）在 34 以下走实心降级，交互语义一致但视觉不同；`edgeStroke` 轮廓高光需要运行时着色（33+）。
+4. `LoadingDialog` 无法表达标题、按钮与确定进度，ColorOS 的导入进度只剩单行文案。
+
+列表键的硬约束：站点会返回重复的预览图地址与同名作者，惰性列表键必须走 `ui/component/list/lazy/OccurrenceKeys.kt` 的 `occurrenceKeys`（重复时补 `#n`）。历史上直接用业务标识作键曾在 `RouteScreenshotTest` 与 `CouiParityScreenshotTest` 触发 `Key ... was already used` 崩溃。
+
 
 
