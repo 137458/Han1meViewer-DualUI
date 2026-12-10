@@ -165,10 +165,60 @@ fun buildCategoryList(homePage: HomePage): List<HomeCategory> {
         )
     ).filter { it.videos.isNotEmpty() }
         .let { categories ->
-            val hiddenKeys = hiddenHomeCategoryKeys
-            val orderIndex = homeCategoryOrder.withIndex().associate { it.value to it.index }
-            categories
-                .filterNot { it.key in hiddenKeys }
-                .sortedBy { orderIndex[it.key] ?: Int.MAX_VALUE }
+            applyHomeCategorySettings(
+                categories = categories,
+                hiddenKeys = hiddenHomeCategoryKeys,
+                categoryOrder = homeCategoryOrder,
+            )
         }
+}
+
+/**
+ * 按用户设置隐藏分类并排序。
+ *
+ * 分类全部被隐藏时保留用户顺序里的第一个分类：否则首页只剩顶部轮播、看起来像白屏
+ * （设置页的分类开关没有下限保护，历史偏好里也可能已经存了「全部隐藏」）。
+ *
+ * @param categories 站点解析出的、已有视频内容的分类行。
+ * @param hiddenKeys 用户隐藏的分类 key。
+ * @param categoryOrder 用户设定的分类顺序，未列出的 key 排在末尾。
+ */
+internal fun applyHomeCategorySettings(
+    categories: List<HomeCategory>,
+    hiddenKeys: Set<String>,
+    categoryOrder: List<String>,
+): List<HomeCategory> {
+    val orderIndex = categoryOrder.withIndex().associate { it.value to it.index }
+    val ordered = categories.sortedBy { orderIndex[it.key] ?: Int.MAX_VALUE }
+    val visible = ordered.filterNot { it.key in hiddenKeys }
+    // 全部隐藏时至少留下用户顺序中的第一个分类，避免首页只剩轮播像白屏。
+    return visible.ifEmpty { ordered.take(1) }
+}
+
+/**
+ * 首页数据是否没有任何可展示内容。
+ *
+ * 站点返回空页面时解析结果仍是 [com.yenaly.han1meviewer.logic.state.PageState.Success]，
+ * 只有顶部运营位与各分类行都为空才算空。
+ *
+ * @param page 首页原始数据。
+ */
+internal fun isHomePageEmpty(page: HomePage): Boolean {
+    if (page.banner != null) return false
+    val hasAnyVideo = listOf(
+        page.latestHanime,
+        page.latestRelease,
+        page.ecchiAnime,
+        page.shortEpisodeAnime,
+        page.twoPointFiveDAnime,
+        page.threeDCG,
+        page.motionAnime,
+        page.twoDAnime,
+        page.aiGenerated,
+        page.mmd,
+        page.cosplay,
+        page.watchingNow,
+        page.newAnimeTrailer,
+    ).any { it.isNotEmpty() }
+    return !hasAnyVideo
 }

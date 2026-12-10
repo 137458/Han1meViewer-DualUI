@@ -46,7 +46,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * 渲染首页顶部栏，包含抽屉入口、搜索入口和新番列表入口。
  *
  * 搜索使用 Miuix 官方 [SearchBar]：点击后就地展开输入，提交（IME 搜索/清除后的搜索图标）
- * 时带关键词进入搜索页；新番入口放在 [SearchBar] 的 `outsideEndAction` 槽位。
+ * 时带关键词进入搜索页；新番入口是搜索栏右侧的常驻按钮。
  *
  * @param onSearchClick 提交搜索时调用，参数为当前关键词（可能为空）。
  * @param onNavigateToPreview 点击新番按钮时调用。
@@ -158,18 +158,18 @@ fun HomePageTopBar(
                 onExpandedChange = { expanded = it },
                 modifier = Modifier.weight(1f),
                 expanded = expanded,
-                outsideEndAction = {
-                    HanimeIconButton(onClick = onNavigateToPreview) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_baseline_newspaper_24),
-                            contentDescription = stringResource(R.string.hanime_list),
-                            tint = MiuixTheme.colorScheme.onSurface
-                        )
-                    }
-                },
                 // 首页只把搜索栏作为入口：展开后的建议区留在搜索页，不在这里渲染。
                 content = {},
             )
+            // 新番入口必须常驻在搜索栏之外：SearchBar 的 outsideEndAction 只在 expanded
+            // 为 true 时渲染，放进去会让默认折叠态完全没有入口。
+            HanimeIconButton(onClick = onNavigateToPreview) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_baseline_newspaper_24),
+                    contentDescription = stringResource(R.string.hanime_list),
+                    tint = MiuixTheme.colorScheme.onSurface
+                )
+            }
         }
     }
 }

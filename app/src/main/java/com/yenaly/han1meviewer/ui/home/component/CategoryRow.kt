@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -84,20 +85,24 @@ fun CategoryRow(
         }
 
         val uniqueVideos = remember(videos) { videos.distinctBy { it.videoCode } }
-        val (cardWidth, _) = rememberCardResponsiveWidth()
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
-            contentPadding = PaddingValues(horizontal = SpacingLarge)
-        ) {
-            items(uniqueVideos, key = { it.videoCode }) { video ->
-                VideoCardItem(
-                    modifier = Modifier.width(cardWidth),
-                    videoItem = video,
-                    isHorizontalCard = true,
-                    onClickVideosItem = onVideoClick,
-                    onLongClickVideosItem = onVideoLongClick
-                )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            // 卡片宽度按分类行自身宽度计算：宽屏有导航轨 / 分栏时行宽小于窗口宽度，
+            // 按窗口宽度反算会让最后一张卡片被右侧裁掉。
+            val (cardWidth, _) = rememberCardResponsiveWidth(availableWidth = maxWidth)
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
+                contentPadding = PaddingValues(horizontal = SpacingLarge)
+            ) {
+                items(uniqueVideos, key = { it.videoCode }) { video ->
+                    VideoCardItem(
+                        modifier = Modifier.width(cardWidth),
+                        videoItem = video,
+                        isHorizontalCard = true,
+                        onClickVideosItem = onVideoClick,
+                        onLongClickVideosItem = onVideoLongClick
+                    )
+                }
             }
         }
     }

@@ -11,35 +11,38 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.ui.activity.MainActivity
-import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.component.list.PageContent
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
+import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.list.isFirstPageEmpty
 import com.yenaly.han1meviewer.ui.component.list.isFirstPageError
 import com.yenaly.han1meviewer.ui.component.list.isFirstPageLoading
+import com.yenaly.han1meviewer.ui.home.isHomePageEmpty
 import com.yenaly.han1meviewer.ui.home.model.HomeUiEvent
 import com.yenaly.han1meviewer.ui.home.component.HomePageTopBar
 import com.yenaly.han1meviewer.ui.home.viewmodel.HomePageViewModel
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
 import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -59,7 +62,6 @@ fun HomePageScreen(
     UiEffectHost(effects = viewModel.effects)
     val context = LocalContext.current
     val pageState by viewModel.homePageFlow.collectAsStateWithLifecycle()
-    var wasRefreshing by remember { mutableStateOf(false) }
     val loadingHint = rememberRandomLoadingHint()
     LaunchedEffect(Unit) {
         if (pageState !is PageState.Success) {
@@ -81,17 +83,9 @@ fun HomePageScreen(
     }
 
     val isCurrentlyRefreshing = (pageState as? PageState.Success)?.isRefreshing == true
-
-    LaunchedEffect(pageState) {
-        val errorState = pageState as? PageState.Error
-        if (wasRefreshing && errorState?.cachedInfo != null) {
-            GlobalToasts.show(
-                context.getString(errorState.throwable.toNetworkErrorMessageRes()),
-                level = GlobalToasts.ToastLevel.ERROR,
-            )
-        }
-        wasRefreshing = isCurrentlyRefreshing
-    }
+    val homeData = pageState.dataOrNull
+    // 站点返回空页面时解析结果仍是 Success，只按数据判空：运营位与各分类行都没有内容。
+    val isEmptyContent = homeData?.let { isHomePageEmpty(it.page) } == true
 
     Box(
         modifier = modifier
@@ -111,15 +105,14 @@ fun HomePageScreen(
                 PageContent(
                     isLoading = pageState.isFirstPageLoading,
                     isError = pageState.isFirstPageError,
-                    isEmpty = pageState.isFirstPageError || pageState.isFirstPageEmpty,
+                    isEmpty = pageState.isFirstPageError || pageState.isFirstPageEmpty || isEmptyContent,
                     errorMessage = (pageState as? PageState.Error)?.throwable?.toNetworkErrorMessageRes()?.let {
                         stringResource(it)
                     } ?: "",
                     onRetry = { viewModel.getHomePage(isRefresh = false) },
                     loadingMessage = loadingHint,
+                    empty = { HomePageEmptyContent(onRetry = { viewModel.getHomePage(isRefresh = false) }) },
                 ) {
-                    val homeData = pageState.dataOrNull
-
                     if (homeData != null) {
                         AnimatedContent(
                             targetState = homeData,
@@ -136,5 +129,27 @@ fun HomePageScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * 首页空态：站点解析不出任何运营位与分类内容时展示，并提供重试入口。
+ *
+ * @param onRetry 重新拉取首页数据。
+ */
+@Composable
+private fun HomePageEmptyContent(onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(modifier = Modifier.weight(1f)) {
+            EmptyContent(hint = stringResource(R.string.empty_content))
+        }
+        TextButton(
+            text = stringResource(R.string.retry),
+            onClick = onRetry,
+            modifier = Modifier.padding(bottom = 24.dp),
+        )
     }
 }
