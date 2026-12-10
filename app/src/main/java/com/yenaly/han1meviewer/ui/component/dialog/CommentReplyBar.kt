@@ -47,6 +47,9 @@ import top.yukonga.miuix.kmp.basic.Surface as MiuixSurface
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults as MiuixTextFieldDefaults
+import top.yukonga.miuix.kmp.material.EdgeStrokes
+import top.yukonga.miuix.kmp.material.edgeStroke
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
@@ -89,6 +92,17 @@ internal fun CommentReplyBar(
     // 键盘占位放在根节点：输入栏贴在窗口底缘，弹出键盘时必须整条上移到键盘之上，
     // 否则输入框与发送按钮都会被遮挡。放在根节点而不是调用方，是为了让三个调用点
     // （评论页、子评论面板、预览页）都无需各写一次。
+
+    // miuix-material 的 EdgeStroke 试水（T-F-09）：只接在这条自带圆角形状的输入条上。
+    // edgeStroke 沿 CornerBasedShape 的轮廓绘制（矩形/南瓜形轮廓会被直接跳过），
+    // 库内部已用 isRuntimeShaderSupported() 自门控，这里再显式判一次：
+    // API 31–32 连 Modifier 节点都不建，不产生任何绘制开销。
+    val surfaceShape = RoundedCornerShape(currentSkinShapes().dialogCorner)
+    val edgeStrokeModifier = if (isRuntimeShaderSupported()) {
+        Modifier.edgeStroke(shape = surfaceShape, stroke = EdgeStrokes.SmallLight)
+    } else {
+        Modifier
+    }
     Box(
         modifier = modifier
             .imePadding()
@@ -96,8 +110,8 @@ internal fun CommentReplyBar(
             .padding(8.dp)
     ) {
         MiuixSurface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(currentSkinShapes().dialogCorner),
+            modifier = Modifier.fillMaxWidth().then(edgeStrokeModifier),
+            shape = surfaceShape,
             color = MiuixTheme.colorScheme.surface,
             contentColor = MiuixTheme.colorScheme.onSurface,
         ) {

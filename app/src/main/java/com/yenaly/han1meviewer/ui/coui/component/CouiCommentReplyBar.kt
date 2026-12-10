@@ -81,7 +81,7 @@ fun CouiCommentReplyBar(
     val focusModifier = modifier
         .windowInsetsPadding(imeInsets)
         .focusRequester(focusRequester)
-    if (Build.VERSION.SDK_INT >= 34) {
+    if (Build.VERSION.SDK_INT >= CouiMaterialTier.FLOATING_MIN_SDK) {
         CouiFloatingReplyBar(
             state = state,
             placeholder = placeholder,

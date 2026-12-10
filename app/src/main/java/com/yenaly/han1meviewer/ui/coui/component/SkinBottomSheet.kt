@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import com.itos.coui.menu.rememberCouiWindowBackdrop
 import com.itos.coui.sheet.BottomSheet
 import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
 import com.yenaly.han1meviewer.ui.skin.UiSkin
@@ -34,8 +35,9 @@ import top.yukonga.miuix.kmp.window.WindowBottomSheet
  * [content] 不带 ColumnScope 接收者，与 Miuix 的正文槽一致；需要 `weight` 等 ColumnScope 能力的
  * 正文请自行包一层 Column。
  *
- * 面板材质不显式下发：库的 material 默认值要求宿主窗口采样源（`LocalCouiMenuBackdrop`），
- * 应用侧尚未提供，默认即为纯色表面，与弹窗侧的处理一致。
+ * 面板材质走库的默认值：`material` 默认为「材质可用且拿到宿主窗口源」才非 null。这里把宿主页
+ * （[CouiWindowBackdrop]）提供的窗口源显式传给 `backdrop`，API 33 起面板即出现模糊材质；
+ * 31–32 没有采样源，自动退回纯色表面。
  */
 @Composable
 fun SkinBottomSheet(
@@ -59,6 +61,7 @@ fun SkinBottomSheet(
                 onDismissRequest()
             },
             sheetHeight = sheetHeight,
+            backdrop = rememberCouiWindowBackdrop(),
             scrollableContent = scrollableContent,
         ) {
             // 正文离开组合时退场动画已经结束，此时才允许宿主卸载弹层

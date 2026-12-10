@@ -16,6 +16,7 @@ import com.itos.coui.dialog.CouiSingleChoiceItem
 import com.itos.coui.dialog.Dialog
 import com.itos.coui.dialog.LoadingDialog
 import com.itos.coui.dialog.SingleChoiceDialog
+import com.itos.coui.menu.rememberCouiWindowBackdrop
 import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
 
@@ -69,12 +70,15 @@ fun CouiDialogFrame(
     content: (@Composable () -> Unit)? = null,
     bodyMaxHeight: Dp? = null,
 ) {
+    val backdrop = rememberCouiWindowBackdrop()
     Dialog(
         onDismissRequest = onDismissRequest,
         actionRows = buttons.toCouiActionRows(),
         title = title,
         message = if (content == null) message else null,
         visible = visible,
+        backdrop = backdrop,
+        material = rememberCouiDialogMaterial(backdrop),
     ) {
         if (content != null) {
             val modifier = if (bodyMaxHeight != null) {
@@ -97,6 +101,7 @@ fun CouiSingleChoiceDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val backdrop = rememberCouiWindowBackdrop()
     SingleChoiceDialog(
         visible = visible,
         title = title,
@@ -107,9 +112,9 @@ fun CouiSingleChoiceDialog(
         actionRows = listOf(
             listOf(CouiDialogAction(text = stringResource(R.string.cancel), onClick = onDismiss)),
         ),
-        // 面板材质需要宿主窗口源，属材质接入的后续工作，这里固定纯色表面
-        backdrop = null,
-        material = null,
+        // 窗口采样源由宿主页的 CouiWindowBackdrop 提供；没有源时保持纯色表面。
+        backdrop = backdrop,
+        material = rememberCouiDialogMaterial(backdrop),
     )
 }
 

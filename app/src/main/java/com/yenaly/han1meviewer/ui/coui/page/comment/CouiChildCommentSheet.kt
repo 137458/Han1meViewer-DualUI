@@ -32,6 +32,7 @@ import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.dialog.CouiSingleChoiceItem
 import com.itos.coui.dialog.SingleChoiceDialog
+import com.itos.coui.menu.rememberCouiWindowBackdrop
 import com.itos.coui.sheet.BottomSheet
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
@@ -156,6 +157,9 @@ fun CouiChildCommentSheet(
         visible = sheetVisible,
         onDismissRequest = onDismiss,
         sheetHeight = sheetHeight,
+        // 宿主页（CouiWindowBackdrop）提供的窗口源：面板与遮罩由库自行排除。
+        // 31–32 上没有源，库的 material 默认值保持 null，面板退回纯色表面。
+        backdrop = rememberCouiWindowBackdrop(),
         scrollableContent = false,
         titleContent = {
             CouiText(text = stringResource(R.string.child_comment), kind = CouiTextKind.ItemTitle)

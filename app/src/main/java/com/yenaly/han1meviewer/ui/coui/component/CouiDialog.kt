@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.dialog.Dialog
+import com.itos.coui.menu.rememberCouiWindowBackdrop
 
 /**
  * 确认弹窗：COUI [Dialog] 的两按钮（确认 + 可选取消）薄封装。
@@ -23,6 +24,7 @@ fun CouiAlertDialog(
     dismissText: String? = null,
     onDismiss: (() -> Unit)? = null,
 ) {
+    val backdrop = rememberCouiWindowBackdrop()
     Dialog(
         onDismissRequest = { onDismiss?.invoke() },
         confirmAction = CouiDialogAction(
@@ -36,6 +38,9 @@ fun CouiAlertDialog(
         title = title,
         message = message,
         visible = visible,
+        // 窗口采样源由宿主页的 CouiWindowBackdrop 提供；没有源时保持纯色表面。
+        backdrop = backdrop,
+        material = rememberCouiDialogMaterial(backdrop),
     )
 }
 
@@ -57,6 +62,7 @@ fun CouiTripleButtonDialog(
     onPositive: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val backdrop = rememberCouiWindowBackdrop()
     Dialog(
         onDismissRequest = onDismiss,
         confirmAction = CouiDialogAction(
@@ -69,5 +75,7 @@ fun CouiTripleButtonDialog(
         title = title,
         message = message,
         visible = visible,
+        backdrop = backdrop,
+        material = rememberCouiDialogMaterial(backdrop),
     )
 }

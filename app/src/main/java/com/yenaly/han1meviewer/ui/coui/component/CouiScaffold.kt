@@ -49,6 +49,10 @@ import com.yenaly.han1meviewer.R
  * （嵌套 Scaffold、navigationBarsPadding 等）不会就同一段系统栏再叠加一次。放进 Dialog 等
  * 独立窗口的页面没有外层主 Scaffold 的消费链，这里就是它们唯一的消费点。
  *
+ * 整页同时是 COUI 弹窗 / 面板的窗口采样源：根节点包在 [CouiWindowBackdrop] 里，API 33 起
+ * 向子树提供 `LocalCouiMenuBackdrop`，页内弹层据此拿到模糊材质；31–32 不建立采样源，
+ * 弹层退回纯色表面。因此页面内的弹层不要再自己包一层采样源。
+ *
  * [backContentDescription] 是返回按钮报读给 TalkBack 的标签，默认取本地化 [R.string.back]；
  * 页面若处于搜索、多选等语境可传入更具体的描述（如「退出搜索」）。
  *
@@ -70,45 +74,47 @@ fun CouiScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val resolvedBackDescription = backContentDescription ?: stringResource(R.string.back)
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = {
-                    when {
-                        titleContent != null -> titleContent()
-                        subtitle != null -> Column(
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            CouiTopBarTitle(title)
-                            CouiTopBarSubtitle(
-                                text = subtitle,
-                                modifier = Modifier.padding(top = CouiDimens.Space2),
+    CouiWindowBackdrop { backdropModifier ->
+        Scaffold(
+            modifier = modifier.then(backdropModifier),
+            topBar = {
+                TopAppBar(
+                    title = {
+                        when {
+                            titleContent != null -> titleContent()
+                            subtitle != null -> Column(
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                CouiTopBarTitle(title)
+                                CouiTopBarSubtitle(
+                                    text = subtitle,
+                                    modifier = Modifier.padding(top = CouiDimens.Space2),
+                                )
+                            }
+                            else -> CouiTopBarTitle(title)
+                        }
+                    },
+                    // 无返回回调时不占导航槽位，标题由顶栏自行贴起始侧排布。
+                    navigationIcon = {
+                        if (onBack != null) {
+                            CouiTopBarBackButton(
+                                onBack = onBack,
+                                contentDescription = resolvedBackDescription,
                             )
                         }
-                        else -> CouiTopBarTitle(title)
-                    }
-                },
-                // 无返回回调时不占导航槽位，标题由顶栏自行贴起始侧排布。
-                navigationIcon = {
-                    if (onBack != null) {
-                        CouiTopBarBackButton(
-                            onBack = onBack,
-                            contentDescription = resolvedBackDescription,
-                        )
-                    }
-                },
-                actions = actions,
-            )
-        },
-        bottomBar = bottomBar,
-        floatingActionButton = floatingActionButton,
-        content = { padding ->
-            Box(Modifier.consumeWindowInsets(padding)) {
-                content(padding)
-            }
-        },
-    )
+                    },
+                    actions = actions,
+                )
+            },
+            bottomBar = bottomBar,
+            floatingActionButton = floatingActionButton,
+            content = { padding ->
+                Box(Modifier.consumeWindowInsets(padding)) {
+                    content(padding)
+                }
+            },
+        )
+    }
 }
 
 /**
@@ -152,7 +158,7 @@ private fun CouiTopBarSubtitle(text: String, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun CouiTopBarBackButton(onBack: () -> Unit, contentDescription: String) {
-    if (Build.VERSION.SDK_INT >= 34) {
+    if (Build.VERSION.SDK_INT >= CouiMaterialTier.FLOATING_MIN_SDK) {
         CouiFloatingBackButton(onBack, contentDescription)
     } else {
         CouiFlatBackButton(onBack, contentDescription)

@@ -78,7 +78,7 @@ fun CouiFloatingBar(
     // COUI 底栏要求选中下标必须有效，未命中时回落到首项，避免 require 崩溃。
     val selectedIndex = if (index in items.indices) index else 0
     val resolvedBackdrop = backdrop?.backdrop
-    if (Build.VERSION.SDK_INT >= 34 && resolvedBackdrop != null) {
+    if (Build.VERSION.SDK_INT >= CouiMaterialTier.FLOATING_MIN_SDK && resolvedBackdrop != null) {
         CouiFloatingBarFloating(items, selectedIndex, onSelect, visible, resolvedBackdrop, modifier)
     } else {
         CouiFloatingBarFlat(items, selectedIndex, onSelect, visible, modifier)

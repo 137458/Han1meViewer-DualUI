@@ -29,7 +29,9 @@ fun rememberCouiBodyBackdrop(
     enabled: Boolean,
     diagnosticName: String = "main.body",
 ): CouiBodyBackdropHandle {
-    if (!enabled || Build.VERSION.SDK_INT < 34) return CouiBodyBackdropHandle(null)
+    if (!enabled || Build.VERSION.SDK_INT < CouiMaterialTier.FLOATING_MIN_SDK) {
+        return CouiBodyBackdropHandle(null)
+    }
     return CouiBodyBackdropHandle(rememberBackdropSource(diagnosticName))
 }
 

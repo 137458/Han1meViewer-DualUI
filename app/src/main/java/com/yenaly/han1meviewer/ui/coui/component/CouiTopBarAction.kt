@@ -30,7 +30,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.itos.coui.effect.couiToolbarFeedback
 import com.itos.coui.shape.CouiCapsuleShape
@@ -103,7 +102,7 @@ fun CouiTopBarTextAction(
     modifier: Modifier = Modifier,
     color: Color = LocalCouiContentColor.current,
 ) {
-    if (Build.VERSION.SDK_INT >= 34) {
+    if (Build.VERSION.SDK_INT >= CouiMaterialTier.FLOATING_MIN_SDK) {
         CouiFloatingTopBarTextAction(text, onClick, modifier, color)
     } else {
         CouiFlatTopBarTextAction(text, onClick, modifier, color)
@@ -166,7 +165,7 @@ private fun CouiTopBarActionSlot(
     enabled: Boolean,
     badgeCount: Int,
 ) {
-    if (Build.VERSION.SDK_INT >= 34) {
+    if (Build.VERSION.SDK_INT >= CouiMaterialTier.FLOATING_MIN_SDK) {
         CouiFloatingTopBarAction(painter, contentDescription, onClick, modifier, enabled, badgeCount)
     } else {
         CouiFlatTopBarAction(painter, contentDescription, onClick, modifier, enabled, badgeCount)
@@ -241,7 +240,7 @@ private fun CouiTopBarActionIcon(
     } else {
         scheme.onSurfaceVariant
     }
-    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(CouiDimens.Space40), contentAlignment = Alignment.Center) {
         Image(
             painter = painter,
             contentDescription = contentDescription,
@@ -254,7 +253,7 @@ private fun CouiTopBarActionIcon(
                     .align(Alignment.TopEnd)
                     .clip(CircleShape)
                     .background(scheme.accent)
-                    .padding(horizontal = CouiDimens.Space4, vertical = 1.dp),
+                    .padding(horizontal = CouiDimens.Space4, vertical = CouiDimens.Space1),
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(

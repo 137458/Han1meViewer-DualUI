@@ -67,7 +67,7 @@ fun CouiChipRow(
 ) {
     if (items.isEmpty()) return
     val index = couiChipSelectedIndex(items.size, selectedIndex)
-    if (Build.VERSION.SDK_INT >= 34 && backdrop != null) {
+    if (Build.VERSION.SDK_INT >= CouiMaterialTier.FLOATING_MIN_SDK && backdrop != null) {
         CouiChipRowFloating(items, index, onSelect, backdrop, modifier)
     } else {
         CouiChipRowFlat(items, index, onSelect, modifier)
