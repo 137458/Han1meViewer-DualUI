@@ -25,8 +25,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.itos.coui.backdrop.couiBackdrop
-import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.chip.ChipTabRow
 import com.itos.coui.chip.CouiChipTabItem
 import com.itos.coui.effect.couiButtonFeedback
@@ -53,6 +52,10 @@ internal fun couiChipSelectedIndex(size: Int, requested: Int): Int = when {
  *
  * API 34 起使用 COUI 玻璃分类栏；低于该版本 [ChipTabRow] 依赖 RuntimeShader，
  * 降级为同几何的实心胶囊行（见 CouiChipPill），选中/回调语义保持一致。
+ *
+ * [backdrop] 必须是分类栏之外的真实采样源（页面正文节点）。玻璃只采样它，分类栏不再自铺
+ * 一层不透明背景——那既挡住正文，又只给玻璃一个纯色。没有采样源时退到实心胶囊行，
+ * 与 [CouiTag] 的理由一致：宁可实心，也不让玻璃退化成纯色块。
  */
 @Composable
 fun CouiChipRow(
@@ -60,11 +63,12 @@ fun CouiChipRow(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    backdrop: CouiBackdrop? = null,
 ) {
     if (items.isEmpty()) return
     val index = couiChipSelectedIndex(items.size, selectedIndex)
-    if (Build.VERSION.SDK_INT >= 34) {
-        CouiChipRowFloating(items, index, onSelect, modifier)
+    if (Build.VERSION.SDK_INT >= 34 && backdrop != null) {
+        CouiChipRowFloating(items, index, onSelect, backdrop, modifier)
     } else {
         CouiChipRowFlat(items, index, onSelect, modifier)
     }
@@ -76,22 +80,16 @@ private fun CouiChipRowFloating(
     items: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
+    backdrop: CouiBackdrop,
     modifier: Modifier,
 ) {
-    // 分类栏的玻璃材质要采样同级不透明背景；COUI Scaffold 只给顶栏/底栏背景源，
-    // 正文组件须自备，因此这里用一块与页面同色的背景节点作为采样源。
-    val backdrop = rememberCouiBackdrop()
-    val background = CouiTheme.colorScheme.background
-    Box(modifier.fillMaxWidth()) {
-        Box(Modifier.matchParentSize().couiBackdrop(backdrop).background(background))
-        ChipTabRow(
-            modifier = Modifier.fillMaxWidth(),
-            items = items.mapIndexed { index, label -> CouiChipTabItem(index, label) },
-            selectedKey = selectedIndex,
-            onSelectedKeyChange = { key -> onSelect(key as Int) },
-            backdrop = backdrop,
-        )
-    }
+    ChipTabRow(
+        modifier = modifier.fillMaxWidth(),
+        items = items.mapIndexed { index, label -> CouiChipTabItem(index, label) },
+        selectedKey = selectedIndex,
+        onSelectedKeyChange = { key -> onSelect(key as Int) },
+        backdrop = backdrop,
+    )
 }
 
 @Composable

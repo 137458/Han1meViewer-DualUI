@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -22,17 +23,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.layout.WindowWidthExpandedLowerBound
@@ -40,7 +40,10 @@ import com.yenaly.han1meviewer.ui.component.layout.WindowWidthMediumLowerBound
 import com.yenaly.han1meviewer.ui.component.layout.rememberWindowWidthDp
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.coui.component.CouiBarItem
+import com.yenaly.han1meviewer.ui.coui.component.CouiBodyBackdropHandle
 import com.yenaly.han1meviewer.ui.coui.component.CouiFloatingBar
+import com.yenaly.han1meviewer.ui.coui.component.couiBodyBackdrop
+import com.yenaly.han1meviewer.ui.coui.component.rememberCouiBodyBackdrop
 import com.yenaly.han1meviewer.ui.navigation.MainTopLevelDestination
 import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
 import com.yenaly.han1meviewer.ui.skin.UiSkin
@@ -75,7 +78,9 @@ val LocalNavigationSuiteBottomInset = compositionLocalOf<Dp> { 0.dp }
  *   不再施加 `innerPadding`，也不消费窗口 inset；
  * - 顶栏背景与正文底色的系统栏避让由页面壳（`HanimeScaffold` / `CouiScaffold`）负责，
  *   `PaddingValues.top` 已含状态栏与顶栏高度；
- * - 底栏浮层叠在正文之上，自身高度经 [LocalNavigationSuiteBottomInset] 暴露给页面。
+ * - 底栏浮层叠在正文之上，自身高度经 [LocalNavigationSuiteBottomInset] 暴露给页面；
+ *   ColorOS 底栏的玻璃材质只采样正文节点（[rememberCouiBodyBackdrop] + [couiBodyBackdrop]），
+ *   底栏自身不再铺一层不透明采样背景。
  *
  * 窄宽度（< 600dp）下按 [LocalUiSkin] 切换底栏：HyperOS 使用 Miuix [FloatingNavigationBar]，
  * ColorOS 使用包装层 [CouiFloatingBar]。中等宽度起换成侧边 Miuix [NavigationRail]，
@@ -139,15 +144,17 @@ fun MainActivityScaffold(
         }
     }
 
-    // 1f = 完全隐藏。通过同步压缩测量高度与裁剪边界，避免仅做 offset 移出后留下底部死区。
-    val slideFraction by animateFloatAsState(
-        targetValue = if (isBottomNavigation && !bottomBarVisible) 1f else 0f,
-        label = "bottomBarSlide",
-    )
     val isColorOs = LocalUiSkin.current == UiSkin.COLOROS
 
-    // 底栏实测高度（px）。只保留最大值：隐藏动画期间高度逐帧收缩，若跟随当前值，
-    // 依赖它的正文 contentPadding 会逐帧变化并整体重排。
+    // 1f = 完全隐藏。ColorOS 的显隐由 COUI NavigationBar 自己缩放，这里只驱动没有库内显隐参数的
+    // 底栏：整条移出窗口底部而不压缩测量高度，胶囊向上溢出的阴影因此不会被裁剪。
+    val slideFraction by animateFloatAsState(
+        targetValue = if (!bottomBarVisible && !isColorOs) 1f else 0f,
+        label = "bottomBarSlide",
+    )
+
+    // 底栏实测高度（px）。显隐动画不改测量高度，这里只记最大值：正文底部留白不随动画逐帧变化，
+    // 依赖它的 contentPadding 也就不会带着正文整体重排。
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
     val navigationBarBottomDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val navigationSuiteBottomInset = if (isBottomNavigation && showNavigationSuite) {
@@ -158,6 +165,14 @@ fun MainActivityScaffold(
         0.dp
     }
 
+    // ColorOS 底栏的玻璃材质只采样正文：正文节点是唯一采样源，底栏自身是消费者。
+    // 底栏不在场（详情页、导航轨布局）或走的是 API 34 以下的实心降级条时不建源，
+    // 避免整幅正文白记一帧离屏图层。
+    val bodyBackdrop = rememberCouiBodyBackdrop(
+        enabled = isColorOs && isBottomNavigation && showNavigationSuite,
+        diagnosticName = "main.body",
+    )
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         // 状态栏区由外壳底色填充；取 surface 与顶栏背景同色，消除浅色「白状态栏 + 灰顶栏」、
@@ -167,57 +182,45 @@ fun MainActivityScaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (isBottomNavigation && showNavigationSuite) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clipToBounds()
-                        .layout { measurable, constraints ->
-                            val placeable = measurable.measure(constraints)
-                            val visibleHeight = ((1f - slideFraction) * placeable.height)
-                                .roundToInt()
-                                .coerceIn(0, placeable.height)
-                            if (visibleHeight == 0) {
-                                layout(0, 0) {}
-                            } else {
-                                layout(placeable.width, visibleHeight) {
-                                    placeable.placeRelative(0, 0)
-                                }
-                            }
-                        },
-                ) {
-                    // 量在压缩之前的内层：外层 layout 会把高度压到 0，内层始终是底栏真实高度。
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onSizeChanged { size ->
-                                if (size.height > bottomBarHeightPx) bottomBarHeightPx = size.height
-                            },
-                    ) {
-                        if (isColorOs) {
-                            val couiItems = MainTopLevelDestination.entries.map { destination ->
-                                CouiBarItem(
-                                    key = destination,
-                                    label = stringResource(destination.titleRes),
-                                    icon = destination.icon,
-                                )
-                            }
-                            CouiFloatingBar(
-                                items = couiItems,
-                                selectedKey = selectedDestination,
-                                onSelect = { key ->
-                                    (key as? MainTopLevelDestination)?.let(onDestinationSelected)
-                                },
+                // 底栏是叠在正文之上的浮层：槽位高度始终等于底栏真实高度，显隐只做位移或交给
+                // 库内动画，正文与正文底部留白都不会随显隐重排。
+                val measureBottomBar = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { size ->
+                        if (size.height > bottomBarHeightPx) bottomBarHeightPx = size.height
+                    }
+                if (isColorOs) {
+                    CouiFloatingBar(
+                        items = MainTopLevelDestination.entries.map { destination ->
+                            CouiBarItem(
+                                key = destination,
+                                label = stringResource(destination.titleRes),
+                                icon = destination.icon,
                             )
-                        } else {
-                            FloatingNavigationBar {
-                                MainTopLevelDestination.entries.forEach { destination ->
-                                    FloatingNavigationBarItem(
-                                        selected = selectedDestination == destination,
-                                        onClick = { onDestinationSelected(destination) },
-                                        icon = destination.icon,
-                                        label = stringResource(destination.titleRes),
-                                    )
-                                }
+                        },
+                        selectedKey = selectedDestination,
+                        onSelect = { key ->
+                            (key as? MainTopLevelDestination)?.let(onDestinationSelected)
+                        },
+                        modifier = measureBottomBar,
+                        visible = bottomBarVisible,
+                        backdrop = bodyBackdrop,
+                    )
+                } else {
+                    // Miuix 底栏没有库内显隐参数，且传入的 modifier 只作用在胶囊行上，
+                    // 这里用外层 Box 量整条高度（含导航栏留白），再整条下移出窗口底部。
+                    Box(
+                        modifier = measureBottomBar
+                            .offset { IntOffset(0, (slideFraction * bottomBarHeightPx).roundToInt()) },
+                    ) {
+                        FloatingNavigationBar {
+                            MainTopLevelDestination.entries.forEach { destination ->
+                                FloatingNavigationBarItem(
+                                    selected = selectedDestination == destination,
+                                    onClick = { onDestinationSelected(destination) },
+                                    icon = destination.icon,
+                                    label = stringResource(destination.titleRes),
+                                )
                             }
                         }
                     }
@@ -258,6 +261,7 @@ fun MainActivityScaffold(
                                 Modifier
                             }
                         ),
+                    backdrop = bodyBackdrop,
                     content = content,
                 )
             }
@@ -268,11 +272,14 @@ fun MainActivityScaffold(
 @Composable
 private fun ScaffoldContent(
     modifier: Modifier = Modifier,
+    backdrop: CouiBodyBackdropHandle,
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier = modifier
             .fillMaxSize()
+            // 采样源必须排在底色之前：玻璃底栏要采到的正是页面底色与滚到它下面的内容。
+            .couiBodyBackdrop(backdrop)
             .background(MiuixTheme.colorScheme.surface),
     ) {
         content()

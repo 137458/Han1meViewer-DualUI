@@ -4,21 +4,25 @@ package com.yenaly.han1meviewer.ui.coui.component
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,9 +30,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
-import com.itos.coui.backdrop.couiBackdrop
-import com.itos.coui.backdrop.rememberCouiBackdrop
+import androidx.compose.ui.unit.IntOffset
+import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.effect.couiNavigationFeedback
 import com.itos.coui.navigation.CouiNavigationItem
 import com.itos.coui.navigation.NavigationBar
@@ -37,6 +42,7 @@ import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
+import kotlin.math.roundToInt
 
 /** 悬浮条项目：key 在同一栏内唯一，图标由调用方提供。 */
 data class CouiBarItem(val key: Any, val label: String, val icon: ImageVector)
@@ -51,6 +57,12 @@ internal fun couiBarSelectedIndex(keys: List<Any>, selectedKey: Any?): Int =
  * API 34 起直接装配 COUI 底栏（玻璃胶囊 + 融球反馈）；低于该版本底栏材质依赖
  * RuntimeShader，降级为同几何的实心胶囊条，选中态仍用强调色。
  * 选中项以 [CouiTheme] 的 accent 着色，未选中项用 onSurfaceVariant。
+ *
+ * [visible] 承载显隐：API 34 起交给 COUI [NavigationBar] 的缩放动画，槽位高度保持不变；
+ * 降级条整条移出窗口，同样不改测量高度，正文与正文底部留白都不会随显隐重排。
+ * [backdrop] 是正文层的采样源句柄（见 [rememberCouiBodyBackdrop]），玻璃材质只采样它，
+ * 底栏自身不再铺不透明背景。没有采样源时退到实心条，避免把纯色节点当成采样源
+ * （玻璃会退化成纯色块）。
  */
 @Composable
 fun CouiFloatingBar(
@@ -58,15 +70,18 @@ fun CouiFloatingBar(
     selectedKey: Any?,
     onSelect: (Any) -> Unit,
     modifier: Modifier = Modifier,
+    visible: Boolean = true,
+    backdrop: CouiBodyBackdropHandle? = null,
 ) {
     if (items.isEmpty()) return
     val index = couiBarSelectedIndex(items.map { it.key }, selectedKey)
     // COUI 底栏要求选中下标必须有效，未命中时回落到首项，避免 require 崩溃。
     val selectedIndex = if (index in items.indices) index else 0
-    if (Build.VERSION.SDK_INT >= 34) {
-        CouiFloatingBarFloating(items, selectedIndex, onSelect, modifier)
+    val resolvedBackdrop = backdrop?.backdrop
+    if (Build.VERSION.SDK_INT >= 34 && resolvedBackdrop != null) {
+        CouiFloatingBarFloating(items, selectedIndex, onSelect, visible, resolvedBackdrop, modifier)
     } else {
-        CouiFloatingBarFlat(items, selectedIndex, onSelect, modifier)
+        CouiFloatingBarFlat(items, selectedIndex, onSelect, visible, modifier)
     }
 }
 
@@ -76,23 +91,21 @@ private fun CouiFloatingBarFloating(
     items: List<CouiBarItem>,
     selectedIndex: Int,
     onSelect: (Any) -> Unit,
+    visible: Boolean,
+    backdrop: CouiBackdrop,
     modifier: Modifier,
 ) {
-    // 底栏材质要采样同级不透明源；与分类栏同样自备一块页面底色节点。
-    val backdrop = rememberCouiBackdrop()
     val scheme = CouiTheme.colorScheme
-    Box(modifier.fillMaxWidth()) {
-        Box(Modifier.matchParentSize().couiBackdrop(backdrop).background(scheme.background))
-        NavigationBar(
-            modifier = Modifier.fillMaxWidth(),
-            backdrop = backdrop,
-            items = items.map { CouiNavigationItem(title = it.label, icon = it.icon) },
-            selectedIndex = selectedIndex,
-            selectedColor = scheme.accent,
-            unselectedColor = scheme.onSurfaceVariant,
-            onSelection = { index -> onSelect(items[index].key) },
-        )
-    }
+    NavigationBar(
+        modifier = modifier.fillMaxWidth(),
+        backdrop = backdrop,
+        items = items.map { CouiNavigationItem(title = it.label, icon = it.icon) },
+        selectedIndex = selectedIndex,
+        visible = visible,
+        selectedColor = scheme.accent,
+        unselectedColor = scheme.onSurfaceVariant,
+        onSelection = { index -> onSelect(items[index].key) },
+    )
 }
 
 @Composable
@@ -100,13 +113,23 @@ private fun CouiFloatingBarFlat(
     items: List<CouiBarItem>,
     selectedIndex: Int,
     onSelect: (Any) -> Unit,
+    visible: Boolean,
     modifier: Modifier,
 ) {
     val scheme = CouiTheme.colorScheme
     val dark = CouiTheme.isDark
+    // 实心降级条没有库内显隐动画：隐藏时整条移出窗口底部，只改放置位置、不改测量高度。
+    val slideFraction by animateFloatAsState(
+        targetValue = if (visible) 0f else 1f,
+        label = "couiBottomBarSlide",
+    )
+    var heightPx by remember { mutableIntStateOf(0) }
     Row(
         modifier = modifier
             .fillMaxWidth()
+            // 量在位移之前：位移只改放置，量到的仍是含系统栏留白的完整高度。
+            .onSizeChanged { size -> heightPx = size.height }
+            .offset { IntOffset(0, (slideFraction * heightPx).roundToInt()) }
             // API 34 以下的实心降级条没有 COUI NavigationBar 的内建手势避让，这里补上。
             .navigationBarsPadding()
             .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space16)

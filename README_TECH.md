@@ -1021,7 +1021,9 @@ var dialog by remember { mutableStateOf<DownloadDialog?>(null) }
 | 页面壳 | 顶栏背景延伸到状态栏下、顶栏内容在状态栏下留白：HyperOS 由 `HanimeTopAppBar` 的 `windowInsetsPadding(WindowInsets.statusBars)`、ColorOS 由 COUI `TopAppBar` 的 `windowInsetsPadding(systemBars ∪ displayCutout)` 完成。因此 content 的 `PaddingValues.top` 已含状态栏与顶栏高度，`PaddingValues.bottom` 已含导航栏留白 | `ui/component/appbar/HanimeScaffold.kt`、`ui/coui/component/CouiScaffold.kt` |
 | 页面正文 | 把页面壳的 `PaddingValues` 折进内容根或滚动节点的 `contentPadding`（不再套在外层 `padding` 上），底部再叠加 `LocalNavigationSuiteBottomInset`，内容才能滚到浮层底栏之下 | 各页面 |
 
-- 底栏浮层：`MainActivityScaffold` 用 `onSizeChanged` 在压缩之前量出底栏真实高度，减去系统导航栏留白后经 `LocalNavigationSuiteBottomInset: Dp` 下发给页面；隐藏动画期间只记最大值，避免正文随动画逐帧重排。未显示底栏（详情页、导航轨布局）时为 `0.dp`。
+- 底栏浮层：`MainActivityScaffold` 用 `onSizeChanged` 量出底栏真实高度，减去系统导航栏留白后经 `LocalNavigationSuiteBottomInset: Dp` 下发给页面。底栏显隐只改放置（ColorOS 用库 `NavigationBar(visible)`，HyperOS 用整条 `offset` 位移），不改测量高度，因此正文不随动画逐帧重排；下发值只记最大值。未显示底栏（详情页、导航轨布局）时为 `0.dp`。
+- 玻璃采样源：ColorOS 底栏的 `CouiBackdrop` 源挂在正文层（`ScaffoldContent`），底栏只当消费者；组件不再自铺不透明采样节点，否则玻璃会退化为纯色。
+- IME 避让：由输入栏组件在自身根节点消费（`CommentReplyBar` 的 `imePadding`、`CouiCommentReplyBar` 的 `rememberCouiImeInsets`），页面不再叠加，否则双倍留白。
 - 页面代码不手写 `statusBarsPadding` / `navigationBarsPadding`。例外只有三类，且必须在调用处写清理由：独立 Activity；独立窗口（`Dialog`，如全屏图片查看器 `PreviewImageViewer`）；自绘顶栏、自管整页版式或本身就是窗口底缘的组件（首页 `HomePageTopBar`、搜索页 `SearchAppBar`、播放页 `VideoRouteHostScreen`、内容库双栏列表栏、ColorOS API 34 以下的底栏降级条 `CouiFloatingBar`）。
 - 同一子树重复让出系统栏只会得到 0：`windowInsetsPadding` 系列会为后代消费 inset（播放页的 `VideoCollapsingHeader` 已让出状态栏与导航栏，其 tabs 内容再写一次就是死代码）。新增前先确认所在子树是否已经消费。
 - 改完的静态检查：`git grep -n "statusBarsPadding\|navigationBarsPadding" -- app/src/main/java` 逐条对照上表；`MainActivityScaffold` 内不得再出现 `padding(innerPadding)` 与 `consumeWindowInsets(innerPadding)`。
