@@ -24,6 +24,7 @@ import com.yenaly.han1meviewer.logic.model.HanimeVideo
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
+import com.yenaly.han1meviewer.ui.component.content.ErrorContent
 import com.yenaly.han1meviewer.ui.component.content.LoadingContent
 import com.yenaly.han1meviewer.ui.comment.screen.ChildCommentScreen
 import com.yenaly.han1meviewer.ui.comment.screen.CommentMessage
@@ -43,6 +44,7 @@ import top.yukonga.miuix.kmp.window.WindowBottomSheet
 fun RenderVideoIntroductionContent(
     videoCode: String,
     viewModel: VideoViewModel,
+    onRetry: () -> Unit,
     fromDownload: Boolean,
     hideRelatedInIntro: Boolean,
     pendingDownloadPrompt: DownloadPromptState?,
@@ -84,7 +86,9 @@ fun RenderVideoIntroductionContent(
             introFirstVisibleItemIndex = introScrollState.firstVisibleItemIndex,
             introFirstVisibleItemScrollOffset = introScrollState.firstVisibleItemScrollOffset,
             downloadPrompt = pendingDownloadPrompt,
-            onRetry = { viewModel.getHanimeVideo(videoCode) },
+            // 重试必须带上 localUri：下载播放页丢了它就会退回远端地址 /
+            // 空 resLink，本地文件再也播不起来
+            onRetry = onRetry,
             onOpenVideo = onOpenVideo,
             onOpenArtist = onOpenArtist,
             onNavigateToSearch = { tag ->
@@ -151,6 +155,7 @@ fun RenderVideoIntroductionContent(
 fun RenderVideoRelatedContent(
     viewModel: VideoViewModel,
     onOpenVideo: (HanimeInfo) -> Unit,
+    onRetry: () -> Unit,
 ) {
     val videoState = viewModel.hanimeVideoStateFlow.collectAsStateWithLifecycle().value
     val video = viewModel.hanimeVideoFlow.collectAsStateWithLifecycle().value
@@ -164,6 +169,21 @@ fun RenderVideoRelatedContent(
                     contentAlignment = Alignment.Center,
                 ) {
                     LoadingContent()
+                }
+            }
+
+            // 加载失败时 hanimeVideoFlow 仍为 null，直接落到空态会显示
+            // 「这里是空空的」——先给出错误与重试入口，与简介 Tab 一致
+            video == null && videoState is PageState.Error -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ErrorContent(
+                        title = stringResource(R.string.load_failed_retry),
+                        message = videoState.throwable.message,
+                        onRetry = onRetry,
+                    )
                 }
             }
 
@@ -258,6 +278,9 @@ fun RenderVideoCommentContent(
         }
     }
 
+    // 评论或回复提交中：输入栏发送按钮置灰，避免重复提交（T-g-08）
+    val isPosting by viewModel.isPosting.collectAsStateWithLifecycle()
+
     HanimeTheme {
         // 评论数据请求与角标收集已上提到 VideoRouteContent：
         // 评论页不随播放页进场预组合，请求在 tabs 层进场即发出。
@@ -281,6 +304,7 @@ fun RenderVideoCommentContent(
                     postReplyStateFlow = viewModel.postReplyFlow,
                     commentLikeStateFlow = viewModel.commentLikeFlow,
                     reportReasons = viewModel.reportReason,
+                    isSubmitting = isPosting,
                     isAlreadyLogin = isAlreadyLogin,
                     onRefresh = { viewModel.getCommentReply(currentChildCommentId) },
                     onReply = { _, text ->
@@ -327,7 +351,7 @@ fun RenderVideoCommentContent(
             onCommentLikeSuccess = viewModel::handleCommentLike,
             currentSortType = viewModel.currentSortType,
             reportReasons = viewModel.reportReason,
-            isPreviewCommentPrefetched = false,
+            isSubmitting = isPosting,
             isAlreadyLogin = isAlreadyLogin,
             onRefresh = { viewModel.getComment(VIDEO_COMMENT_PREFIX, videoCode) },
             onReply = { comment, text ->

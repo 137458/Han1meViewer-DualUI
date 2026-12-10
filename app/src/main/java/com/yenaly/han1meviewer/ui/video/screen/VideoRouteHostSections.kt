@@ -115,7 +115,7 @@ internal fun VideoTabsHost(
  * 全屏覆盖层：后声明，天然覆盖其它内容。
  *
  * 过渡：从小窗矩形扩展到全屏（退出反向收缩），进度仅在 draw 阶段读取；
- * 小窗矩形来自 PiP 用途的 `windowBounds`，若其不在当前屏内
+ * 小窗矩形来自宿主只在非全屏时写入的 `smallWindowBounds`，若其不在当前屏内
  * （如全屏同时发生了旋转）则退化为纯淡入淡出。
  */
 @Composable

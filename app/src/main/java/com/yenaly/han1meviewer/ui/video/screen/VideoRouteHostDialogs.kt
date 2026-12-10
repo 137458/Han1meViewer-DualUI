@@ -45,6 +45,14 @@ internal fun EditHKeyframeDialog(
                 initialValue = keyframe.position.toString(),
                 keyboardType = KeyboardType.Number,
                 inputFilter = { it.isDigit() },
+                // 超长数字会让 toLongOrNull() 返回 null：就地说明原因，别让用户以为改成功（T-g-12）
+                errorText = { value ->
+                    if (value.toLongOrNull() == null) {
+                        activity.getString(R.string.component_audit_invalid_position)
+                    } else {
+                        null
+                    }
+                },
             ),
             TextInputField(
                 label = activity.getString(R.string.prompt),
@@ -53,9 +61,12 @@ internal fun EditHKeyframeDialog(
         ),
         confirmText = activity.getString(R.string.confirm),
         dismissText = activity.getString(R.string.cancel),
+        // 位置非法时禁用「确认」，配合输入框下方的错误提示；不再静默回退旧值（T-g-12）
+        confirmEnabled = { values ->
+            values.getOrNull(0)?.toLongOrNull() != null
+        },
         onConfirm = { values ->
-            val pos = values.getOrElse(0) { keyframe.position.toString() }
-                .toLongOrNull() ?: keyframe.position
+            val pos = values.getOrNull(0)?.toLongOrNull() ?: return@TextInputDialog
             val prompt = values.getOrElse(1) { keyframe.prompt.orEmpty() }
             onConfirm(pos, prompt)
         },

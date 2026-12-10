@@ -129,6 +129,7 @@ fun VideoRouteContent(
                     RenderVideoIntroductionContent(
                         videoCode = videoCode,
                         viewModel = videoViewModel,
+                        onRetry = onRetry,
                         fromDownload = fromDownload,
                         hideRelatedInIntro = hostUiState.hideRelatedInIntro,
                         pendingDownloadPrompt = pendingDownloadPrompt,
@@ -158,6 +159,7 @@ fun VideoRouteContent(
                     RenderVideoRelatedContent(
                         viewModel = videoViewModel,
                         onOpenVideo = onOpenVideo,
+                        onRetry = onRetry,
                     )
                 }
 

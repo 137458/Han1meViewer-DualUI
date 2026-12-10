@@ -153,7 +153,7 @@ internal fun PlaylistBottomSheet(
     // 本列表以 videoCode 为 LazyColumn key，重复条目会抛
     // IllegalArgumentException: Key "xxx" was already used，先按 videoCode 去重。
     val uniquePlaylistVideos = remember(playlist) {
-        playlist.video.distinctBy { it.videoCode }
+        dedupePlaylistVideos(playlist.video)
     }
     val playingIndex = remember(uniquePlaylistVideos) {
         uniquePlaylistVideos.indexOfFirst { it.isPlaying }.coerceAtLeast(0)
@@ -188,7 +188,12 @@ internal fun PlaylistBottomSheet(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = stringResource(R.string.blank_brackets, playlist.video.size),
+                            // 条数与列表同源：用去重后的数量，否则服务端返回重复
+                            // videoCode 时标题写 ( 12 ) 而实际只渲染 11 条
+                            text = stringResource(
+                                R.string.blank_brackets,
+                                uniquePlaylistVideos.size,
+                            ),
                             style = MiuixTheme.textStyles.title4,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
@@ -348,3 +353,12 @@ internal fun PlaylistBottomSheet(
         }
     }
 }
+
+/**
+ * 合集列表按 videoCode 去重，保留首次出现顺序。
+ *
+ * 列表渲染的 key 与标题条数都取自同一份结果，避免服务端返回重复条目时
+ * 「标题写 ( 12 )、实际只渲染 11 条」。
+ */
+internal fun dedupePlaylistVideos(videos: List<HanimeInfo>): List<HanimeInfo> =
+    videos.distinctBy { it.videoCode }

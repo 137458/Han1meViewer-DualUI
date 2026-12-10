@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -190,8 +191,10 @@ internal fun MetaSection(
     fromDownload: Boolean,
     onRateVideo: (Boolean) -> Unit,
 ) {
+    // 下载页没有真实观看数（原先写死 "0721次" 假数据），整项跳过；
+    // 上传时间缺失时连图标一起隐藏，避免只剩一个孤立时钟
     val viewsText = if (fromDownload) {
-        stringResource(R.string.s_view_times, "0721")
+        null
     } else {
         DisplayTextLocalizer.localizeViews(video.views.toString())
     }
@@ -210,29 +213,33 @@ internal fun MetaSection(
                 onRateVideo = onRateVideo,
             )
         }
-        MetaInfoItem(
-            icon = {
-                Icon(
-                    imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.8f)
-                )
-            },
-            text = viewsText,
-        )
+        if (viewsText != null) {
+            MetaInfoItem(
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.8f)
+                    )
+                },
+                text = viewsText,
+            )
+        }
 
-        MetaInfoItem(
-            icon = {
-                Icon(
-                    imageVector = Icons.Rounded.Schedule,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.8f)
-                )
-            },
-            text = uploadTime,
-        )
+        if (uploadTime.isNotBlank()) {
+            MetaInfoItem(
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Schedule,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.8f)
+                    )
+                },
+                text = uploadTime,
+            )
+        }
     }
 }
 
@@ -242,7 +249,8 @@ private fun MetaInfoItem(
     text: String,
 ) {
     Row(
-        modifier = Modifier.height(32.dp),
+        // 精确 32dp 会在 fontScale ≥ 1.3 时把 body2 文字裁掉，改下限后随字号撑开
+        modifier = Modifier.heightIn(min = 32.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -287,16 +295,17 @@ private fun VideoRatingButtons(
     )
 
     val dislikeLabel = stringResource(R.string.dislike)
-    // 点赞/点踩整体抬到 48dp：点踩原先只有 34×32dp，低于无障碍触达下限
+    // 点赞/点踩整体抬到 48dp：点踩原先只有 34×32dp，低于无障碍触达下限。
+    // 用 heightIn 下限而不是精确高度：fontScale ≥ 1.3 时精确约束会裁字
     Row(
         modifier = Modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(24.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier = Modifier
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp))
                 .background(likeContainerColor)
                 .combinedClickable(onClick = { onRateVideo(true) })

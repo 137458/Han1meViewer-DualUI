@@ -49,6 +49,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -211,8 +212,18 @@ fun VideoRouteHostScreen(
     /** 是否处于 PiP。 */
     val isInPipMode = hostUiState.isInPipMode
 
-    /** 播放器在窗口中的位置（PiP sourceRectHint 用）。 */
+    /** 播放器在窗口中的位置（PiP sourceRectHint 用；全屏时为覆盖层矩形）。 */
     var playerWindowBounds by remember {
+        mutableStateOf(Rect(Offset.Zero, Offset.Zero))
+    }
+
+    /**
+     * 小窗（非全屏）矩形：全屏过渡的起点/终点。
+     *
+     * 必须与 [playerWindowBounds] 分开：全屏覆盖层里的 PlayerSlot 也会回报位置，
+     * 写进同一个状态会把「小窗矩形」改写成全屏矩形，退出全屏的反向收缩就失去起点。
+     */
+    var smallWindowBounds by remember {
         mutableStateOf(Rect(Offset.Zero, Offset.Zero))
     }
 
@@ -224,7 +235,7 @@ fun VideoRouteHostScreen(
 
     // ---------------- 全屏切换过渡 ----------------
     //
-    // 覆盖层从小窗矩形（playerWindowBounds，与 PiP sourceRectHint 同源）
+    // 覆盖层从小窗矩形（smallWindowBounds，只由非全屏槽位写入）
     // 扩展/收缩到全屏；动画期间小窗槽位保持黑色占位，surface 由 movableContent
     // 留在覆盖层，动画结束后才归还小窗，避免画面闪跳。进度只在 graphicsLayer
     //（draw 阶段）读取，不引发逐帧重组。
@@ -717,7 +728,12 @@ fun VideoRouteHostScreen(
             isFullscreen = fullscreen,
             keyframeEntity = keyframeEntity,
             modifier = modifier
-                .onGloballyPositioned { playerWindowBounds = it.boundsInRoot() },
+                .onGloballyPositioned {
+                    val bounds = it.boundsInRoot()
+                    playerWindowBounds = bounds
+                    // 全屏覆盖层里的 PlayerSlot 不写小窗矩形，否则过渡起点被覆盖
+                    if (!fullscreen) smallWindowBounds = bounds
+                },
             videoInfoLoading = videoInfoLoading,
             onBack = {
                 if (fullscreen) exitFullscreen()
@@ -735,7 +751,12 @@ fun VideoRouteHostScreen(
             onNoVideoUrl = { currentOnNoVideoUrl() },
             onAddHKeyframeAt = { positionMs ->
                 if (!controller.isPlaying) {
-                    dialog = HostDialog.AddKeyframe(positionMs, videoTitle ?: "Untitled")
+                    // 标题在 PageState.Success 之前为 null，写死英文 'Untitled' 会被
+                    // appendHKeyframe 持久化成关键帧标题；改成本地化兜底文案
+                    dialog = HostDialog.AddKeyframe(
+                        positionMs,
+                        videoTitle ?: activity.getString(R.string.player_audit_untitled_video),
+                    )
                 } else {
                     GlobalToasts.show(
                         activity.getString(R.string.pause_then_long_press),
@@ -764,17 +785,30 @@ fun VideoRouteHostScreen(
     }
 
     // 播放器高度（px，沿用 VideoHostUiState.playerHeightDp 的像素语义）
+    //
+    // 窗口尺寸必须来自快照状态才会随旋转/分屏重组：appScreenWidth/appScreenHeight
+    // 是普通取值，不进效应键，旋转后旧高度会一直留着。
+    // LocalWindowInfo.containerSize 在首帧可能仍是 0，回退到 displayMetrics 视口。
+    val windowSize = LocalWindowInfo.current.containerSize
+    val screenWidthPx = windowSize.width.takeIf { it > 0 } ?: appScreenWidth
+    val screenHeightPx = windowSize.height.takeIf { it > 0 } ?: appScreenHeight
     // 竖屏小窗高度上限：屏高的 60%——竖屏/方形视频按宽换算的高度会超过
     // 屏高（如 1080x1920 → 宽×1.78），点播放瞬间会撑满整个页面
-    val maxSmallWindowHeightPx = (appScreenHeight * 0.6f).toInt()
-    LaunchedEffect(isInPipMode, isSidePaneCollapsed, showSplitLayout) {
+    val maxSmallWindowHeightPx = (screenHeightPx * 0.6f).toInt()
+    LaunchedEffect(
+        isInPipMode,
+        isSidePaneCollapsed,
+        showSplitLayout,
+        screenWidthPx,
+        screenHeightPx,
+    ) {
         if (isInPipMode) return@LaunchedEffect
         val height = if (showSplitLayout) {
             if (isSidePaneCollapsed) 500.dpToPx else 400.dpToPx
         } else {
             // 竖屏（折叠布局）的基础高度按屏宽 16:9、下限 250dp：
             // 平板竖屏不再显矮，手机维持原值；起播后由视频真实比例覆盖
-            minOf(maxOf(250.dpToPx, appScreenWidth * 9 / 16), maxSmallWindowHeightPx)
+            minOf(maxOf(250.dpToPx, screenWidthPx * 9 / 16), maxSmallWindowHeightPx)
         }
         if (hostUiState.playerHeightDp != height) {
             viewModel.setPlayerHeightDp(height)
@@ -791,12 +825,22 @@ fun VideoRouteHostScreen(
 
     // 手机折叠布局：视频加载后按「宽满屏」的比例调整小窗高度（对齐旧版 JZVD resize 行为），
     // 同样受 60% 屏高上限约束
-    LaunchedEffect(playerUiState.videoWidth, playerUiState.videoHeight, showSplitLayout, isInPipMode) {
+    // 键里带窗口尺寸与 isFullscreen：全屏中旋转时本效应被 isFullscreen 挡住，
+    // 只有退出全屏（isFullscreen 变化）才会按新窗口重算小窗高度
+    LaunchedEffect(
+        playerUiState.videoWidth,
+        playerUiState.videoHeight,
+        showSplitLayout,
+        isInPipMode,
+        isFullscreen,
+        screenWidthPx,
+        screenHeightPx,
+    ) {
         val w = playerUiState.videoWidth
         val h = playerUiState.videoHeight
         if (w > 0 && h > 0 && !showSplitLayout && !isFullscreen && !isInPipMode) {
             viewModel.setPlayerHeightDp(
-                minOf(appScreenWidth * h / w, maxSmallWindowHeightPx)
+                minOf(screenWidthPx * h / w, maxSmallWindowHeightPx)
             )
         }
     }
@@ -1015,12 +1059,12 @@ fun VideoRouteHostScreen(
 
         // 全屏覆盖层（后声明，天然覆盖其它内容）。
         // 过渡：从小窗矩形扩展到全屏（退出反向收缩），进度仅在 draw 阶段读取；
-        // 小窗矩形来自 PiP 用途的 playerWindowBounds，若其不在当前屏内
+        // 小窗矩形来自 smallWindowBounds（只由非全屏槽位写入），若其不在当前屏内
         // （如全屏同时发生了旋转）则退化为纯淡入淡出。
         if (showFullscreenOverlay) {
             VideoFullscreenOverlay(
                 animation = fullscreenAnim,
-                windowBounds = playerWindowBounds,
+                windowBounds = smallWindowBounds,
             ) {
                 PlayerSlot(modifier = Modifier.fillMaxSize(), fullscreen = true)
             }
