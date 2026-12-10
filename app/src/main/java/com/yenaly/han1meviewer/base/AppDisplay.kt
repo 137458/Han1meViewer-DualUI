@@ -1,5 +1,6 @@
 package com.yenaly.han1meviewer.base
 
+import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.util.DisplayMetrics
@@ -57,6 +58,25 @@ object AppDisplayDensity {
     /** 窗口占屏宽达到该比例才视为全屏，避免分屏 / 小窗 / 画中画被误压 density。 */
     private const val FULLSCREEN_RATIO = 0.9f
 
+    /**
+     * 真实窗口像素宽度：density 判定的唯一入口。
+     *
+     * 必须传窗口来源的 context（Activity、Compose 的 `LocalContext`）：分屏 / 小窗 /
+     * 画中画下它 configuration 的 `screenWidthDp` 就是窗口自身宽度。`Resources.getSystem()`
+     * 是整屏口径，按它判定会让弹窗与主内容得到不同的 density。
+     */
+    fun windowWidthPx(context: Context): Int = windowWidthPx(
+        configuration = context.resources.configuration,
+        density = context.resources.displayMetrics.density,
+    )
+
+    /** [windowWidthPx] 的换算部分：窗口 dp 宽度 × 当前 density，缺值时返回 0。 */
+    fun windowWidthPx(configuration: Configuration, density: Float): Int {
+        val widthDp = configuration.screenWidthDp
+        if (density <= 0f || widthDp == Configuration.SCREEN_WIDTH_DP_UNDEFINED) return 0
+        return (widthDp * density).roundToInt()
+    }
+
     fun resolve(
         currentDensity: Float,
         windowWidthPx: Int,
@@ -79,11 +99,15 @@ object AppDisplayDensity {
      * Compose 层的 `LocalDensity` 覆盖跨不过窗口边界，只能在 Configuration 里改。
      * 同时按新密度换算 dp 字段，保持 Configuration 与窗口一致。
      *
+     * [windowWidthPx] 必须由调用方给出真实窗口宽度（见 [windowWidthPx]），不在这里按
+     * `screenWidthDp` 反推：独立窗口的底配置是整屏口径，反推会把分屏 / 小窗 / 画中画当全屏。
+     *
      * @return [config] 是否被修改
      */
     fun applyTo(
         config: Configuration,
         metrics: DisplayMetrics,
+        windowWidthPx: Int,
         displayWidthPx: Int,
         enabled: Boolean,
     ): Boolean {
@@ -93,7 +117,7 @@ object AppDisplayDensity {
         val systemDensity = metrics.density
         val targetDensity = resolve(
             currentDensity = systemDensity,
-            windowWidthPx = (config.screenWidthDp * systemDensity).roundToInt(),
+            windowWidthPx = windowWidthPx,
             displayWidthPx = displayWidthPx,
             enabled = true,
         )
@@ -101,7 +125,8 @@ object AppDisplayDensity {
 
         val scale = systemDensity / targetDensity
         config.densityDpi = (targetDensity * DisplayMetrics.DENSITY_DEFAULT).roundToInt()
-        config.screenWidthDp = (config.screenWidthDp * scale).roundToInt()
+        // 按窗口像素宽度反算，写入后 dp × density 仍是窗口宽度，回读配置不会逐次漂移
+        config.screenWidthDp = (windowWidthPx / targetDensity).roundToInt()
         if (config.screenHeightDp != Configuration.SCREEN_HEIGHT_DP_UNDEFINED) {
             config.screenHeightDp = (config.screenHeightDp * scale).roundToInt()
         }

@@ -55,10 +55,12 @@ object AppLocale {
         // 系统字体缩放限幅
         config.fontScale = AppFontScale.resolve(config.fontScale, Preferences.appFontScale)
 
-        // 「显示大小」兼容：写进 Configuration 才能让独立窗口共用同一 density
+        // 「显示大小」兼容：写进 Configuration 才能让独立窗口共用同一 density。
+        // 窗口宽度与 Theme.kt 共用 AppDisplayDensity.windowWidthPx，取传入 context 的窗口配置。
         AppDisplayDensity.applyTo(
             config = config,
             metrics = context.resources.displayMetrics,
+            windowWidthPx = AppDisplayDensity.windowWidthPx(context),
             displayWidthPx = displayRealWidthPx(),
             enabled = Preferences.ignoreSystemDisplaySize,
         )
@@ -80,9 +82,12 @@ object AppLocale {
         config.setLocale(localeFor(language) ?: systemLocale())
         config.fontScale = AppFontScale.resolve(systemConfig.fontScale, fontScalePref)
 
+        // 配置底是系统口径（语言 / 字体 / 密度都用未被覆盖过的值，重复调用不叠加），
+        // 但窗口宽度必须取自传入的窗口 context：分屏 / 小窗 / 画中画不能按整屏判定。
         AppDisplayDensity.applyTo(
             config = config,
             metrics = Resources.getSystem().displayMetrics,
+            windowWidthPx = AppDisplayDensity.windowWidthPx(context),
             displayWidthPx = displayRealWidthPx(),
             enabled = Preferences.ignoreSystemDisplaySize,
         )

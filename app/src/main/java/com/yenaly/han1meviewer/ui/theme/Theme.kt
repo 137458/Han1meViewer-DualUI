@@ -174,13 +174,18 @@ fun HanimeTheme(
         // 被 AppLocale.wrap 调整过的 density，这样开/关设置时不会叠加。
         // 折叠 / 分屏等不重建 Activity 的窗口尺寸变化也在这里刷新。
         BoxWithConstraints {
+            // 窗口宽度与 AppLocale.wrap / wrapForRuntime 共用 AppDisplayDensity.windowWidthPx：
+            // 分屏 / 小窗 / 画中画下主内容与 Dialog/Popup/BottomSheet 的判定输入是同一个窗口宽度。
+            val windowWidthPx = remember(LocalConfiguration.current) {
+                AppDisplayDensity.windowWidthPx(baseContext)
+            }
             val resolvedDensity = if (compatEnabled) {
                 val displayWidthPx = remember(LocalConfiguration.current) {
                     displayRealWidthPx()
                 }
                 AppDisplayDensity.resolve(
                     currentDensity = systemMetrics.density,
-                    windowWidthPx = constraints.maxWidth,
+                    windowWidthPx = windowWidthPx,
                     displayWidthPx = displayWidthPx,
                     enabled = true,
                 )
