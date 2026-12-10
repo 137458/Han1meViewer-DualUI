@@ -21,6 +21,7 @@ internal data class AdvancedSearchParams(
     val month: Int? = null,
     val duration: String? = null,
     val tags: Set<SearchOption> = emptySet(),
+    val brands: Set<SearchOption> = emptySet(),
 )
 
 /**
@@ -42,6 +43,7 @@ internal fun parseAdvancedSearchParams(json: String?): AdvancedSearchParams? {
             "MONTH" -> result.copy(month = value.toIntOrNull())
             "DURATION" -> result.copy(duration = value)
             "TAGS" -> result.copy(tags = value.toSearchOptionSet())
+            "BRANDS" -> result.copy(brands = value.toSearchOptionSet())
             else -> result
         }
     }
@@ -63,5 +65,9 @@ internal fun AdvancedSearchParams.applyTo(viewModel: SearchViewModel) {
     if (tags.isNotEmpty()) {
         viewModel.tagMap.clear()
         viewModel.tagMap.put(0, tags)
+    }
+    if (brands.isNotEmpty()) {
+        viewModel.brandMap.clear()
+        viewModel.brandMap.put(0, brands)
     }
 }

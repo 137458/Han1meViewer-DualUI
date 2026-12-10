@@ -55,4 +55,26 @@ class AdvancedSearchParamsTest {
         assertNull(parseAdvancedSearchParams(""))
         assertNull(parseAdvancedSearchParams("not a json"))
     }
+
+    @Test
+    fun `parses brands into search options`() {
+        val params = parseAdvancedSearchParams("""{"brands":"studio-a,studio-b"}""")
+        assertNotNull(params)
+        assertEquals(setOf("studio-a", "studio-b"), params!!.brands.map { it.searchKey }.toSet())
+    }
+
+    @Test
+    fun `keeps tags and brands side by side`() {
+        val params = parseAdvancedSearchParams("""{"tags":"milf","brands":"studio-a"}""")
+        assertNotNull(params)
+        assertEquals(setOf("milf"), params!!.tags.map { it.searchKey }.toSet())
+        assertEquals(setOf("studio-a"), params.brands.map { it.searchKey }.toSet())
+    }
+
+    @Test
+    fun `deep link without brands yields an empty brand set`() {
+        val params = parseAdvancedSearchParams("""{"tags":"milf"}""")
+        assertNotNull(params)
+        assertTrue(params!!.brands.isEmpty())
+    }
 }
