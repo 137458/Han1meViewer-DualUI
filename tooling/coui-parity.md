@@ -166,3 +166,17 @@
 - EX-RAIL-01：COUI 无侧向导航组件，宽屏侧轨为自写薄轨，仅复用库内已核实的令牌与反馈 API；不含库内展开/收起按钮，展开态只由窗口宽度决定。
 - EX-ACT-01：`LoginActivity` / `CloudflareActivity` / `ManualInputCookiesActivity` 为独立 Activity，整屏外壳由各自 Screen 内的 `HanimeScaffold` 承担，暂未 COUI 化；套壳不影响登录 WebView、Cookie 写入与 Cloudflare 探测。
 
+## 2026-12-11 批次三收尾记录（补充上节）
+
+- **视频页（VideoRoute）**：展开态播放器顶栏在全屏与展开两态均已 COUI 化（`ui/coui/page/video/CouiVideoPlayerTopBar.kt`），下载画质与下载确认弹层亦已 COUI 化（`CouiVideoDownloadDialogs.kt`）；下载表单状态抽为 `DownloadConfirmForm`，两套皮肤共享业务逻辑。因此 D-1 的缺口只剩「真机截图未出」。
+- **网络与下载设置**：ColorOS 正文已补齐（`CouiNetworkSettingsBody` / `CouiDownloadSettingsBody`），8 个设置分类在 ColorOS 下全部走 COUI 行式排版。
+- **材质契约**：页面根的 `CouiWindowBackdrop` 统一建立窗口采样源，弹层侧用 `rememberCouiWindowBackdrop()` + `rememberCouiDialogMaterial()`；库材质门槛 33，应用侧浮动组件降级阈值统一为 `CouiMaterialTier.FLOATING_MIN_SDK = 34`。
+
+### 例外登记（续）
+
+- EX-ICON-03：`CouiIcons` 无 Home 字形，ColorOS 全屏播放器顶栏的「回首页」沿用 Material `Icons.Outlined.Home`；电量指示改用 `CouiIcons.Filled.Battery`，不再按电量分级取字形。
+- EX-SEG-01：库 `SegmentedControl` 为 `@RequiresApi(34)` 且换上后是等宽分段的视觉改版（涉及 7 处），本批保留 `CouiChipRow`，待设计确认后统一。
+- EX-BLUR-01：`miuix-blur` 的 minSdk 为 33，与应用 minSdk 31 冲突，HyperOS 皮肤暂不引入模糊，需决策是否提升 minSdk。
+- EX-DLG-01：COUI `Dialog` 要求至少一个动作行，`LoadingDialog` 无标题/无按钮/无确定进度，故「带按钮的加载弹窗」与「确定进度加载弹窗」在 ColorOS 下退化为单行文案的加载弹窗（`CouiLoadingDialog`）。
+
+
