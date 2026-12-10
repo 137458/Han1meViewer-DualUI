@@ -374,6 +374,7 @@ internal fun couiSortLabel(type: CommentSortType): String = stringResource(
         CommentSortType.EARLIEST -> R.string.sort_by_oldest
         CommentSortType.MOST_REPLY -> R.string.sort_by_replies
         CommentSortType.MOST_LIKES -> R.string.sort_most_likes
-        CommentSortType.MOST_DISLIKES -> R.string.sort_most_dislikes
+        // 数据模型没有踩数，实际按赞数升序；文案与 HyperOS 侧统一为「最少赞」（T-e-06）
+        CommentSortType.MOST_DISLIKES -> R.string.comment_audit_sort_least_likes
     }
 )
