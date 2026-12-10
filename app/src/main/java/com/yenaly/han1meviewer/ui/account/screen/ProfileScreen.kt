@@ -185,11 +185,17 @@ private fun ProfileHeaderCard(
     onLongClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(32.dp)
+    // 长按登出没有任何可见入口，只能靠读屏的「长按」动作说明兜底
+    val logoutHint = stringResource(R.string.long_press_to_logout)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            .combinedClickable(
+                onClick = onClick,
+                onLongClickLabel = logoutHint,
+                onLongClick = onLongClick,
+            ),
         shape = shape,
         color = MiuixTheme.colorScheme.primaryContainer,
         shadowElevation = 2.dp,

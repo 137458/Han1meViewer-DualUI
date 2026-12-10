@@ -387,50 +387,62 @@ internal fun ActionSection(
     onCopyShareText: () -> Unit,
     onOpenWebPage: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        VideoActionButton(
-            iconRes = R.drawable.ic_baseline_check_circle_24,
-            label = stringResource(R.string.quick_checkin),
-            onClick = onQuickCheckIn,
-        )
-        if (hasOriginalComic && onOpenOriginalComic != null) {
+    val longPressShareHint = stringResource(R.string.long_press_share_to_copy)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             VideoActionButton(
-                iconRes = R.drawable.ic_baseline_book,
-                label = stringResource(R.string.original_comic),
-                onClick = onOpenOriginalComic,
+                iconRes = R.drawable.ic_baseline_check_circle_24,
+                label = stringResource(R.string.quick_checkin),
+                onClick = onQuickCheckIn,
+            )
+            if (hasOriginalComic && onOpenOriginalComic != null) {
+                VideoActionButton(
+                    iconRes = R.drawable.ic_baseline_book,
+                    label = stringResource(R.string.original_comic),
+                    onClick = onOpenOriginalComic,
+                )
+            }
+            VideoActionButton(
+                iconRes = if (isFav) R.drawable.ic_baseline_favorite_24 else R.drawable.ic_baseline_favorite_border_24,
+                label = if (isFav) stringResource(R.string.liked) else stringResource(R.string.add_to_fav),
+                onClick = onToggleFavorite,
+            )
+            VideoActionButton(
+                iconRes = R.drawable.baseline_format_list_bulleted_24,
+                label = stringResource(R.string.add_to_playlist),
+                onClick = onManageMyList,
+            )
+            VideoActionButton(
+                iconRes = R.drawable.ic_baseline_download_24,
+                label = stringResource(R.string.download),
+                onClick = onDownload,
+            )
+            VideoActionButton(
+                iconRes = R.drawable.ic_baseline_share_24,
+                label = stringResource(R.string.share),
+                onClick = onShare,
+                onLongClickLabel = longPressShareHint,
+                onLongClick = onCopyShareText,
+            )
+            VideoActionButton(
+                iconRes = R.drawable.ic_baseline_language_24,
+                label = stringResource(R.string.jump_to_webpage),
+                onClick = onOpenWebPage,
             )
         }
-        VideoActionButton(
-            iconRes = if (isFav) R.drawable.ic_baseline_favorite_24 else R.drawable.ic_baseline_favorite_border_24,
-            label = if (isFav) stringResource(R.string.liked) else stringResource(R.string.add_to_fav),
-            onClick = onToggleFavorite,
-        )
-        VideoActionButton(
-            iconRes = R.drawable.baseline_format_list_bulleted_24,
-            label = stringResource(R.string.add_to_playlist),
-            onClick = onManageMyList,
-        )
-        VideoActionButton(
-            iconRes = R.drawable.ic_baseline_download_24,
-            label = stringResource(R.string.download),
-            onClick = onDownload,
-        )
-        VideoActionButton(
-            iconRes = R.drawable.ic_baseline_share_24,
-            label = stringResource(R.string.share),
-            onClick = onShare,
-            onLongClick = onCopyShareText,
-        )
-        VideoActionButton(
-            iconRes = R.drawable.ic_baseline_language_24,
-            label = stringResource(R.string.jump_to_webpage),
-            onClick = onOpenWebPage,
+        // 整排按钮里只有「分享」带长按动作；给 7 个都塞副标题会改高度、破坏对齐，
+        // 因此只保留 1 个长按并用一行可见文案说明
+        Text(
+            text = longPressShareHint,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.padding(start = 14.dp),
         )
     }
 }
@@ -441,6 +453,7 @@ private fun VideoActionButton(
     iconRes: Int,
     label: String,
     onClick: () -> Unit,
+    onLongClickLabel: String? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
     Column(
@@ -449,6 +462,7 @@ private fun VideoActionButton(
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
             .combinedClickable(
                 onClick = onClick,
+                onLongClickLabel = onLongClickLabel,
                 onLongClick = onLongClick,
             )
             .padding(horizontal = 10.dp, vertical = 8.dp),

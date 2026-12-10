@@ -28,6 +28,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -70,11 +72,19 @@ fun DownloadingItemCard(
     // 读屏播报「按钮」而双击毫无反应（T-g-01）。只保留长按删除这个隐藏快捷方式，
     // 真正的删除入口是卡片右侧的按钮。
     val currentOnDelete by rememberUpdatedState(onDelete)
+    // 长按删除是隐藏快捷方式，pointerInput 不带任何无障碍语义，这里补一个读屏可触发的长按动作
+    val deleteLongPressLabel = stringResource(R.string.delete)
     Card(
         modifier = modifier
             .fillMaxWidth()
             .pointerInput(Unit) {
                 detectTapGestures(onLongPress = { currentOnDelete() })
+            }
+            .semantics {
+                onLongClick(label = deleteLongPressLabel) {
+                    currentOnDelete()
+                    true
+                }
             },
         cornerRadius = 24.dp,
         insideMargin = PaddingValues(0.dp),

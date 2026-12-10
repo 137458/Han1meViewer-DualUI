@@ -349,6 +349,9 @@
     <string name="delete_history">刪除歷史記錄</string>
     <string name="sure_to_delete_all_histories">是否將影片觀看歷史記錄全部刪除🤔</string>
     <string name="long_press_to_delete_all_histories">長按可以刪除歷史記錄哦，右上角的刪除按鈕是負責刪除全部歷史記錄的！</string>
+    <string name="long_press_to_save_image">長按可以儲存圖片！</string>
+    <string name="long_press_to_rename_group">長按可以重新命名群組！</string>
+    <string name="long_press_to_logout">長按可以登出！</string>
     <string name="watch_history_total_count">共 %1$d 條記錄</string>
     <string name="watch_history_delete_all_title">清空歷史記錄</string>
     <string name="watch_history_clear_all">清空</string>

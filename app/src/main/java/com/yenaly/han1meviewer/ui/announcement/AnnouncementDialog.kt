@@ -41,6 +41,7 @@ import com.yenaly.han1meviewer.ui.home.saveImageToGallery
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -63,6 +64,7 @@ fun AnnouncementDialog(
     var saveImageConfirmVisible by remember { mutableStateOf(false) }
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
+    val saveImageHint = stringResource(R.string.long_press_to_save_image)
 
     WindowDialog(
         show = true,
@@ -108,6 +110,7 @@ fun AnnouncementDialog(
                             .height(180.dp)
                             .clip(RoundedCornerShape(currentSkinShapes().controlCorner))
                             .combinedClickable(
+                                onLongClickLabel = saveImageHint,
                                 onClick = { fullScreenImageVisible = true },
                                 onLongClick = { saveImageConfirmVisible = true },
                             ),
@@ -142,6 +145,7 @@ fun AnnouncementDialog(
                 modifier = Modifier
                     .fillMaxSize()
                     .combinedClickable(
+                        onLongClickLabel = saveImageHint,
                         onClick = { fullScreenImageVisible = false },
                         onLongClick = { saveImageConfirmVisible = true },
                     ),
@@ -159,8 +163,9 @@ fun AnnouncementDialog(
             dismissText = stringResource(R.string.cancel),
             onConfirm = {
                 saveImageConfirmVisible = false
-                scope.launch(Dispatchers.IO) {
-                    saveImageToGallery(context, imageUrl)
+                // 成功与失败提示由 saveImageToGallery 自己发，这里只负责切到 IO
+                scope.launch {
+                    withContext(Dispatchers.IO) { saveImageToGallery(context, imageUrl) }
                 }
             },
             onDismiss = { saveImageConfirmVisible = false },

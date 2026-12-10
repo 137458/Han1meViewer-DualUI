@@ -325,6 +325,9 @@ Some mirrors may not support login, may not share cookies, may fail verification
     <string name="delete_fav">Delete Favorite</string>
     <string name="attention">Attention!</string>
     <string name="long_press_to_cancel_fav">Long press to cancel favorite!</string>
+    <string name="long_press_to_save_image">Long press to save the image!</string>
+    <string name="long_press_to_rename_group">Long press to rename the group!</string>
+    <string name="long_press_to_logout">Long press to log out!</string>
     <string name="ok">Okay</string>
     <string name="modify_failed">Modification Failed</string>
     <string name="add_failed">Addition Failed</string>

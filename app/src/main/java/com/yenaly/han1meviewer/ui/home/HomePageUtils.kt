@@ -44,36 +44,50 @@ internal fun HomeCategory.toAdvancedSearchParams(): Map<String, String> = buildM
  * @param context 用于加载图片、访问 ContentResolver 和显示 Toast 的上下文
  * @param imageUrl 需要保存的图片地址
  */
-internal suspend fun saveImageToGallery(context: Context, imageUrl: String) {
+internal suspend fun saveImageToGallery(context: Context, imageUrl: String): Boolean {
     val loader = SingletonImageLoader.get(context)
     val request = ImageRequest.Builder(context)
         .data(imageUrl)
         .build()
-    val result = (loader.execute(request) as? SuccessResult)?.image
-    val bitmap = result?.toBitmap() ?: return
-    val filename = "IMG_${System.currentTimeMillis()}.jpg"
-    val fos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-            put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES)
+    val bitmap = (loader.execute(request) as? SuccessResult)?.image?.toBitmap()
+    // 取图失败、MediaStore 插入失败、输出流打不开、压缩失败都收敛成 false，
+    // 统一在这里出提示，调用方不必各自兜异常。
+    val saved = bitmap != null && runCatching {
+        val filename = "IMG_${System.currentTimeMillis()}.jpg"
+        val fos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
+                put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES)
+            }
+            val uri =
+                context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            uri?.let { context.contentResolver.openOutputStream(it) }
+        } else {
+            val file = File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                filename
+            )
+            withContext(Dispatchers.IO) {
+                FileOutputStream(file)
+            }
         }
-        val uri =
-            context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-        uri?.let { context.contentResolver.openOutputStream(it) }
-    } else {
-        val file = File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-            filename
-        )
-        withContext(Dispatchers.IO) {
-            FileOutputStream(file)
-        }
-    }
-    fos?.use { bitmap.compress(Bitmap.CompressFormat.JPEG, 100, it) }
+        fos?.use { bitmap.compress(Bitmap.CompressFormat.JPEG, 100, it) } ?: false
+    }.getOrDefault(false)
     withContext(Dispatchers.Main) {
-        GlobalToasts.show(context.getString(R.string.saved), level = GlobalToasts.ToastLevel.SUCCESS)
+        if (saved) {
+            GlobalToasts.show(
+                context.getString(R.string.saved),
+                level = GlobalToasts.ToastLevel.SUCCESS,
+            )
+        } else {
+            GlobalToasts.show(
+                context.getString(R.string.save_failed_title),
+                level = GlobalToasts.ToastLevel.ERROR,
+            )
+        }
     }
+    return saved
 }
 
 /**

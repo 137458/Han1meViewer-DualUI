@@ -71,6 +71,8 @@ fun DownloadGroupHeader(
     onToggle: () -> Unit,
     onRename: () -> Unit,
 ) {
+    // 长按重命名没有可见入口，靠读屏的「长按」动作说明兜底
+    val renameHint = stringResource(R.string.long_press_to_rename_group)
     Card(
         cornerRadius = 20.dp,
         insideMargin = PaddingValues(0.dp),
@@ -79,7 +81,11 @@ fun DownloadGroupHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .combinedClickable(onClick = onToggle, onLongClick = onRename)
+                .combinedClickable(
+                    onClick = onToggle,
+                    onLongClickLabel = renameHint,
+                    onLongClick = onRename,
+                )
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
