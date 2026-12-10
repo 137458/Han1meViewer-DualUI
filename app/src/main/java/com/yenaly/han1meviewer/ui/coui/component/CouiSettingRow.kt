@@ -2,15 +2,33 @@
 
 package com.yenaly.han1meviewer.ui.coui.component
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.ColorFilter
+import com.itos.coui.icons.CouiIcons
 import com.itos.coui.layout.Divider
 import com.itos.coui.layout.Group
 import com.itos.coui.layout.Item
+import com.itos.coui.switch.Switch
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
+
+/**
+ * 设置行的禁用透明度，与 HyperOS 侧 Miuix 行的 DisabledAlpha 同值。
+ *
+ * COUI [Item] 的 enabled 只关闭点击与按压反馈，不给内容槽调色；[Switch] 自带
+ * disabled 配色，而滑块没有禁用配色，因此开关行只调淡文字，滑块行整行调淡。
+ */
+internal const val CouiSettingDisabledAlpha = 0.38f
 
 /** 设置分组：COUI [Group]，标题与页脚由库按 COUI 页面规范排版。 */
 @Composable
@@ -26,6 +44,8 @@ fun CouiSettingGroup(
  * 设置行：COUI [Item]。
  *
  * [onClick] 非空时整行（含留白）参与点击与按压反馈；[trailing] 放开关、箭头等末端内容。
+ * [enabled] 为 false 时标题与摘要调淡且整行不再响应点击；末端控件需调用方自行传禁用态，
+ * 避免与库内的 disabled 配色叠加成双重调淡。
  */
 @Composable
 fun CouiSettingRow(
@@ -35,14 +55,18 @@ fun CouiSettingRow(
     icon: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
+    enabled: Boolean = true,
 ) {
+    val textAlpha = if (enabled) 1f else CouiSettingDisabledAlpha
     val summarySlot: (@Composable () -> Unit)? = if (summary == null) null else {
         {
-            Text(
-                text = summary,
-                kind = CouiTextKind.ItemSummary,
-                color = CouiTheme.colorScheme.onSurfaceVariant,
-            )
+            Box(Modifier.alpha(textAlpha)) {
+                Text(
+                    text = summary,
+                    kind = CouiTextKind.ItemSummary,
+                    color = CouiTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
     Item(
@@ -50,8 +74,86 @@ fun CouiSettingRow(
         icon = icon,
         summary = summarySlot,
         trailing = trailing,
+        onClick = if (enabled) onClick else null,
+        enabled = enabled,
+        title = {
+            Box(Modifier.alpha(textAlpha)) {
+                Text(text = title, kind = CouiTextKind.ItemTitle)
+            }
+        },
+    )
+}
+
+/**
+ * 开关设置行：末端 [Switch]，整行点击与开关本身都能切换。
+ *
+ * 开关的禁用色由库的 [Switch] 提供，行内标题与摘要按 [enabled] 调淡。
+ */
+@Composable
+fun CouiSettingSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    enabled: Boolean = true,
+) {
+    // 与 HyperOS 侧的 Miuix SwitchPreference 一致：整行与开关本身都能切换。
+    // 开关是 Item 的末端子节点，它先消费指针事件，不会与本行的点击重复触发。
+    val rowClick: (() -> Unit)? = if (enabled) ({ onCheckedChange(!checked) }) else null
+    CouiSettingRow(
+        title = title,
+        modifier = modifier,
+        summary = summary,
+        enabled = enabled,
+        onClick = rowClick,
+        trailing = {
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled,
+            )
+        },
+    )
+}
+
+/** 跳转设置行：末端显示当前值（可选）与箭头，整行点击进入下一级。 */
+@Composable
+fun CouiSettingNavigationRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    valueText: String? = null,
+    enabled: Boolean = true,
+) {
+    CouiSettingRow(
+        title = title,
+        modifier = modifier,
+        summary = summary,
+        enabled = enabled,
         onClick = onClick,
-        title = { Text(text = title, kind = CouiTextKind.ItemTitle) },
+        trailing = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
+            ) {
+                if (!valueText.isNullOrBlank()) {
+                    Text(
+                        text = valueText,
+                        kind = CouiTextKind.ItemValue,
+                        color = CouiTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                Image(
+                    imageVector = CouiIcons.Filled.Next,
+                    contentDescription = null,
+                    modifier = Modifier.size(CouiDimens.Space20),
+                    colorFilter = ColorFilter.tint(CouiTheme.colorScheme.onSurfaceVariant),
+                )
+            }
+        },
     )
 }
 
