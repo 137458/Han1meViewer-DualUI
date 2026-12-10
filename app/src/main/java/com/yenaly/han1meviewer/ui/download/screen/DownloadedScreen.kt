@@ -52,6 +52,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/** 批量操作条浮在列表底部时的内容让位：操作条本身约 66dp，留出行高放大后的余量。 */
+private val BatchActionBarBottomPadding = 96.dp
+
 /**
  * 已下载 Tab 页面（Content 层）。
  *
@@ -109,11 +112,23 @@ fun DownloadedScreen(
     )
 
     if (uiState.downloadedNodes.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.fillMaxSize()) {
             EmptyContent(
                 hint = stringResource(R.string.empty_content),
                 subHint = stringResource(R.string.downloaded),
             )
+            // 多选态复位（DownloadSelectionState.syncTo）发生在条目变化之后，这一帧仍要有退出入口
+            if (uiState.multiSelectMode) {
+                BatchActionBar(
+                    selectedCount = 0,
+                    totalCount = 0,
+                    onToggleSelectAll = {},
+                    onExitMultiSelect = { onEvent(DownloadEvent.OnToggleMultiSelect) },
+                    onDeleteSelected = {},
+                    onMoveSelected = {},
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
         }
         return
     }
@@ -122,7 +137,9 @@ fun DownloadedScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(bottom = if (uiState.multiSelectMode) 72.dp else 8.dp),
+            contentPadding = PaddingValues(
+                bottom = if (uiState.multiSelectMode) BatchActionBarBottomPadding else 8.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(
@@ -251,7 +268,8 @@ private fun BatchActionBar(
     onMoveSelected: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isAllSelected = selectedCount == totalCount
+    // 一条都没有时不能算"已全选"，否则空态下的操作条会显示"取消全选"
+    val isAllSelected = totalCount > 0 && selectedCount == totalCount
     val hasSelection = selectedCount > 0
 
     Surface(

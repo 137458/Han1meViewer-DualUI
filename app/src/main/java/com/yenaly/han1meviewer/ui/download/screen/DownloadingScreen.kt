@@ -59,7 +59,9 @@ fun DownloadingScreen(
             contentAlignment = Alignment.Center,
         ) {
             EmptyContent(
-                hint = stringResource(R.string.empty_content)
+                hint = stringResource(R.string.empty_content),
+                // 与"已下载"空态一致：副标题说明当前 Tab，避免只有一句通用空提示
+                subHint = stringResource(R.string.downloading),
             )
         }
     } else {

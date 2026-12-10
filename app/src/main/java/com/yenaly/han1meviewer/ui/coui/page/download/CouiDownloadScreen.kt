@@ -189,18 +189,6 @@ fun CouiDownloadScreen(key: DownloadRoute) {
                 }
             }
 
-            is DownloadEvent.OnSelectAllCurrentGroup -> {
-                val groupVideos = nodes
-                    .filterIsInstance<DownloadItemNode>()
-                    .filter { it.parentKey == event.groupId }
-                    .map { it.data.video.id }
-                selectedIds = if (event.select) {
-                    selectedIds + groupVideos
-                } else {
-                    selectedIds - groupVideos.toSet()
-                }
-            }
-
             is DownloadEvent.OnBatchMoveRequest -> pendingBatchMove = true
 
             // 业务事件：与 HyperOS 下载页 Route 层等价

@@ -85,9 +85,6 @@ sealed interface DownloadEvent {
     /** 切换单个视频的选中状态 */
     data class OnToggleVideoSelection(val videoId: Int) : DownloadEvent
 
-    /** 全选/取消全选当前分组 */
-    data class OnSelectAllCurrentGroup(val groupId: Int, val select: Boolean) : DownloadEvent
-
     /** 批量删除选中视频 */
     data class OnBatchDelete(val videos: List<VideoWithCategories>) : DownloadEvent
 

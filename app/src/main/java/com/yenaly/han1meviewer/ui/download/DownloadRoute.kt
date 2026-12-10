@@ -123,7 +123,6 @@ fun DownloadRouteScreen(
             is DownloadEvent.OnPageChange,
             is DownloadEvent.OnToggleMultiSelect,
             is DownloadEvent.OnToggleVideoSelection,
-            is DownloadEvent.OnSelectAllCurrentGroup,
             is DownloadEvent.OnBatchMoveRequest -> Unit
         }
     }

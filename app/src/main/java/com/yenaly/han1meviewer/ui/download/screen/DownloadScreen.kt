@@ -40,6 +40,7 @@ import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.download.model.DownloadEvent
+import com.yenaly.han1meviewer.ui.download.model.DownloadSelectionState
 import com.yenaly.han1meviewer.ui.download.model.DownloadSort
 import com.yenaly.han1meviewer.ui.download.model.DownloadUiState
 import com.yenaly.han1meviewer.ui.download.model.downloadSortComparator
@@ -111,8 +112,8 @@ fun DownloadScreen(
     val scope = rememberCoroutineScope()
     var createGroupDialogVisible by remember { mutableStateOf(false) }
     var downloadedHeaderNodes by remember { mutableStateOf<List<DownloadHeaderNode>>(emptyList()) }
-    var multiSelectMode by remember { mutableStateOf(false) }
-    var selectedVideoIds by remember { mutableStateOf(setOf<Int>()) }
+    // 多选模式与选中集合同属一个值：条目被删空后两者要一起复位，否则会停在多选态（见 DownloadSelectionState）
+    var downloadSelection by remember { mutableStateOf(DownloadSelectionState()) }
     var pendingBatchMove by remember { mutableStateOf(false) }
     var pendingBatchMoveConfirm by remember { mutableStateOf<Pair<List<VideoWithCategories>, Int>?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -171,8 +172,8 @@ fun DownloadScreen(
         displayGroups = displayGroups,
         currentPage = pagerState.currentPage,
         showCreateGroupDialog = createGroupDialogVisible,
-        multiSelectMode = multiSelectMode,
-        selectedVideoIds = selectedVideoIds,
+        multiSelectMode = downloadSelection.multiSelectMode,
+        selectedVideoIds = downloadSelection.selectedVideoIds,
     )
 
     val handleEvent: (DownloadEvent) -> Unit = { event ->
@@ -195,29 +196,29 @@ fun DownloadScreen(
             }
             // 多选事件：Screen 自行处理
             is DownloadEvent.OnToggleMultiSelect -> {
-                multiSelectMode = !multiSelectMode
-                if (!multiSelectMode) selectedVideoIds = emptySet()
+                downloadSelection = downloadSelection.toggleMode()
             }
             is DownloadEvent.OnToggleVideoSelection -> {
-                selectedVideoIds = if (event.videoId in selectedVideoIds) {
-                    selectedVideoIds - event.videoId
-                } else {
-                    selectedVideoIds + event.videoId
-                }
+                downloadSelection = downloadSelection.toggleVideo(event.videoId)
             }
-            is DownloadEvent.OnSelectAllCurrentGroup -> {
-                val groupVideos = downloadedNodes.filterIsInstance<DownloadItemNode>()
-                    .filter { it.parentKey == event.groupId }
-                selectedVideoIds = if (event.select) {
-                    selectedVideoIds + groupVideos.map { it.data.video.id }.toSet()
-                } else {
-                    selectedVideoIds - groupVideos.map { it.data.video.id }.toSet()
-                }
+            // 批量删除后条目会异步从列表消失，这里先复位多选态，删光时也有退出路径
+            is DownloadEvent.OnBatchDelete -> {
+                downloadSelection = DownloadSelectionState()
+                onEvent(event)
             }
             is DownloadEvent.OnBatchMoveRequest -> { pendingBatchMove = true }
             // 业务事件：透传给 Route
             else -> onEvent(event)
         }
+    }
+
+    // 以数据库里的全部已下载视频为准（不受分组折叠与搜索筛选影响）对齐多选状态：
+    // 选中的视频已不在库里就剔除，整库删空就退出多选
+    val availableVideoIds = remember(downloadedItems) {
+        downloadedItems.mapTo(HashSet()) { it.video.id }
+    }
+    LaunchedEffect(availableVideoIds) {
+        downloadSelection = downloadSelection.syncTo(availableVideoIds)
     }
 
     LaunchedEffect(Unit) {
@@ -389,7 +390,7 @@ fun DownloadScreen(
     if (pendingBatchMove) {
         val selectedVideos = downloadedNodes
             .filterIsInstance<DownloadItemNode>()
-            .filter { it.data.video.id in selectedVideoIds }
+            .filter { it.data.video.id in downloadSelection.selectedVideoIds }
             .map { it.data }
         if (selectedVideos.isNotEmpty()) {
             MoveGroupDialog(
@@ -417,8 +418,7 @@ fun DownloadScreen(
             onConfirm = {
                 handleEvent(DownloadEvent.OnBatchMoveGroup(videos, groupId))
                 pendingBatchMoveConfirm = null
-                multiSelectMode = false
-                selectedVideoIds = emptySet()
+                downloadSelection = DownloadSelectionState()
             },
             onDismiss = { pendingBatchMoveConfirm = null },
         )

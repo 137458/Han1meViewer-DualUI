@@ -154,10 +154,8 @@ fun CreateGroupDialog(
                     lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    onKeyboardAction = KeyboardActionHandler {
-                        val trimmed = name.trim()
-                        if (trimmed.isNotBlank()) onConfirm(trimmed)
-                    },
+                    // 空名也照常提交：分组名的校验与提示统一由 Route 的 OnCreateGroup 给出，避免这里静默吞掉
+                    onKeyboardAction = KeyboardActionHandler { onConfirm(name.trim()) },
                 )
             }
         }
@@ -166,10 +164,7 @@ fun CreateGroupDialog(
                 DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
                 DialogAction(
                     text = stringResource(R.string.confirm),
-                    onClick = {
-                        val trimmed = name.trim()
-                        if (trimmed.isNotBlank()) onConfirm(trimmed)
-                    },
+                    onClick = { onConfirm(name.trim()) },
                     primary = true,
                 ),
             ),
