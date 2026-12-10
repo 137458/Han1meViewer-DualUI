@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 批次 2-D（通用组件）新增文案：與主 strings.xml 分檔，避免多代理同時改同一檔衝突。 -->
+<resources>
+    <!-- 分頁器「...」跳頁入口的讀屏動作名（T-g-11） -->
+    <string name="component_audit_jump_to_page">跳轉到指定頁</string>
+    <!-- 關鍵幀位置輸入非法時的提示（T-g-12） -->
+    <string name="component_audit_invalid_position">位置需為有效的毫秒數</string>
+</resources>

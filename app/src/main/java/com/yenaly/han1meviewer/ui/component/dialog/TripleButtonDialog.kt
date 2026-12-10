@@ -29,17 +29,19 @@ fun TripleButtonDialog(
     positiveEnabled: Boolean = true,
     content: (@Composable () -> Unit)? = null,
 ) {
-    if (!visible) return
+    // 不做可见性提前退出：保持组合，库才能播放入场 / 退场动画（T-c-12）。
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
     val body: (@Composable () -> Unit) = content ?: message?.let { text ->
         { DialogBody(windowHeightPx) { Text(text = text) } }
     } ?: {}
 
+    // 不可取消时拒绝关闭，但要先隐藏再显示，让库重置预测性返回的手势进度（T-00-P0）
+    val dismissProof = rememberDismissProofShow()
     WindowDialog(
-        show = true,
+        show = visible && dismissProof.value,
         title = title,
-        onDismissRequest = { if (cancelable) onDismiss() },
+        onDismissRequest = { if (cancelable) onDismiss() else dismissProof.value = false },
     ) {
         body()
         // 顺序与 Material 版一致：中性 → 反向 → 正向

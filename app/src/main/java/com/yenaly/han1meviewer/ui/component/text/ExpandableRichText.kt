@@ -54,9 +54,10 @@ fun ExpandableRichText(
 ) {
     if (text.isBlank()) return
 
-    val annotatedText = remember(text) { buildLinkAnnotatedString(text) }
     val uriHandler = LocalUriHandler.current
     val linkColor = MiuixTheme.colorScheme.primary
+    // 颜色进 key：切换主题 / 动态取色后链接色要重建，否则正文链接仍用旧色
+    val annotatedText = remember(text, linkColor) { buildLinkAnnotatedString(text, linkColor) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var hasOverflow by remember { mutableStateOf(false) }
     var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -148,7 +149,13 @@ fun ExpandableRichText(
     }
 }
 
-private fun buildLinkAnnotatedString(text: String): AnnotatedString {
+/**
+ * 把正文里的 http(s) 链接标注成可点片段。
+ *
+ * [linkColor] 与「展开/收起」按钮同色：只靠下划线区分时，纯黑主题或低对比度下
+ * 链接与正文几乎无法区分（T-c-10）。
+ */
+internal fun buildLinkAnnotatedString(text: String, linkColor: Color): AnnotatedString {
     return buildAnnotatedString {
         var currentIndex = 0
         UrlRegex.findAll(text).forEach { match ->
@@ -161,7 +168,7 @@ private fun buildLinkAnnotatedString(text: String): AnnotatedString {
             pushStringAnnotation(tag = UrlAnnotationTag, annotation = url)
             pushStyle(
                 SpanStyle(
-                    color = Color.Unspecified,
+                    color = linkColor,
                     textDecoration = TextDecoration.Underline,
                 )
             )

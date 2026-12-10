@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -53,18 +52,24 @@ fun EmptyContent(
                     .padding(16.dp)
                     .width(150.dp),
                 painter = painterResource(picRes),
-                contentDescription = stringResource(R.string.here_is_empty),
+                // 插画纯装饰：同一句文案紧接着由下方 hint 播报，重复描述会被读两遍
+                contentDescription = null,
             )
-            Text(
-                text = hint,
-                style = MiuixTheme.textStyles.body2,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = subHint,
-                style = MiuixTheme.textStyles.footnote1,
-                textAlign = TextAlign.Center,
-            )
+            // 空串仍会占一整行行高，空态底部会多出一段空白（T-c-14 / T-g-14）
+            if (hint.isNotBlank()) {
+                Text(
+                    text = hint,
+                    style = MiuixTheme.textStyles.body2,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            if (subHint.isNotBlank()) {
+                Text(
+                    text = subHint,
+                    style = MiuixTheme.textStyles.footnote1,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

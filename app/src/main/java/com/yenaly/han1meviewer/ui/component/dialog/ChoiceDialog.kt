@@ -28,13 +28,12 @@ fun ChoiceDialog(
     onSelect: (String) -> Unit,
     visible: Boolean = true,
 ) {
-    if (!visible) return
-
+    // 不做可见性提前退出：保持组合，库才能播放入场 / 退场动画（T-c-12）。
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
     WindowDialog(
-        show = true,
+        show = visible,
         title = title,
         onDismissRequest = onDismiss,
     ) {

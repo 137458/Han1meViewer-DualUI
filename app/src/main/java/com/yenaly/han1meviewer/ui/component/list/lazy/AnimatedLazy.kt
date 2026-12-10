@@ -20,7 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -334,9 +334,7 @@ private fun LazyItemScope.AnimatedListItem(
         staggerStepMillis = staggerStepMillis,
         maxStaggerIndex = maxStaggerIndex,
     ) {
-        Box {
-            content()
-        }
+        content()
     }
 }
 
@@ -354,12 +352,16 @@ private fun LazyGridItemScope.AnimatedGridItem(
         staggerStepMillis = staggerStepMillis,
         maxStaggerIndex = maxStaggerIndex,
     ) {
-        Box {
-            content()
-        }
+        content()
     }
 }
 
+/**
+ * item 的入场动画容器。
+ *
+ * 未开启动画时直接渲染 [content]，不加任何包装：调用方写在 item 根节点上的
+ * Modifier.animateItem() 只有作用在 lazy item 根上才生效，多包一层 Box 会让放置动画失效（T-g-09）。
+ */
 @Composable
 private fun AnimatedLazyItemContainer(
     enableItemAnimation: Boolean,
@@ -372,7 +374,9 @@ private fun AnimatedLazyItemContainer(
         content()
         return
     }
-    var visible by remember { mutableStateOf(false) }
+    // rememberSaveable：item 滚出视口被销毁后，lazy 列表会保留其 saveable 状态，
+    // 滚回来时恢复「已播放」，否则每次滚回都从 false 起跳、重播淡入 + 缩放（T-c-13）。
+    var visible by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         val clampedIndex = animationIndex.coerceIn(0, maxStaggerIndex)
         val delayMillis = (clampedIndex * staggerStepMillis).coerceAtLeast(0)

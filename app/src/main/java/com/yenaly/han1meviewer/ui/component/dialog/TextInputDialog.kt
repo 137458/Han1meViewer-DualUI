@@ -32,6 +32,7 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  * @param minLines 大于 1 时多行输入
  * @param maxChars 最大字数，设置后输入框下方显示 `n/max` 计数
  * @param inputFilter 输入过滤，例如只允许数字 `{ it.isDigit() }`
+ * @param errorText 输入校验：返回非空文案时在输入框下方以错误色渲染，用于解释「确认」为何不可点
  */
 data class TextInputField(
     val label: String? = null,
@@ -43,6 +44,7 @@ data class TextInputField(
     val minLines: Int = 1,
     val maxChars: Int? = null,
     val inputFilter: ((Char) -> Boolean)? = null,
+    val errorText: ((String) -> String?)? = null,
 )
 
 /** 密码掩码：逐字替换为圆点，长度不变，所以不会破坏光标偏移映射。 */
@@ -95,7 +97,8 @@ fun TextInputDialog(
     enabled: Boolean = true,
     confirmEnabled: (List<String>) -> Boolean = { true },
 ) {
-    if (!visible) return
+    // 不做可见性提前退出：保持组合，库才能播放退场动画，关闭后再打开时
+    // 输入内容也不会被重置（T-c-12）。
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
     // 字段里的 lambda 影响 data class 相等性，用初始值作 key
@@ -105,7 +108,7 @@ fun TextInputDialog(
     val values = states.map { it.text.toString() }
 
     WindowDialog(
-        show = true,
+        show = visible,
         title = title,
         onDismissRequest = onDismiss,
     ) {
@@ -151,6 +154,16 @@ fun TextInputDialog(
                                 TextFieldLineLimits.SingleLine
                             },
                         )
+                        // 只禁用「确认」按钮而不解释原因，用户不知道改哪里（T-g-12）
+                        val errorMessage = field.errorText?.invoke(state.text.toString())
+                        if (!errorMessage.isNullOrBlank()) {
+                            Text(
+                                text = errorMessage,
+                                modifier = Modifier.fillMaxWidth(),
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.error,
+                            )
+                        }
                         field.maxChars?.let { max ->
                             Text(
                                 text = "${state.text.length}/$max",

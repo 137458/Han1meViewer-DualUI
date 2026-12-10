@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -132,6 +133,17 @@ fun PaginationPager(
 }
 
 /**
+ * 把省略号输入框里的文本解析成目标页码。
+ *
+ * @return 输入是数字时返回夹到 1..[totalPages] 的页码；为空或非数字时返回 null，视为尚未提交
+ */
+internal fun resolveJumpPage(input: String, totalPages: Int): Int? {
+    if (totalPages < 1) return null
+    val parsed = input.trim().toIntOrNull() ?: return null
+    return parsed.coerceIn(1, totalPages)
+}
+
+/**
  * 跳转省略号组件（"..."）。
  *
  * 点击省略号时切换为输入框，用户可输入目标页码并提交，
@@ -197,14 +209,16 @@ private fun JumpEllipsisItem(
                         imeAction = ImeAction.Go
                     ),
                     onKeyboardAction = KeyboardActionHandler {
-                        val targetPage = jumpState.text.toString().toIntOrNull()
-                        if (targetPage != null && targetPage in 1..totalPages) {
+                        // 越界页码夹到 1..totalPages 后照常跳转；空输入 / 非数字则保留输入框，
+                        // 不再静默关闭让用户以为跳转成功（T-g-11）
+                        val targetPage = resolveJumpPage(jumpState.text.toString(), totalPages)
+                        if (targetPage != null) {
                             onJump(targetPage)
+                            isEditing = false
+                            hasFocused = false
+                            jumpState.clearText()
+                            focusManager.clearFocus()
                         }
-                        isEditing = false
-                        hasFocused = false
-                        jumpState.clearText()
-                        focusManager.clearFocus()
                     }
                 )
             }
@@ -214,11 +228,18 @@ private fun JumpEllipsisItem(
             focusRequester.requestFocus()
         }
     } else {
+        // 读屏只会播报「...」，补一句动作名；触达区已是 48dp
+        val jumpToPageDescription = stringResource(R.string.component_audit_jump_to_page)
         Surface(
             onClick = { isEditing = true },
             shape = CircleShape,
             color = MiuixTheme.colorScheme.surface,
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier
+                .size(48.dp)
+                .semantics {
+                    contentDescription = jumpToPageDescription
+                    role = Role.Button
+                }
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(

@@ -22,11 +22,11 @@ fun PermissionSettingsDialog(
     title: String = stringResource(R.string.permission_permanently_denied_title),
     message: String = stringResource(R.string.storage_permission_settings_message),
 ) {
-    if (!visible) return
+    // 不做可见性提前退出：保持组合，库才能播放入场 / 退场动画（T-c-12）。
     // 须在父 composition 读窗口高度：对话框正文运行在自己的窗口里，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
     WindowDialog(
-        show = true,
+        show = visible,
         title = title,
         onDismissRequest = onDismiss,
     ) {

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Batch 2-D (shared components) strings, kept out of the main strings.xml to avoid concurrent-edit conflicts. -->
+<resources>
+    <!-- Accessibility action name for the pager "..." jump entry (T-g-11) -->
+    <string name="component_audit_jump_to_page">Jump to page</string>
+    <!-- Shown when the keyframe position input is not a valid number (T-g-12) -->
+    <string name="component_audit_invalid_position">Enter a valid position in milliseconds</string>
+</resources>

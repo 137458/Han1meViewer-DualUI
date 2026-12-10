@@ -37,14 +37,15 @@ fun ConfirmDialog(
     confirmEnabled: Boolean = true,
     content: (@Composable () -> Unit)? = null,
 ) {
-    if (!visible) return
+    // 不做可见性提前退出：保持组合，库才能播放入场 / 退场动画，
+    // 关闭后再打开时组件内部状态也不会丢（T-c-12）。
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
-    // 对话框自带独立窗口，不依赖 Miuix Scaffold 宿主
+    // 对话框自带独立窗口，不依赖 Miuix Scaffold 宿主；show 跟随 visible 让库播放退场动画
     val show = rememberDismissProofShow()
     WindowDialog(
-        show = show.value,
+        show = visible && show.value,
         title = title,
         // 不可取消时拒绝关闭，但要先隐藏再显示，让库重置预测性返回的手势进度（T-00-P0）
         onDismissRequest = { if (cancelable) onDismiss() else show.value = false },

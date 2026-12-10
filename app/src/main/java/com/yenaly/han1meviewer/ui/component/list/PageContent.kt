@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
@@ -29,7 +30,8 @@ fun PageContent(
     modifier: Modifier = Modifier,
     loadingMessage: String = rememberRandomLoadingHint(),
     errorMessage: String = "",
-    emptyHint: String = "",
+    // 默认值不能是空串：空态只剩一张插画、没有任何文案（T-g-03）
+    emptyHint: String = stringResource(R.string.empty_content),
     onRetry: () -> Unit = {},
     loading: @Composable () -> Unit = {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -69,7 +71,8 @@ fun <T> PageContent(
     state: PageState<T>,
     modifier: Modifier = Modifier,
     loadingMessage: String = rememberRandomLoadingHint(),
-    emptyHint: String = "",
+    // 与 CouiStates 的必填 emptyHint 对齐：不传也要有本地化文案（T-g-03）
+    emptyHint: String = stringResource(R.string.empty_content),
     onRetry: () -> Unit = {},
     isEmpty: (T) -> Boolean = { false },
     loading: @Composable () -> Unit = {

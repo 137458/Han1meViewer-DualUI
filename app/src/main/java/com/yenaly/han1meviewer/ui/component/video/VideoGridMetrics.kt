@@ -1,7 +1,9 @@
 package com.yenaly.han1meviewer.ui.component.video
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -9,7 +11,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.base.AppDisplayDensity
-import com.yenaly.han1meviewer.logic.prefs.Preferences
+import com.yenaly.han1meviewer.logic.prefs.AppDataStore
 import com.yenaly.han1meviewer.ui.theme.SpacingLarge
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import com.yenaly.han1meviewer.ui.theme.VideoNormalCardMinWidth
@@ -51,21 +53,30 @@ fun rememberCardResponsiveWidth(
     availableWidth: Dp = currentWindowWidthDp(),
 ): Pair<Dp, Float> {
     val isPreview = LocalInspectionMode.current
-    val configuredItemsToShow = if (!isPreview) {
-        Preferences.horizontalCardCountConfig.countForWidthDp(availableWidth.value.toInt())
+    // 读 DataStore 的可观察状态而不是同步 getter：在设置里改「横向卡片数」后，
+    // 正在显示的卡片行必须重组才能用上新值（T-c-15）。预览环境没有 DataStore，跳过读取。
+    val cardCountConfig = if (isPreview) {
+        null
     } else {
-        val estimatedCardWidth = 160.dp
-        maxOf(1f, ((availableWidth - (horizontalPadding * 2)) / (estimatedCardWidth + itemSpacing)))
+        AppDataStore.settings.state.collectAsState().value.home.horizontalCardCount
     }
+    return remember(availableWidth, horizontalPadding, itemSpacing, isPreview, cardCountConfig) {
+        val configuredItemsToShow = if (cardCountConfig != null) {
+            cardCountConfig.countForWidthDp(availableWidth.value.toInt())
+        } else {
+            val estimatedCardWidth = 160.dp
+            maxOf(1f, ((availableWidth - (horizontalPadding * 2)) / (estimatedCardWidth + itemSpacing)))
+        }
 
-    val metrics = horizontalCardMetrics(
-        availableWidthDp = availableWidth.value,
-        configuredItemsToShow = configuredItemsToShow,
-        horizontalPaddingDp = horizontalPadding.value,
-        itemSpacingDp = itemSpacing.value,
-        minCardWidthDp = VideoNormalCardMinWidth.value,
-    )
-    return Pair(metrics.cardWidthDp.dp, metrics.itemsToShow)
+        val metrics = horizontalCardMetrics(
+            availableWidthDp = availableWidth.value,
+            configuredItemsToShow = configuredItemsToShow,
+            horizontalPaddingDp = horizontalPadding.value,
+            itemSpacingDp = itemSpacing.value,
+            minCardWidthDp = VideoNormalCardMinWidth.value,
+        )
+        Pair(metrics.cardWidthDp.dp, metrics.itemsToShow)
+    }
 }
 
 /**
@@ -98,14 +109,18 @@ fun rememberVideoGridColumns(minCardWidth: Dp = VideoNormalCardMinWidth): Int {
         )
     }
 
-    val preferredColumns = Preferences.searchGridColumnsConfig
-        .columnsForWidthDp(availableWidthDp.value.toInt())
-        .coerceAtLeast(1)
-    return resolveVideoGridColumns(
-        availableWidthDp = availableWidthDp.value,
-        preferredColumns = preferredColumns,
-        minCardWidthDp = fittingMinWidth.value,
-    )
+    // 同上：列数设置来自 DataStore 的可观察状态，改设置后正在显示的网格立即重组（T-c-15）
+    val columnsConfig = AppDataStore.settings.state.collectAsState().value.home.searchGridColumns
+    return remember(availableWidthDp, fittingMinWidth, columnsConfig) {
+        val preferredColumns = columnsConfig
+            .columnsForWidthDp(availableWidthDp.value.toInt())
+            .coerceAtLeast(1)
+        resolveVideoGridColumns(
+            availableWidthDp = availableWidthDp.value,
+            preferredColumns = preferredColumns,
+            minCardWidthDp = fittingMinWidth.value,
+        )
+    }
 }
 
 @Composable
@@ -177,7 +192,7 @@ internal fun maxFittingColumns(
 /**
  * 合并用户设置列数与最小卡片宽度约束后的视频网格列数。
  *
- * [preferredColumns] 由 [Preferences.searchGridColumnsConfig] 按可用宽度档位给出。
+ * [preferredColumns] 由设置里的「网格列数」按可用宽度档位取档。
  */
 internal fun resolveVideoGridColumns(
     availableWidthDp: Float,

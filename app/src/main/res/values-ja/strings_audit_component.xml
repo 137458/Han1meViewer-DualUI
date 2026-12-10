@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- バッチ 2-D（共通コンポーネント）の追加文言。同時編集の衝突を避けるため strings.xml とは別ファイルにしています。 -->
+<resources>
+    <!-- ページャーの「...」ジャンプ入口の読み上げ名（T-g-11） -->
+    <string name="component_audit_jump_to_page">ページへ移動</string>
+    <!-- キーフレーム位置の入力が不正なときのメッセージ（T-g-12） -->
+    <string name="component_audit_invalid_position">有効なミリ秒の位置を入力してください</string>
+</resources>

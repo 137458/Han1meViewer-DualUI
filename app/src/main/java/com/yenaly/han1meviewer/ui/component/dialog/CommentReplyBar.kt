@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +29,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
@@ -59,6 +62,7 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  * @param placeholder 输入框 hint
  * @param modifier 组件根节点修饰符：布局与手势修饰符（对齐、`clickable` 等）作用于整条输入栏容器；
  *   键盘避让已在根节点内部处理，调用方不要再叠加 `imePadding`。
+ * @param isSubmitting 提交进行中：发送按钮置灰，避免重复提交
  *
  */
 
@@ -69,6 +73,7 @@ internal fun CommentReplyBar(
     onSend: () -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
+    isSubmitting: Boolean = false,
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -126,9 +131,13 @@ internal fun CommentReplyBar(
                     ),
                     lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 5),
                     cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+                    // 键盘右下角改为「发送」并直接触发发送，否则只能先收起键盘再点按钮（T-g-08）
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    onKeyboardAction = KeyboardActionHandler { onSend() },
                 )
                 HanimeIconButton(
                     onClick = onSend,
+                    enabled = !isSubmitting,
                     modifier = Modifier.size(48.dp),
                 ) {
                     MiuixIcon(

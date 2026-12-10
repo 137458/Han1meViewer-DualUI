@@ -2,12 +2,14 @@ package com.yenaly.han1meviewer.ui.component.settings
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -73,6 +75,9 @@ private val PawSwitchIconSize = 16.dp
 /** 禁用态透明度，与 M3 Switch 的禁用视觉一致。 */
 private const val DisabledAlpha = 0.38f
 
+/** 按压态透明度：按下时轨道与拇指整体变淡，作为没有 indication 时的按压反馈。 */
+private const val PawSwitchPressedAlpha = 0.7f
+
 /** 设置行卡片圆角，与 Miuix CardDefaults.CornerRadius（16.dp）一致。 */
 private val SettingRowCornerRadius = 16.dp
 
@@ -129,6 +134,13 @@ fun PawSwitch(
         label = "pawSwitchThumbOffset",
     )
     val interactionSource = remember { MutableInteractionSource() }
+    // 按压反馈自己画：Miuix indication 是整块 alpha 遮罩，叠在 52×32dp 轨道上会把猫爪拇指一起盖住；
+    // 改为按 isPressed 调轨道透明度，按下瞬间即可见（T-c-16 / T-g-06）。
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressAlpha by animateFloatAsState(
+        targetValue = if (isPressed) PawSwitchPressedAlpha else 1f,
+        label = "pawSwitchPressAlpha",
+    )
     // 外层容器承载 48dp 最小点击热区与禁用态透明度；视觉轨道与拇指包裹在内部保持 52×32dp。
     Box(
         modifier = modifier
@@ -139,6 +151,7 @@ fun PawSwitch(
                 enabled = enabled && onCheckedChange != null,
                 role = Role.Switch,
                 interactionSource = interactionSource,
+                // 按压反馈由上面的 pressAlpha 提供，这里不再叠加 indication 遮罩
                 indication = null,
                 onValueChange = { onCheckedChange?.invoke(it) },
             ),
@@ -147,6 +160,8 @@ fun PawSwitch(
         Box(
             modifier = Modifier
                 .size(width = PawSwitchWidth, height = PawSwitchHeight)
+                // alpha 放在 clip / background 之前，轨道与拇指整体一起变淡
+                .alpha(pressAlpha)
                 .clip(CircleShape)
                 .background(trackColor)
                 .padding(
@@ -312,6 +327,8 @@ fun SettingSliderItem(
     step: Int = 1,
     summary: String? = null,
     iconRes: Int? = null,
+    // 依赖前置开关的滑块在开关关闭时应置灰（T-e-29）
+    enabled: Boolean = true,
 ) {
     // Miuix 的 steps 语义与 M3 一致：端点之间的离散档位数。
     val totalSteps = if (step > 0) {
@@ -333,6 +350,7 @@ fun SettingSliderItem(
             startAction = startAction,
             valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
             steps = totalSteps.coerceAtLeast(0),
+            enabled = enabled,
         )
     }
 }

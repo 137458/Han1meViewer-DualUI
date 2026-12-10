@@ -7,7 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -36,13 +36,15 @@ fun UsageNoticeDialog(
     onAccepted: () -> Unit,
     onDeclined: () -> Unit,
 ) {
-    if (!visible) return
+    // 不做可见性提前退出：保持组合，库才能播放退场动画，倒计时状态也不会
+    // 随关闭 / 重新显示被重置（T-c-12）。
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
-    var remainingSeconds by remember { mutableIntStateOf(20) }
-    var isResumed by remember { mutableStateOf(true) }
-    var resetVersion by remember { mutableIntStateOf(0) }
+    // 倒计时与前后台标记都要跨配置变更 / 进程重建存续：重建后回到 20 秒，
+    // 「接受」按钮会重新被锁住（T-c-11）
+    var remainingSeconds by rememberSaveable { mutableIntStateOf(20) }
+    var isResumed by rememberSaveable { mutableStateOf(true) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
@@ -51,14 +53,12 @@ fun UsageNoticeDialog(
                 Lifecycle.Event.ON_RESUME -> {
                     remainingSeconds = 20
                     isResumed = true
-                    resetVersion++
                 }
 
                 Lifecycle.Event.ON_PAUSE,
                 Lifecycle.Event.ON_STOP -> {
                     remainingSeconds = 20
                     isResumed = false
-                    resetVersion++
                 }
 
                 else -> Unit
@@ -68,16 +68,19 @@ fun UsageNoticeDialog(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(visible, isResumed, resetVersion) {
+    // isResumed 本身就是重启条件：原先额外维护的 resetVersion 只在前后台切换时递增，
+    // 与 isResumed 的变化一一对应，去掉后重启时机不变（T-c-11）
+    LaunchedEffect(visible, isResumed) {
         while (visible && isResumed && remainingSeconds > 0) {
             delay(1_000L.milliseconds)
             remainingSeconds--
         }
     }
 
+    // show 跟随 visible；拒绝返回手势时先隐藏再显示，让库重置手势进度（T-00-P0）
     val show = rememberDismissProofShow()
     WindowDialog(
-        show = show.value,
+        show = visible && show.value,
         title = stringResource(R.string.usage_notice_title),
         // 必须点按钮才能关闭：拒绝返回手势时先隐藏再显示，让库重置手势进度（T-00-P0）
         onDismissRequest = { show.value = false },
