@@ -6,6 +6,7 @@ import com.yenaly.han1meviewer.logic.NetworkRepo
 import com.yenaly.han1meviewer.logic.model.MySubscriptions
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
+import com.yenaly.han1meviewer.ui.subscription.model.mergeMySubscriptions
 import com.yenaly.han1meviewer.ui.viewmodel.PagedListLoader
 import com.yenaly.han1meviewer.ui.viewmodel.UiEffect
 import com.yenaly.han1meviewer.ui.viewmodel.emitRefreshResult
@@ -28,22 +29,8 @@ class MySubscriptionsViewModel @Inject constructor() : ViewModel() {
         onUserRefreshFinished = { _effects.emitRefreshResult(it) },
         scope = viewModelScope,
         fetch = { page -> NetworkRepo.getMySubscriptions(page = page) },
-        merge = { cached, incoming ->
-            val previousVideos = cached?.subscriptionsVideos.orEmpty()
-            // 翻页边界可能重叠：加载下一页期间若有新投稿，按时间排序的两页会在边界返回重复条目；
-            // 订阅列表以 videoCode 为 Lazy key，重复会抛 "Key was already used" 崩溃，拼接时跳过已有条目。
-            val newVideos =
-                incoming.subscriptionsVideos.filter { v -> previousVideos.none { it.videoCode == v.videoCode } }
-            PagedListLoader.Merged(
-                payload = MySubscriptions(
-                    subscriptions = cached?.subscriptions.orEmpty() + incoming.subscriptions,
-                    subscriptionsVideos = previousVideos + newVideos,
-                    maxPage = incoming.maxPage,
-                ),
-                hasMore = newVideos.isNotEmpty(),
-                totalPages = incoming.maxPage,
-            )
-        },
+        // 去重与拼接的规则在 mergeMySubscriptions 里，可脱离网络与 ViewModel 单测
+        merge = { cached, incoming -> mergeMySubscriptions(cached, incoming) },
     )
 
     val subscriptionsState: StateFlow<PageState<PagedList<MySubscriptions>>> = loader.state

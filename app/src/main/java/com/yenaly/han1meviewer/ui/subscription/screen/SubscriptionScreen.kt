@@ -79,8 +79,11 @@ fun SubscriptionScreen(
             isRefreshing = state.isPullRefreshing,
             onRefresh = { handleEvent(SubscriptionEvent.OnRefresh) },
         ) {
+            // getMySubscriptions 恒返回 Success，无订阅时列表是空的，只能由 isEmpty 判定空态
             PageContent(
                 state = state,
+                isEmpty = { it.items.subscriptions.isEmpty() && it.items.subscriptionsVideos.isEmpty() },
+                emptyHint = stringResource(R.string.empty_content),
                 onRetry = { handleEvent(SubscriptionEvent.OnRefresh) },
             ) {
                 SubscriptionContent(
