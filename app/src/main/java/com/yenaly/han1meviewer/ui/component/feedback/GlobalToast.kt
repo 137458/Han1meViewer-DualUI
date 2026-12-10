@@ -28,7 +28,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -227,7 +227,7 @@ internal class ToastEnterPolicy(initialToasts: List<GlobalToasts.Toast>) {
 
 @Composable
 fun GlobalToastHost(modifier: Modifier = Modifier) {
-    val toasts by GlobalToasts.toasts.collectAsState()
+    val toasts by GlobalToasts.toasts.collectAsStateWithLifecycle()
 
     // 首次组合快照：重建后仍在显示的 toast 不再播入场动画。
     val enterPolicy = remember { ToastEnterPolicy(toasts) }

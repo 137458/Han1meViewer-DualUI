@@ -1,7 +1,7 @@
 package com.yenaly.han1meviewer.ui.component.video
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -58,7 +58,7 @@ fun rememberCardResponsiveWidth(
     val cardCountConfig = if (isPreview) {
         null
     } else {
-        AppDataStore.settings.state.collectAsState().value.home.horizontalCardCount
+        AppDataStore.settings.state.collectAsStateWithLifecycle().value.home.horizontalCardCount
     }
     return remember(availableWidth, horizontalPadding, itemSpacing, isPreview, cardCountConfig) {
         val configuredItemsToShow = if (cardCountConfig != null) {
@@ -110,7 +110,7 @@ fun rememberVideoGridColumns(minCardWidth: Dp = VideoNormalCardMinWidth): Int {
     }
 
     // 同上：列数设置来自 DataStore 的可观察状态，改设置后正在显示的网格立即重组（T-c-15）
-    val columnsConfig = AppDataStore.settings.state.collectAsState().value.home.searchGridColumns
+    val columnsConfig = AppDataStore.settings.state.collectAsStateWithLifecycle().value.home.searchGridColumns
     return remember(availableWidthDp, fittingMinWidth, columnsConfig) {
         val preferredColumns = columnsConfig
             .columnsForWidthDp(availableWidthDp.value.toInt())
