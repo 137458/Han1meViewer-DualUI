@@ -75,7 +75,7 @@ fun SubscriptionScreen(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .background(MiuixTheme.colorScheme.background),
+                .background(MiuixTheme.colorScheme.surface),
             isRefreshing = state.isPullRefreshing,
             onRefresh = { handleEvent(SubscriptionEvent.OnRefresh) },
         ) {

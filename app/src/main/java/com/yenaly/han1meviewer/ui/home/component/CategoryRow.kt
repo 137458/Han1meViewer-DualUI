@@ -110,7 +110,7 @@ private fun CategoryRowPreview() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MiuixTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.surface)
         ) {
             CategoryRow(
                 title = "最新裏番",

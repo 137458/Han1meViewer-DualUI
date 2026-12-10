@@ -250,7 +250,7 @@ private fun ArtistListSection(
                             Brush.horizontalGradient(
                                 colors = listOf(
                                     Color.Transparent,
-                                    MiuixTheme.colorScheme.background,
+                                    MiuixTheme.colorScheme.surface,
                                 )
                             )
                         )

@@ -161,7 +161,7 @@ private fun HeroQueuePreview() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MiuixTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.surface)
                 .padding(12.dp)
         ) {
             HeroQueue(

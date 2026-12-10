@@ -204,7 +204,7 @@ private fun AnnouncementPanelPreview() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MiuixTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.surface)
                 .padding(12.dp)
         ) {
             AnnouncementPanel(

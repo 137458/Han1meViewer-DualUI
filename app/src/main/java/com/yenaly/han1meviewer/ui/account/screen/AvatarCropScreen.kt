@@ -83,7 +83,7 @@ fun AvatarCropScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(MiuixTheme.colorScheme.background),
+                .background(MiuixTheme.colorScheme.surface),
             contentAlignment = Alignment.Center
         ) {
             originalImageBitmap?.let { bitmap ->
@@ -99,7 +99,7 @@ fun AvatarCropScreen(
                             state = cropState,
                             shape = CropShape.Square,
                             modifier = Modifier.fillMaxSize(),
-                            backgroundColor = MiuixTheme.colorScheme.background
+                            backgroundColor = MiuixTheme.colorScheme.surface
                         )
                     }
 

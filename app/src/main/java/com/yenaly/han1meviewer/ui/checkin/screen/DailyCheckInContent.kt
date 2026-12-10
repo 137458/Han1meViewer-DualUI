@@ -86,7 +86,7 @@ fun DailyCheckInContent(
             .padding(paddingValues)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .background(MiuixTheme.colorScheme.background)
+            .background(MiuixTheme.colorScheme.surface)
     ) {
         TodayCheckInCard(
             today = uiState.today,

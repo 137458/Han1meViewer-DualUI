@@ -96,7 +96,7 @@ fun HomePageScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MiuixTheme.colorScheme.background)
+            .background(MiuixTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             HomePageTopBar(

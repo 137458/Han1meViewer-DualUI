@@ -36,7 +36,7 @@ fun ComponentPreview(
     MiuixTheme(controller = controller) {
         val body: @Composable () -> Unit = {
             CompositionLocalProvider(LocalUiSkin provides uiSkin) {
-                Surface(color = MiuixTheme.colorScheme.background) {
+                Surface(color = MiuixTheme.colorScheme.surface) {
                     Box(modifier = Modifier.padding(16.dp)) {
                         content()
                     }

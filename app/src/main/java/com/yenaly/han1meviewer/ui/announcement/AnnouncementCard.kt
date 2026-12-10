@@ -198,7 +198,7 @@ private fun AnnouncementCardSinglePreview() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MiuixTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.surface)
                 .padding(12.dp)
         ) {
             AnnouncementCard(
@@ -217,7 +217,7 @@ private fun AnnouncementCardMultiplePreview() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MiuixTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.surface)
                 .padding(12.dp)
         ) {
             AnnouncementCard(

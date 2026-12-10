@@ -136,7 +136,7 @@ fun PlaylistScreen(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .background(MiuixTheme.colorScheme.background),
+                .background(MiuixTheme.colorScheme.surface),
             isRefreshing = state.isPullRefreshing,
             onRefresh = { handleEvent(PlaylistEvent.OnRefresh) },
         ) {

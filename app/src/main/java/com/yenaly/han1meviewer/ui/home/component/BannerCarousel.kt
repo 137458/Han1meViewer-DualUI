@@ -159,7 +159,7 @@ private fun BannerCarouselPreview() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MiuixTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.surface)
                 .padding(12.dp)
         ) {
             BannerCarousel(

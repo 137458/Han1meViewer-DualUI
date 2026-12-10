@@ -187,7 +187,7 @@ private fun HomePageContentPreview() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MiuixTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.surface)
         ) {
             HomePageContent(
                 data = HomeData(
@@ -208,7 +208,7 @@ private fun HomePageContentTabletPreview() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MiuixTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.surface)
         ) {
             HomePageContent(
                 data = HomeData(
@@ -229,7 +229,7 @@ private fun HomePageContentTabletPreviewWithQueue() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MiuixTheme.colorScheme.background)
+                .background(MiuixTheme.colorScheme.surface)
         ) {
             HomePageContent(
                 data = HomeData(

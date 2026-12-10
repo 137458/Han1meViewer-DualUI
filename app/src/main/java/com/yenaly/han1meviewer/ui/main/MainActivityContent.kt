@@ -71,9 +71,9 @@ fun MainActivityContent(
     onNavigateControllerReady: (Navigator) -> Unit,
 ) {
     HanimeTheme {
-        // 窗口底色取当前色板的 background：两套皮肤共用同一份色板，
-        // 否则状态栏/启动过渡会在页面切换时透出底层 Activity 的默认底色。
-        val windowBackground = MiuixTheme.colorScheme.background
+        // 窗口底色取页面底色的同一角色（surface）：两套皮肤共用同一份色板，
+        // 取 background 会让窗口与页面不同色，状态栏区域与页面切换过渡露出两种底色。
+        val windowBackground = MiuixTheme.colorScheme.surface
         LaunchedEffect(windowBackground) {
             activity.window.setBackgroundDrawable(windowBackground.toArgb().toDrawable())
         }
