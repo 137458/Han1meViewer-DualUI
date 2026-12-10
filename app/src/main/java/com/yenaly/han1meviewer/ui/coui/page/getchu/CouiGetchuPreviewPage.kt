@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -51,7 +50,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
-import com.yenaly.han1meviewer.ui.getchu.screen.createGetchuImageLoader
+import com.yenaly.han1meviewer.ui.getchu.screen.rememberGetchuImageLoader
 import com.yenaly.han1meviewer.ui.getchu.screen.currentGetchuDateCode
 import com.yenaly.han1meviewer.ui.getchu.screen.getchuDateLabel
 import com.yenaly.han1meviewer.ui.getchu.screen.getchuImageRequest
@@ -66,19 +65,18 @@ import com.yenaly.han1meviewer.ui.navigation.GetchuPreviewRoute
  * HyperOS 用顶栏下拉菜单切换月份，这里换成 COUI 分类栏（[CouiChipRow]）：一条受控单选行
  * 同时承担"显示当前月份"与"跳月"，不再需要额外弹层。列表本体按 COUI 卡片重排。
  *
- * 图片必须走 [createGetchuImageLoader] 的专用 OkHttp 客户端（getchu 需要 Referer/Cookie），
- * 因此这里用 coil 的 AsyncImage 显式传入 imageLoader，而不是走全局单例。
+ * 图片必须走 [rememberGetchuImageLoader] 的专用 OkHttp 客户端（getchu 需要 Referer/Cookie），
+ * 因此这里用 coil 的 AsyncImage 显式传入 imageLoader，而不是走应用全局单例。
  */
 @Composable
 fun CouiGetchuPreviewScreen(key: GetchuPreviewRoute) {
     val viewModel: GetchuPreviewViewModel = hiltViewModel()
     val navigator = rememberCouiNavigator()
-    val context = LocalContext.current
 
     val currentMonthCode = remember { currentGetchuDateCode() }
     var dateCode by rememberSaveable { mutableStateOf(currentMonthCode) }
     val state by viewModel.previewFlow.collectAsStateWithLifecycle()
-    val imageLoader = remember(context) { createGetchuImageLoader(context) }
+    val imageLoader = rememberGetchuImageLoader()
     val monthOptions = remember(currentMonthCode) { couiMonthOptions(currentMonthCode) }
     val selectedMonthIndex = couiSelectedMonthIndex(monthOptions, dateCode)
 

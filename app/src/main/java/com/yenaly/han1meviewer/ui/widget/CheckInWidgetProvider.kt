@@ -3,6 +3,7 @@ package com.yenaly.han1meviewer.ui.widget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
@@ -24,35 +25,60 @@ class CheckInWidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_CHECK_IN = "com.yenaly.han1meviewer.ACTION_WIDGET_CHECK_IN"
+
+        /** 单日签到记录上限，与小组件「签到」按钮的既有语义一致。 */
+        private const val DAILY_CHECK_IN_LIMIT = 20
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
-        for (id in ids) scope.launch { refresh(context, mgr, id) }
+        if (ids.isEmpty()) return
+        launchAsync {
+            for (id in ids) refresh(context, mgr, id)
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_CHECK_IN) {
-            val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
-            if (id != -1) scope.launch {
-                withContext(Dispatchers.IO) {
-                    val t = LocalDate.now().toString()
-                    val curCount = DatabaseRepo.CheckInRecord.getCountByDate(t)
-                    if (curCount < 20) {
-                        DatabaseRepo.CheckInRecord.insert(
-                            CheckInRecordEntity(
-                                date = t,
-                                time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")),
-                                type = CheckInType.MASTURBATION.storeName,
-                                sideDishes = "",
-                                feeling = ""
-                            )
+        if (intent.action != ACTION_CHECK_IN) return
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
+        val mgr = AppWidgetManager.getInstance(context)
+        // 该 action 对第三方可见（manifest 内 exported），只有本应用注册过的 widget id
+        // 才可能来自小组件自己的 PendingIntent，其余来源静默丢弃。
+        if (id !in mgr.getAppWidgetIds(ComponentName(context, CheckInWidgetProvider::class.java))) {
+            return
+        }
+        launchAsync {
+            withContext(Dispatchers.IO) {
+                val t = LocalDate.now().toString()
+                val curCount = DatabaseRepo.CheckInRecord.getCountByDate(t)
+                if (curCount < DAILY_CHECK_IN_LIMIT) {
+                    DatabaseRepo.CheckInRecord.insert(
+                        CheckInRecordEntity(
+                            date = t,
+                            time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")),
+                            type = CheckInType.MASTURBATION.storeName,
+                            sideDishes = "",
+                            feeling = ""
                         )
-                    }
+                    )
                 }
-                refresh(context, AppWidgetManager.getInstance(context), id)
+            }
+            refresh(context, mgr, id)
+        }
+    }
+
+    /**
+     * 用 [goAsync] 把一次广播的处理窗口延长到协程结束：广播返回后进程随时可能被回收，
+     * 数据库写入不能挂在没有宿主的独立 scope 上。每次广播自建 scope 并在结束时 finish，
+     * 不再有随实例长期存活、永不取消的 scope。
+     */
+    private fun launchAsync(block: suspend () -> Unit) {
+        val pendingResult = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
+            try {
+                block()
+            } finally {
+                pendingResult?.finish()
             }
         }
     }

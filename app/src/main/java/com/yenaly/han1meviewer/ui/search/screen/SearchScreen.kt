@@ -1,5 +1,6 @@
 package com.yenaly.han1meviewer.ui.search.screen
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +43,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+
+/** 滚动位置写回 SavedStateHandle 的最小间隔：滚动帧率远高于恢复位置所需的精度。 */
+private const val SCROLL_STATE_WRITE_INTERVAL_MS = 200L
 
 // ─────────────────────────────────────────────
 // 搜索主屏幕
@@ -173,12 +178,24 @@ fun SearchScreen(
         gridState.scrollToItem(0)
     }
 
+    // 滚动位置只用于恢复，不需要逐帧落盘：节流到每 200ms 至多写一次，离开页面时再补写
+    // 最终位置，采样窗口内最后一次滚动不会丢。
     LaunchedEffect(gridState) {
+        var lastWriteAt = 0L
         snapshotFlow {
             gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
         }.distinctUntilChanged().collect { (index, offset) ->
+            val now = SystemClock.uptimeMillis()
+            if (now - lastWriteAt < SCROLL_STATE_WRITE_INTERVAL_MS) return@collect
+            lastWriteAt = now
             viewModel.gridFirstVisibleItemIndex = index
             viewModel.gridFirstVisibleItemScrollOffset = offset
+        }
+    }
+    DisposableEffect(gridState) {
+        onDispose {
+            viewModel.gridFirstVisibleItemIndex = gridState.firstVisibleItemIndex
+            viewModel.gridFirstVisibleItemScrollOffset = gridState.firstVisibleItemScrollOffset
         }
     }
 

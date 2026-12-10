@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,10 +57,7 @@ fun GetchuPreviewScreen(
     val dateLabel = remember(dateCode) { getchuDateLabel(dateCode) }
     val monthOptions = remember(currentMonthCode) { getchuMonthOptions(currentMonthCode) }
     val loadingHint = rememberRandomLoadingHint()
-    val context = LocalContext.current
-    val imageLoader = remember {
-        createGetchuImageLoader(context)
-    }
+    val imageLoader = rememberGetchuImageLoader()
     LaunchedEffect(dateCode) { viewModel.getPreview(dateCode) }
 
     HanimeScaffold(

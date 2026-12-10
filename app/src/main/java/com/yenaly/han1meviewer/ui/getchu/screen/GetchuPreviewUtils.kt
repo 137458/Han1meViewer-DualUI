@@ -2,6 +2,7 @@ package com.yenaly.han1meviewer.ui.getchu.screen
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import coil3.ImageLoader
 import coil3.memory.MemoryCache
@@ -49,7 +50,34 @@ internal fun getchuImageRequest(url: String?): ImageRequest {
         .build()
 }
 
-internal fun createGetchuImageLoader(context: Context): ImageLoader {
+/**
+ * Getchu 专用 ImageLoader 的进程级单例。
+ *
+ * 它自带一份 OkHttpClient（独立 DNS / 代理 / Referer 拦截器）与 8MB 内存缓存；
+ * 按页创建会让每次进出 Getchu 都多一份连接池与缓存，且页面没有释放时机。
+ * 页面只作为消费者引用它，不负责 shutdown——缓存在进程存活期间复用。
+ */
+@Volatile
+private var getchuImageLoaderInstance: ImageLoader? = null
+
+private val GetchuImageLoaderLock = Any()
+
+internal fun getchuImageLoader(context: Context): ImageLoader {
+    getchuImageLoaderInstance?.let { return it }
+    return synchronized(GetchuImageLoaderLock) {
+        getchuImageLoaderInstance ?: createGetchuImageLoader(context.applicationContext).also {
+            getchuImageLoaderInstance = it
+        }
+    }
+}
+
+@Composable
+internal fun rememberGetchuImageLoader(): ImageLoader {
+    val context = LocalContext.current
+    return remember(context) { getchuImageLoader(context) }
+}
+
+private fun createGetchuImageLoader(context: Context): ImageLoader {
     val imageClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .dns(HDns())

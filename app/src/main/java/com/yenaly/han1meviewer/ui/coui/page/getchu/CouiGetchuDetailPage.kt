@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,7 +51,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
-import com.yenaly.han1meviewer.ui.getchu.screen.createGetchuImageLoader
+import com.yenaly.han1meviewer.ui.getchu.screen.rememberGetchuImageLoader
 import com.yenaly.han1meviewer.ui.getchu.screen.getchuTextSectionTitle
 import com.yenaly.han1meviewer.ui.getchu.viewmodel.GetchuPreviewViewModel
 import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
@@ -72,12 +71,11 @@ import com.yenaly.han1meviewer.ui.skin.HanimeImageOverlay
 fun CouiGetchuDetailScreen(key: GetchuPreviewDetailRoute) {
     val viewModel: GetchuPreviewViewModel = hiltViewModel()
     val navigator = rememberCouiNavigator()
-    val context = LocalContext.current
 
     val detailState = remember(key.id) { viewModel.detailState(key.id) }
     val state by detailState.collectAsStateWithLifecycle()
     var imageViewerState by remember { mutableStateOf<PreviewImageViewerState?>(null) }
-    val imageLoader = remember(context) { createGetchuImageLoader(context) }
+    val imageLoader = rememberGetchuImageLoader()
 
     LaunchedEffect(key.id) { viewModel.getDetail(key.id) }
 
