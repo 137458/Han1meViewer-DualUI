@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -20,7 +21,7 @@ import com.yenaly.han1meviewer.ui.settings.screen.MpvPlayerSettingsUiState
 fun MpvPlayerSettingsRouteScreen() {
     val context = LocalContext.current
     val settings by AppDataStore.settings.state.collectAsStateWithLifecycle()
-    var activeDialog by remember { mutableStateOf<MpvChoiceDialog?>(null) }
+    var activeDialog by rememberSaveable { mutableStateOf<MpvChoiceDialog?>(null) }
     val uiState = remember(settings, context) { buildMpvPlayerSettingsUiState(context) }
 
     MpvPlayerSettingsScreen(

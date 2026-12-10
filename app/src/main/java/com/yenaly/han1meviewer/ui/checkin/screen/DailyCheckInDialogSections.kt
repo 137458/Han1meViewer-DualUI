@@ -27,7 +27,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,10 +81,15 @@ internal fun AddCheckInForm(
     onAddRecord: (String, String, String, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var selectedType by remember { mutableStateOf(CheckInType.MASTURBATION) }
-    val sideDishes = remember { mutableStateListOf<String>() }
-    var sideDishInput by remember { mutableStateOf("") }
-    var feeling by remember { mutableStateOf("") }
+    var selectedType by rememberSaveable { mutableStateOf(CheckInType.MASTURBATION) }
+    val sideDishes = rememberSaveable(
+        saver = listSaver<SnapshotStateList<String>, String>(
+            save = { it.toList() },
+            restore = { it.toMutableStateList() },
+        )
+    ) { mutableStateListOf() }
+    var sideDishInput by rememberSaveable { mutableStateOf("") }
+    var feeling by rememberSaveable { mutableStateOf("") }
 
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         Text(

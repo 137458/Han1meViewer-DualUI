@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +37,6 @@ import com.yenaly.han1meviewer.ui.player.PlayerUtils
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlinx.serialization.json.Json
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -47,6 +49,23 @@ private enum class HKeyframeDialog {
     DeleteKeyframe,
 }
 
+/** 扁平化后的列表项：实体头与关键帧各自成为懒加载的 item（T-e-35）。 */
+private sealed interface HKeyframeListItem {
+    val key: String
+
+    data class Entity(val entity: HKeyframeEntity) : HKeyframeListItem {
+        override val key: String = "entity:${entity.videoCode}"
+    }
+
+    data class Keyframe(
+        val entity: HKeyframeEntity,
+        val keyframe: HKeyframeEntity.Keyframe,
+        val index: Int,
+    ) : HKeyframeListItem {
+        override val key: String = "keyframe:${entity.videoCode}:$index"
+    }
+}
+
 @Composable
 fun HKeyframesScreen(
     items: List<HKeyframeEntity>,
@@ -57,21 +76,50 @@ fun HKeyframesScreen(
     onUpdateKeyframe: (String, HKeyframeEntity.Keyframe, HKeyframeEntity.Keyframe) -> Unit,
     onCopyShareContent: (String) -> Unit,
 ) {
-    var selectedEntity by remember { mutableStateOf<HKeyframeEntity?>(null) }
-    var selectedKeyframe by remember { mutableStateOf<Pair<String, HKeyframeEntity.Keyframe>?>(null) }
+    // 实体 / 关键帧都只存标识，旋转后按标识从最新数据里重查，避免把实体整个塞进 Bundle（T-e-15）
+    var selectedEntityCode by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedKeyframeCode by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedKeyframePosition by rememberSaveable { mutableStateOf<Long?>(null) }
+    var selectedKeyframePrompt by rememberSaveable { mutableStateOf<String?>(null) }
     var activeDialog by rememberSaveable { mutableStateOf<HKeyframeDialog?>(null) }
+
+    val selectedEntity = remember(selectedEntityCode, items) {
+        items.firstOrNull { it.videoCode == selectedEntityCode }
+    }
+    val selectedKeyframe = remember(
+        selectedKeyframeCode,
+        selectedKeyframePosition,
+        selectedKeyframePrompt,
+        items,
+    ) {
+        selectedKeyframePosition?.let { position ->
+            items.firstOrNull { it.videoCode == selectedKeyframeCode }
+                ?.keyframes
+                ?.firstOrNull { keyframe ->
+                    keyframe.position == position &&
+                        keyframe.prompt.orEmpty() == selectedKeyframePrompt.orEmpty()
+                }
+                ?.let { keyframe -> (selectedKeyframeCode ?: "") to keyframe }
+        }
+    }
+    val clearSelection: () -> Unit = {
+        selectedEntityCode = null
+        selectedKeyframeCode = null
+        selectedKeyframePosition = null
+        selectedKeyframePrompt = null
+    }
 
     selectedEntity?.takeIf { activeDialog == HKeyframeDialog.EditEntity }?.let { entity ->
         EditEntityDialog(
             entity = entity,
             onDismiss = {
                 activeDialog = null
-                selectedEntity = null
+                clearSelection()
             },
             onConfirm = { newTitle ->
                 onUpdateEntityTitle(entity, newTitle)
                 activeDialog = null
-                selectedEntity = null
+                clearSelection()
             },
         )
     }
@@ -85,12 +133,12 @@ fun HKeyframesScreen(
             dismissText = stringResource(R.string.cancel),
             onDismiss = {
                 activeDialog = null
-                selectedEntity = null
+                clearSelection()
             },
             onConfirm = {
                 onDeleteEntity(entity)
                 activeDialog = null
-                selectedEntity = null
+                clearSelection()
             },
         )
     }
@@ -100,12 +148,12 @@ fun HKeyframesScreen(
             entity = entity,
             onDismiss = {
                 activeDialog = null
-                selectedEntity = null
+                clearSelection()
             },
             onCopy = {
                 onCopyShareContent(it)
                 activeDialog = null
-                selectedEntity = null
+                clearSelection()
             },
         )
     }
@@ -116,12 +164,12 @@ fun HKeyframesScreen(
                 keyframe = keyframe,
                 onDismiss = {
                     activeDialog = null
-                    selectedKeyframe = null
+                    clearSelection()
                 },
                 onConfirm = { newKeyframe ->
                     onUpdateKeyframe(videoCode, keyframe, newKeyframe)
                     activeDialog = null
-                    selectedKeyframe = null
+                    clearSelection()
                 },
             )
         }
@@ -136,12 +184,12 @@ fun HKeyframesScreen(
                 dismissText = stringResource(R.string.cancel),
                 onDismiss = {
                     activeDialog = null
-                    selectedKeyframe = null
+                    clearSelection()
                 },
                 onConfirm = {
                     onDeleteKeyframe(videoCode, keyframe)
                     activeDialog = null
-                    selectedKeyframe = null
+                    clearSelection()
                 },
             )
         }
@@ -154,36 +202,59 @@ fun HKeyframesScreen(
         return
     }
 
+    // 每个关键帧独立成 item，关键帧再多也只组合视口内的部分（T-e-35）
+    val listItems = remember(items) {
+        buildList<HKeyframeListItem> {
+            items.forEach { entity ->
+                add(HKeyframeListItem.Entity(entity))
+                entity.keyframes.forEachIndexed { index, keyframe ->
+                    add(HKeyframeListItem.Keyframe(entity, keyframe, index + 1))
+                }
+            }
+        }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(items, key = { it.videoCode }) { entity ->
-            HKeyframeEntityCard(
-                entity = entity,
-                onOpenVideo = { onOpenVideo(entity.videoCode) },
-                onEdit = {
-                    selectedEntity = entity
-                    activeDialog = HKeyframeDialog.EditEntity
-                },
-                onDelete = {
-                    selectedEntity = entity
-                    activeDialog = HKeyframeDialog.DeleteEntity
-                },
-                onShare = {
-                    selectedEntity = entity
-                    activeDialog = HKeyframeDialog.ShareEntity
-                },
-                onEditKeyframe = { keyframe ->
-                    selectedKeyframe = entity.videoCode to keyframe
-                    activeDialog = HKeyframeDialog.EditKeyframe
-                },
-                onDeleteKeyframe = { keyframe ->
-                    selectedKeyframe = entity.videoCode to keyframe
-                    activeDialog = HKeyframeDialog.DeleteKeyframe
-                },
-            )
+        items(listItems, key = { it.key }) { item ->
+            when (item) {
+                is HKeyframeListItem.Entity -> HKeyframeEntityCard(
+                    entity = item.entity,
+                    onOpenVideo = { onOpenVideo(item.entity.videoCode) },
+                    onEdit = {
+                        selectedEntityCode = item.entity.videoCode
+                        activeDialog = HKeyframeDialog.EditEntity
+                    },
+                    onDelete = {
+                        selectedEntityCode = item.entity.videoCode
+                        activeDialog = HKeyframeDialog.DeleteEntity
+                    },
+                    onShare = {
+                        selectedEntityCode = item.entity.videoCode
+                        activeDialog = HKeyframeDialog.ShareEntity
+                    },
+                )
+
+                is HKeyframeListItem.Keyframe -> HKeyframeRow(
+                    index = item.index,
+                    keyframe = item.keyframe,
+                    onEdit = {
+                        selectedKeyframeCode = item.entity.videoCode
+                        selectedKeyframePosition = item.keyframe.position
+                        selectedKeyframePrompt = item.keyframe.prompt
+                        activeDialog = HKeyframeDialog.EditKeyframe
+                    },
+                    onDelete = {
+                        selectedKeyframeCode = item.entity.videoCode
+                        selectedKeyframePosition = item.keyframe.position
+                        selectedKeyframePrompt = item.keyframe.prompt
+                        activeDialog = HKeyframeDialog.DeleteKeyframe
+                    },
+                )
+            }
         }
     }
 }
@@ -195,8 +266,6 @@ private fun HKeyframeEntityCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onShare: () -> Unit,
-    onEditKeyframe: (HKeyframeEntity.Keyframe) -> Unit,
-    onDeleteKeyframe: (HKeyframeEntity.Keyframe) -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -229,17 +298,6 @@ private fun HKeyframeEntityCard(
                 modifier = Modifier.clickable(onClick = onOpenVideo),
                 color = MiuixTheme.colorScheme.primary,
             )
-
-            HorizontalDivider()
-
-            entity.keyframes.forEachIndexed { index, keyframe ->
-                HKeyframeRow(
-                    index = index + 1,
-                    keyframe = keyframe,
-                    onEdit = { onEditKeyframe(keyframe) },
-                    onDelete = { onDeleteKeyframe(keyframe) },
-                )
-            }
         }
     }
 }
@@ -251,32 +309,37 @@ private fun HKeyframeRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Row(
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        insideMargin = PaddingValues(12.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = PlayerUtils.stringForTime(keyframe.position),
-                style = MiuixTheme.textStyles.body1,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = "#$index",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            keyframe.prompt?.takeIf { it.isNotBlank() }?.let {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "➥ $it",
+                    text = PlayerUtils.stringForTime(keyframe.position),
+                    style = MiuixTheme.textStyles.body1,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "#$index",
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
+                keyframe.prompt?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        text = "➥ $it",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(text = stringResource(R.string.edit), onClick = onEdit)
-            TextButton(text = stringResource(R.string.delete), onClick = onDelete)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(text = stringResource(R.string.edit), onClick = onEdit)
+                TextButton(text = stringResource(R.string.delete), onClick = onDelete)
+            }
         }
     }
 }
@@ -377,12 +440,14 @@ private fun ShareEntityDialog(
         dismissText = stringResource(R.string.cancel),
         onDismiss = onDismiss,
         content = {
-            // 分享串是整段 base64，不限行会撑破弹窗（T-e-35）
-            Text(
-                text = stringResource(R.string.share_to_others_tip, content),
-                maxLines = 6,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // 分享串是整段 base64：限高超出的部分滚动查看，避免撑破弹窗（T-e-35）
+            Box(
+                modifier = Modifier
+                    .heightIn(max = 120.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(text = stringResource(R.string.share_to_others_tip, content))
+            }
         },
         onConfirm = { onCopy(content) },
     )
