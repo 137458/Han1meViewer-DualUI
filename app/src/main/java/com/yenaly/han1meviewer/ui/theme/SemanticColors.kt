@@ -30,6 +30,8 @@ data class SemanticColors(
     val latencyFast: Color,
     val latencyMedium: Color,
     val latencySlow: Color,
+    /** 延迟未知（超时 / 解析失败）：与「慢节点」必须可区分，故单列一档。 */
+    val latencyTimeout: Color,
     val reviewUploaded: Color,
     val reviewQueued: Color,
     val reviewPending: Color,
@@ -51,6 +53,9 @@ private val LightSemanticColors = SemanticColors(
     latencyFast = Color(0xFF1B5E20), // 7.35:1
     latencyMedium = Color(0xFF8A6100), // 5.17:1
     latencySlow = Color(0xFFC62828), // 5.25:1
+    // 超时用中性蓝灰而不是第四档「颜色档位」：语义是「没有测出结果」，与快/中/慢三档的
+    // 绿/琥珀/红刻意不同族，色觉障碍下也不会与 latencySlow 混读。
+    latencyTimeout = Color(0xFF37474F), // 9.01:1
     reviewUploaded = Color(0xFF2E7D32), // 4.79:1
     reviewQueued = Color(0xFF8A6100), // 5.17:1
     reviewPending = Color(0xFFB25000), // 4.85:1
@@ -77,6 +82,7 @@ private val DarkSemanticColors = SemanticColors(
     latencyFast = Color(0xFF81C784), // 7.71:1
     latencyMedium = Color(0xFFFFD54F), // 11.00:1
     latencySlow = Color(0xFFEF9A9A), // 7.21:1
+    latencyTimeout = Color(0xFFB0BEC5), // 8.14:1
     reviewUploaded = Color(0xFF69F0AE), // 10.85:1
     reviewQueued = Color(0xFFFFD54F), // 11.00:1
     reviewPending = Color(0xFFFFB74D), // 8.97:1

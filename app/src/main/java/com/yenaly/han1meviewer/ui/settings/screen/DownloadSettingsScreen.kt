@@ -2,7 +2,9 @@ package com.yenaly.han1meviewer.ui.settings.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,8 @@ fun DownloadSettingsScreen(
     onCollapseDownloadedGroupChange: (Boolean) -> Unit,
 ) {
     LazyColumn(
+        // 列表铺满页面：否则内容不足一屏时底色/点击区只到内容高度（T-e-43）。
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {

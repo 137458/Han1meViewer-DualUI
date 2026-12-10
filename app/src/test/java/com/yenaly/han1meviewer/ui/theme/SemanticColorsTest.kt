@@ -69,7 +69,7 @@ class SemanticColorsTest {
     @Test
     fun `light page status colors reach WCAG AA on the brightest page background`() {
         val colors = semanticColors(dark = false)
-        listOf(colors.latencyFast, colors.latencyMedium, colors.latencySlow,
+        listOf(colors.latencyFast, colors.latencyMedium, colors.latencySlow, colors.latencyTimeout,
             colors.reviewUploaded, colors.reviewQueued, colors.reviewPending, colors.reviewTranscoding)
             .forEachIndexed { index, color ->
                 assertContrast("浅色状态色 #$index / lightPage", color, lightPage)
@@ -80,7 +80,7 @@ class SemanticColorsTest {
     @Test
     fun `dark page status colors reach WCAG AA on the brightest dark container`() {
         val colors = semanticColors(dark = true)
-        listOf(colors.latencyFast, colors.latencyMedium, colors.latencySlow,
+        listOf(colors.latencyFast, colors.latencyMedium, colors.latencySlow, colors.latencyTimeout,
             colors.reviewUploaded, colors.reviewQueued, colors.reviewPending, colors.reviewTranscoding)
             .forEachIndexed { index, color ->
                 assertContrast("深色状态色 #$index / darkPage", color, darkPage)
@@ -95,12 +95,43 @@ class SemanticColorsTest {
         assertNotEquals(light.latencyFast, dark.latencyFast)
         assertNotEquals(light.latencyMedium, dark.latencyMedium)
         assertNotEquals(light.latencySlow, dark.latencySlow)
+        assertNotEquals(light.latencyTimeout, dark.latencyTimeout)
         assertNotEquals(light.reviewQueued, dark.reviewQueued)
         assertNotEquals(light.reviewTranscoding, dark.reviewTranscoding)
         assertNotEquals(light.contributionLevels, dark.contributionLevels)
         // 浅色页面压深一档、深色页面提亮一档，两套的方向必须相反。
         assertTrue(light.latencyFast.luminance() < dark.latencyFast.luminance())
         assertTrue(light.latencySlow.luminance() < dark.latencySlow.luminance())
+        assertTrue(light.latencyTimeout.luminance() < dark.latencyTimeout.luminance())
+    }
+
+    /**
+     * 延迟测试里「超时」与「慢节点」语义不同：一个是没有测出结果，一个是测出了但很慢。
+     * 两者同色时用户无法从颜色区分，故要求取值不同；同时超时色不得回落到任一档已有色，
+     * 否则等于把「未知」伪装成一档具体延迟。
+     */
+    @Test
+    fun `timeout stays distinguishable from the slower latency steps`() {
+        listOf("light" to semanticColors(dark = false), "dark" to semanticColors(dark = true))
+            .forEach { (label, colors) ->
+                assertNotEquals(
+                    "$label 超时与慢节点必须不同色",
+                    colors.latencySlow,
+                    colors.latencyTimeout,
+                )
+                assertNotEquals("$label 超时不得与快节点同色", colors.latencyFast, colors.latencyTimeout)
+                assertNotEquals("$label 超时不得与中节点同色", colors.latencyMedium, colors.latencyTimeout)
+            }
+    }
+
+    @Test
+    fun `timeout color reaches WCAG AA on both page backgrounds`() {
+        val light = semanticColors(dark = false)
+        val dark = semanticColors(dark = true)
+        assertContrast("浅色超时 / lightPage", light.latencyTimeout, lightPage)
+        assertContrast("浅色超时 / white", light.latencyTimeout, Color.White)
+        assertContrast("深色超时 / darkPage", dark.latencyTimeout, darkPage)
+        assertContrast("深色超时 / black", dark.latencyTimeout, Color.Black)
     }
 
     @Test

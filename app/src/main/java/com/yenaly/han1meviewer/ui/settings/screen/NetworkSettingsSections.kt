@@ -104,8 +104,10 @@ internal fun ProxyDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Checkbox(
-                            state = ToggleableState(selectedType == option),
+                        // 单选组统一用 RadioButton：本组是「四选一」，Checkbox 会把单选语义
+                        // 报读成可多选的复选框；本文件其余布尔开关仍用 Checkbox。
+                        RadioButton(
+                            selected = selectedType == option,
                             onClick = null,
                         )
                         Text(
@@ -185,9 +187,12 @@ internal fun DelayTestDialog(
                             Text(item.ip)
                             Text(
                                 text = if (item.delay >= 0) "${item.delay} ms" else stringResource(R.string.network_timeout_text),
-                                color = when (item.delay) {
-                                    in 0 until 100 -> semanticColors.latencyFast
-                                    in 100..500 -> semanticColors.latencyMedium
+                                // 超时（delay < 0）单列一档：原实现与「慢节点」同为 latencySlow，
+                                // 用户无法区分「没测出结果」与「测出来很慢」。
+                                color = when {
+                                    item.delay < 0 -> semanticColors.latencyTimeout
+                                    item.delay < 100 -> semanticColors.latencyFast
+                                    item.delay <= 500 -> semanticColors.latencyMedium
                                     else -> semanticColors.latencySlow
                                 },
                             )
@@ -236,9 +241,11 @@ internal fun DohTestDialog(
                                         stringResource(R.string.network_timeout_text)
                                     }
                                 },
-                                color = when (item.delay) {
-                                    in 0 until 100 -> semanticColors.latencyFast
-                                    in 100..500 -> semanticColors.latencyMedium
+                                // 与 DelayTestDialog 同口径：超时单列一档，不再与慢节点同色。
+                                color = when {
+                                    item.delay < 0 -> semanticColors.latencyTimeout
+                                    item.delay < 100 -> semanticColors.latencyFast
+                                    item.delay <= 500 -> semanticColors.latencyMedium
                                     else -> semanticColors.latencySlow
                                 },
                             )
