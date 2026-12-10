@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -126,12 +127,26 @@ internal fun CompactChip(
 }
 
 /**
- * 电量 + 系统时间指示（全屏顶栏用）。
+ * 电量与系统时间的快照（全屏顶栏的指示器数据源）。
+ *
+ * 广播注册与 30 秒刷新只在 [rememberBatteryTimeInfo] 里维护一次：HyperOS 顶栏用
+ * [BatteryTimeChip] 渲染，ColorOS 顶栏用同一份快照自绘，两套皮肤不各自注册广播。
+ */
+@Immutable
+data class BatteryTimeInfo(
+    /** 电量百分比；读取失败时为 -1。 */
+    val batteryPct: Int,
+    /** 已按系统时间格式化的当前时间。 */
+    val timeText: String,
+)
+
+/**
+ * 读取电量与时间快照。
  *
  * 电量经 [Context.ACTION_BATTERY_CHANGED] 广播刷新，时间每 30 秒刷新。
  */
 @Composable
-internal fun BatteryTimeChip(modifier: Modifier = Modifier) {
+internal fun rememberBatteryTimeInfo(): BatteryTimeInfo {
     val context = LocalContext.current
     var batteryPct by remember { mutableIntStateOf(-1) }
 
@@ -165,19 +180,28 @@ internal fun BatteryTimeChip(modifier: Modifier = Modifier) {
         }
     }
 
+    return BatteryTimeInfo(batteryPct = batteryPct, timeText = timeText)
+}
+
+/**
+ * 电量 + 系统时间指示（HyperOS 全屏顶栏用）。
+ */
+@Composable
+internal fun BatteryTimeChip(modifier: Modifier = Modifier) {
+    val info = rememberBatteryTimeInfo()
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = batteryIcon(batteryPct),
+            imageVector = batteryIcon(info.batteryPct),
             contentDescription = null,
             tint = Color.White.copy(alpha = 0.72f),
             modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
-            text = timeText,
+            text = info.timeText,
             color = Color.White.copy(alpha = 0.72f),
             style = MiuixTheme.textStyles.footnote2,
         )
@@ -204,7 +228,29 @@ private fun batteryIcon(pct: Int): ImageVector = when {
 }
 
 /**
- * 播放器顶栏。
+ * 播放器顶栏的渲染模型。
+ *
+ * 顶栏需要展示的状态与需要回调的动作投影成一份只读值，皮肤实现（HyperOS 的
+ * [PlayerTopBar] / ColorOS 的 COUI 顶栏）只读它渲染外观，不持有播放器状态；
+ * 播放、手势、全屏与分栏逻辑仍留在播放器与页面宿主内部。
+ */
+data class PlayerTopBarModel(
+    val isFullscreen: Boolean,
+    val title: String,
+    val showHKeyframeButton: Boolean,
+    val showSuperResolution: Boolean,
+    val speedLabel: String,
+    val superResLabel: String,
+    val onBack: () -> Unit,
+    val onGoHome: () -> Unit,
+    val onSpeedClick: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit,
+    val onKeyframeClick: () -> Unit,
+    val onKeyframeLongClick: () -> Unit,
+    val onSuperResolutionClick: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit,
+)
+
+/**
+ * 播放器顶栏（HyperOS）。
  *
  * 全屏：返回 + 标题 +（🥵 / 倍速 / Anime4K）胶囊 + 电量时间；
  * 普通窗口：返回 + 回到首页（标题不展示，对齐旧版行为）。
@@ -213,21 +259,10 @@ private fun batteryIcon(pct: Int): ImageVector = when {
  */
 @Composable
 internal fun PlayerTopBar(
-    isFullscreen: Boolean,
-    title: String,
-    showHKeyframeButton: Boolean,
-    showSuperResolution: Boolean,
-    speedLabel: String,
-    superResLabel: String,
-    onBack: () -> Unit,
-    onGoHome: () -> Unit,
-    onSpeedClick: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit,
-    onKeyframeClick: () -> Unit,
-    onKeyframeLongClick: () -> Unit,
-    onSuperResolutionClick: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit,
+    model: PlayerTopBarModel,
     modifier: Modifier = Modifier,
 ) {
-    if (isFullscreen) {
+    if (model.isFullscreen) {
         FrostedGlassBar(
             modifier = modifier
                 .fillMaxWidth()
@@ -240,7 +275,7 @@ internal fun PlayerTopBar(
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                HanimeIconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                HanimeIconButton(onClick = model.onBack, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = stringResource(R.string.back),
@@ -250,7 +285,7 @@ internal fun PlayerTopBar(
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = title,
+                    text = model.title,
                     color = Color.White.copy(alpha = 0.95f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -258,18 +293,18 @@ internal fun PlayerTopBar(
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                if (showHKeyframeButton) {
+                if (model.showHKeyframeButton) {
                     CompactChip(
                         text = "🥵",
-                        onClick = { onKeyframeClick() },
-                        onLongClick = onKeyframeLongClick,
+                        onClick = { model.onKeyframeClick() },
+                        onLongClick = model.onKeyframeLongClick,
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                 }
-                CompactChip(text = speedLabel, onClick = onSpeedClick)
+                CompactChip(text = model.speedLabel, onClick = model.onSpeedClick)
                 Spacer(modifier = Modifier.width(6.dp))
-                if (showSuperResolution) {
-                    CompactChip(text = superResLabel, onClick = onSuperResolutionClick)
+                if (model.showSuperResolution) {
+                    CompactChip(text = model.superResLabel, onClick = model.onSuperResolutionClick)
                     Spacer(modifier = Modifier.width(10.dp))
                 }
                 BatteryTimeChip()
@@ -283,7 +318,7 @@ internal fun PlayerTopBar(
                 .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            HanimeIconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            HanimeIconButton(onClick = model.onBack, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                     contentDescription = stringResource(R.string.back),
@@ -292,7 +327,7 @@ internal fun PlayerTopBar(
                 )
             }
             Spacer(modifier = Modifier.width(2.dp))
-            HanimeIconButton(onClick = onGoHome, modifier = Modifier.size(48.dp)) {
+            HanimeIconButton(onClick = model.onGoHome, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Outlined.Home,
                     contentDescription = stringResource(R.string.home_page),

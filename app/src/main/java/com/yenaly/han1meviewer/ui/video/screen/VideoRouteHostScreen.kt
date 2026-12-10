@@ -90,6 +90,7 @@ import com.yenaly.han1meviewer.ui.player.PlayerState
 import com.yenaly.han1meviewer.ui.player.kernel.KernelType
 import com.yenaly.han1meviewer.ui.player.surface.rememberMovablePlayerSurface
 import com.yenaly.han1meviewer.ui.player.video.HanimeVideoPlayer
+import com.yenaly.han1meviewer.ui.player.video.PlayerTopBarModel
 import com.yenaly.han1meviewer.ui.comment.viewmodel.CommentViewModel
 import com.yenaly.han1meviewer.ui.video.viewmodel.VideoViewModel
 import com.yenaly.han1meviewer.util.analytics.FirebaseGuard
@@ -126,6 +127,10 @@ private sealed interface HostDialog {
  * - 全屏为 Compose 树内覆盖层（视频页无底部导航，页面级覆盖即可全屏），
  *   配合 [WindowInsetsControllerCompat] 隐藏系统栏与方向锁定；
  * - PiP、观看历史、自动连播、重力自动全屏等页面级逻辑自旧版等价迁移。
+ *
+ * 外观槽位（均为可选，为 null 时走 HyperOS 默认实现）：[collapsedBar] 折叠栏、
+ * [tabRow] 标签行、[commentPage] 评论区、[playerTopBar] 播放器顶栏。
+ * 槽位只换渲染，不承接任何播放 / 手势 / 全屏 / 分栏 / 下载业务逻辑。
  */
 @OptIn(ExperimentalTime::class)
 @Composable
@@ -136,6 +141,7 @@ fun VideoRouteHostScreen(
     collapsedBar: (@Composable (title: String?, onBack: () -> Unit) -> Unit)? = null,
     tabRow: (@Composable (tabs: List<VideoTabItem>, selectedIndex: Int, onSelected: (Int) -> Unit) -> Unit)? = null,
     commentPage: (@Composable (commentViewModel: CommentViewModel, videoCode: String) -> Unit)? = null,
+    playerTopBar: (@Composable (PlayerTopBarModel) -> Unit)? = null,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -739,6 +745,7 @@ fun VideoRouteHostScreen(
                     if (!fullscreen) smallWindowBounds = bounds
                 },
             videoInfoLoading = videoInfoLoading,
+            topBar = playerTopBar,
             onBack = {
                 if (fullscreen) exitFullscreen()
                 else activity.onBackPressedDispatcher.onBackPressed()

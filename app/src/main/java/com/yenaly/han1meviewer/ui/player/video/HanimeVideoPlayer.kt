@@ -84,6 +84,8 @@ private val KeepScreenOnOwner = AtomicReference<Any?>(null)
  * @param playerSurface 可移动的视频 Surface（[com.yenaly.han1meviewer.ui.player.surface.rememberMovablePlayerSurface] 的返回值）
  * @param isFullscreen 是否全屏（顶栏内容、锁按钮、关键帧倒计时随其切换）
  * @param keyframeEntity 关键 H 帧实体（倒计时与列表弹窗），无则 null
+ * @param topBar 顶栏外观槽位：入参是顶栏的状态/动作投影 [PlayerTopBarModel]，
+ *   为 null 时用 HyperOS 顶栏 [PlayerTopBar]。皮肤侧只替换外观，播放与手势逻辑不变
  * @param onBack 顶栏返回
  * @param onGoHome 回到首页（普通窗口）
  * @param onToggleFullscreen 切换全屏
@@ -102,6 +104,7 @@ fun HanimeVideoPlayer(
     keyframeEntity: HKeyframeEntity?,
     modifier: Modifier = Modifier,
     videoInfoLoading: Boolean = false,
+    topBar: (@Composable (PlayerTopBarModel) -> Unit)? = null,
     onBack: () -> Unit,
     onGoHome: () -> Unit,
     onToggleFullscreen: () -> Unit,
@@ -420,7 +423,7 @@ fun HanimeVideoPlayer(
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
         ) {
-            PlayerTopBar(
+            val topBarModel = PlayerTopBarModel(
                 isFullscreen = isFullscreen,
                 title = uiState.title,
                 showHKeyframeButton = showHKeyframe,
@@ -441,6 +444,8 @@ fun HanimeVideoPlayer(
                     openBubble(PlayerSheetType.SuperResolution, coords, preferAbove = false)
                 },
             )
+            // 皮肤顶栏槽位优先：ColorOS 页传入 COUI 实现，HyperOS 页不传走原顶栏
+            if (topBar != null) topBar(topBarModel) else PlayerTopBar(topBarModel)
         }
 
         // 5. 关键帧倒计时（全屏）
