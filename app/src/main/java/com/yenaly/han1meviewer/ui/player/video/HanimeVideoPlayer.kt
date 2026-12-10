@@ -371,7 +371,7 @@ fun HanimeVideoPlayer(
 
         // 3. 控件渐变衬底（跟随控件淡入淡出）
         AnimatedVisibility(
-            visible = controlsShown,
+            visible = controlsVisible,
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
@@ -402,7 +402,7 @@ fun HanimeVideoPlayer(
 
         // 4. 顶栏：从上方滑入滑出 + 淡入淡出
         AnimatedVisibility(
-            visible = controlsShown,
+            visible = controlsVisible,
             modifier = Modifier.align(Alignment.TopCenter),
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
@@ -500,7 +500,7 @@ fun HanimeVideoPlayer(
 
         // 8. 底栏：从下方滑入滑出 + 淡入淡出
         AnimatedVisibility(
-            visible = controlsShown,
+            visible = controlsVisible,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
