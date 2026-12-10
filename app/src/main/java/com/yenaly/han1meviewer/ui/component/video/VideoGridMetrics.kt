@@ -2,12 +2,13 @@ package com.yenaly.han1meviewer.ui.component.video
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowSizeClass
+import com.yenaly.han1meviewer.base.AppDisplayDensity
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.ui.theme.SpacingLarge
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
@@ -46,34 +47,33 @@ fun getColumnCount(
 @Composable
 fun rememberCardResponsiveWidth(
     horizontalPadding: Dp = SpacingLarge,
-    itemSpacing: Dp = SpacingNormal
+    itemSpacing: Dp = SpacingNormal,
+    availableWidth: Dp = currentWindowWidthDp(),
 ): Pair<Dp, Float> {
-    val containerWidth = LocalWindowInfo.current.containerSize.width
-    val density = LocalDensity.current
-    val currentWidthDp = with(density) { containerWidth.toDp() }
-
     val isPreview = LocalInspectionMode.current
-    val itemsToShow = if (!isPreview) {
-        Preferences.horizontalCardCountConfig.countForWidthDp(currentWidthDp.value.toInt())
+    val configuredItemsToShow = if (!isPreview) {
+        Preferences.horizontalCardCountConfig.countForWidthDp(availableWidth.value.toInt())
     } else {
         val estimatedCardWidth = 160.dp
-        maxOf(1f, ((currentWidthDp - (horizontalPadding * 2)) / (estimatedCardWidth + itemSpacing)))
+        maxOf(1f, ((availableWidth - (horizontalPadding * 2)) / (estimatedCardWidth + itemSpacing)))
     }
 
-    val safeItemsToShow = maxOf(1f, itemsToShow)
-    val cardWidth = (currentWidthDp - (horizontalPadding * 2) - (itemSpacing * (safeItemsToShow - 1))) / safeItemsToShow
-
-    return Pair(cardWidth, safeItemsToShow)
+    val metrics = horizontalCardMetrics(
+        availableWidthDp = availableWidth.value,
+        configuredItemsToShow = configuredItemsToShow,
+        horizontalPaddingDp = horizontalPadding.value,
+        itemSpacingDp = itemSpacing.value,
+        minCardWidthDp = VideoNormalCardMinWidth.value,
+    )
+    return Pair(metrics.cardWidthDp.dp, metrics.itemsToShow)
 }
 
 /**
  * 计算视频网格列数。
  *
- * 设置中的网格列数继续作为个性化偏好，但会结合**实际可用宽度**进行修正：
- * - 手机宽度继续使用自适应列数；
- * - 平板单栏按窗口宽度取偏好列数；
- * - 双栏等窄容器按面板宽度取偏好列数，并按最小卡片宽度限制最大列数，
- *   避免三列甚至更多列被挤进狭窄的详情面板。
+ * 设置中的网格列数作为个性化偏好，并按**实际可用宽度**与最小卡片宽度修正：
+ * 手机、平板与双栏窄面板走同一套规则——列数取设置值，但不超过按最小卡片宽度
+ * 算出的可用列数，避免卡片被挤成细长条。
  */
 @Composable
 fun rememberVideoGridColumns(minCardWidth: Dp = VideoNormalCardMinWidth): Int {
@@ -86,27 +86,37 @@ fun rememberVideoGridColumns(minCardWidth: Dp = VideoNormalCardMinWidth): Int {
     } else {
         minCardWidth
     }
-    val maxFittingColumns = videoGridColumnsForWidth(availableWidthDp, fittingMinWidth)
-
-    if (isPreview) return maxOf(2, maxFittingColumns)
-
-    val useTabletColumns = windowWidthDp.value >=
-            WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
-    if (!useTabletColumns) return maxOf(2, maxFittingColumns)
+    if (isPreview) {
+        return maxOf(
+            2,
+            maxFittingColumns(
+                availableWidthDp = availableWidthDp.value,
+                contentPaddingDp = SpacingNormal.value,
+                minCardWidthDp = fittingMinWidth.value,
+                itemSpacingDp = SpacingNormal.value,
+            ),
+        )
+    }
 
     val preferredColumns = Preferences.searchGridColumnsConfig
         .columnsForWidthDp(availableWidthDp.value.toInt())
         .coerceAtLeast(1)
-    return if (isNarrowedContainer) {
-        minOf(preferredColumns, maxFittingColumns).coerceAtLeast(1)
-    } else {
-        preferredColumns
-    }
+    return resolveVideoGridColumns(
+        availableWidthDp = availableWidthDp.value,
+        preferredColumns = preferredColumns,
+        minCardWidthDp = fittingMinWidth.value,
+    )
 }
 
 @Composable
-private fun currentWindowWidthDp(): Dp = with(LocalDensity.current) {
-    LocalWindowInfo.current.containerSize.width.toDp()
+private fun currentWindowWidthDp(): Dp {
+    // 窗口宽度只认 AppDisplayDensity.windowWidthPx 这一个来源（density 判定也用它），
+    // LocalWindowInfo 仅在取不到窗口配置时兜底，避免两套口径算出不同的 dp 宽度。
+    val context = LocalContext.current
+    val windowWidthPx = AppDisplayDensity.windowWidthPx(context)
+    val containerWidthPx = LocalWindowInfo.current.containerSize.width
+    val widthPx = if (windowWidthPx > 0) windowWidthPx else containerWidthPx
+    return with(LocalDensity.current) { widthPx.toDp() }
 }
 
 @Composable
@@ -115,10 +125,72 @@ private fun currentGridAvailableWidthDp(): Dp {
     return LocalVideoGridAvailableWidth.current ?: windowWidthDp
 }
 
-private fun videoGridColumnsForWidth(width: Dp, minCardWidth: Dp): Int {
-    val usableWidth = (width - SpacingNormal * 2).coerceAtLeast(0.dp)
+/** 横向卡片行的列数与卡片宽度（dp），是 [rememberCardResponsiveWidth] 的计算部分。 */
+internal data class HorizontalCardMetrics(
+    val itemsToShow: Float,
+    val cardWidthDp: Float,
+)
+
+/**
+ * 横向卡片行在给定可用宽度下的列数与卡片宽度。
+ *
+ * [configuredItemsToShow] 来自用户设置，可为小数（露出半张卡片暗示可横向滚动）；
+ * 卡片宽度按可用宽度反算。
+ */
+internal fun horizontalCardMetrics(
+    availableWidthDp: Float,
+    configuredItemsToShow: Float,
+    horizontalPaddingDp: Float,
+    itemSpacingDp: Float,
+    minCardWidthDp: Float,
+): HorizontalCardMetrics {
+    val usableWidth = (availableWidthDp - horizontalPaddingDp * 2f).coerceAtLeast(0f)
+    // 卡片不得窄于最小卡片宽度：先按最小宽度反算这一行最多能放几张，
+    // 用户设置的张数只在这个上限内生效（设置可调到 12 张，窄屏上会退化成细长条）。
+    // 命中上限时保留小数张数（露出下一张卡片的一部分暗示可横向滚动），卡片宽度正好取最小宽度。
+    val configured = configuredItemsToShow.coerceAtLeast(1f)
+    val configuredWidth = (usableWidth - itemSpacingDp * (configured - 1f)) / configured
+    if (configuredWidth >= minCardWidthDp) {
+        return HorizontalCardMetrics(itemsToShow = configured, cardWidthDp = configuredWidth)
+    }
+    val cappedItems = (usableWidth + itemSpacingDp) / (minCardWidthDp + itemSpacingDp)
+    return HorizontalCardMetrics(
+        itemsToShow = cappedItems.coerceAtLeast(1f),
+        cardWidthDp = minCardWidthDp,
+    )
+}
+
+/** 可用宽度下按最小卡片宽度最多能放几列，结果至少为 1。 */
+internal fun maxFittingColumns(
+    availableWidthDp: Float,
+    contentPaddingDp: Float,
+    minCardWidthDp: Float,
+    itemSpacingDp: Float,
+): Int {
+    val usableWidth = (availableWidthDp - contentPaddingDp * 2f).coerceAtLeast(0f)
     return maxOf(
         1,
-        ((usableWidth + SpacingNormal) / (minCardWidth + SpacingNormal)).toInt(),
+        ((usableWidth + itemSpacingDp) / (minCardWidthDp + itemSpacingDp)).toInt(),
     )
+}
+
+/**
+ * 合并用户设置列数与最小卡片宽度约束后的视频网格列数。
+ *
+ * [preferredColumns] 由 [Preferences.searchGridColumnsConfig] 按可用宽度档位给出。
+ */
+internal fun resolveVideoGridColumns(
+    availableWidthDp: Float,
+    preferredColumns: Int,
+    minCardWidthDp: Float,
+    contentPaddingDp: Float = SpacingNormal.value,
+    itemSpacingDp: Float = SpacingNormal.value,
+): Int {
+    val maxFitting = maxFittingColumns(
+        availableWidthDp = availableWidthDp,
+        contentPaddingDp = contentPaddingDp,
+        minCardWidthDp = minCardWidthDp,
+        itemSpacingDp = itemSpacingDp,
+    )
+    return minOf(preferredColumns.coerceAtLeast(1), maxFitting.coerceAtLeast(1))
 }
