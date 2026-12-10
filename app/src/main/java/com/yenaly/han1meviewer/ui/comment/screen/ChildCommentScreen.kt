@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -46,6 +47,7 @@ import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeCommentList
+import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
 import com.yenaly.han1meviewer.util.text.parseTimeStrToMinutes
 import com.yenaly.han1meviewer.util.text.safeSortedBy
 import kotlinx.coroutines.flow.Flow
@@ -71,11 +73,15 @@ fun ChildCommentScreen(
     onThumbDown: (VideoComments.VideoComment) -> Unit,
     onCommentLikeSuccess: (VideoCommentArgs) -> Unit,
     onReplyStateChange: (Boolean) -> Unit = {},
+    // 回复正在提交：输入栏发送按钮在此期间不可点（T-g-08）
+    isSubmitting: Boolean = false,
 ) {
     val state by commentStateFlow.collectAsStateWithLifecycle()
     val comments = (state as? PageState.Success)?.info.orEmpty()
     val containerSize = LocalWindowInfo.current.containerSize
     val maxScreenWidth = with(LocalDensity.current) { containerSize.width.toDp() }
+    // 点赞失败要在非 Composable 的收集协程里取本地化文案，故先拿 Context
+    val context = LocalContext.current
 
     var replyingComment by remember { mutableStateOf<VideoComments.VideoComment?>(null) }
     var replyText by remember { mutableStateOf(TextFieldValue("")) }
@@ -112,7 +118,11 @@ fun ChildCommentScreen(
             when (likeState) {
                 PageState.NoMoreData, PageState.Empty -> Unit
                 is PageState.Error -> {
-                    GlobalToasts.show(likeState.throwable.message ?: "unknown", level = GlobalToasts.ToastLevel.ERROR)
+                    // 异常自带的 message 是英文技术文本，未映射时曾直接显示 "unknown"（T-e-08）
+                    GlobalToasts.show(
+                        context.getString(likeState.throwable.toNetworkErrorMessageRes()),
+                        level = GlobalToasts.ToastLevel.ERROR,
+                    )
                 }
 
                 PageState.Loading -> Unit
@@ -163,6 +173,7 @@ fun ChildCommentScreen(
                         }
                     },
                     placeholder = stringResource(R.string.reply_child_comment),
+                    isSubmitting = isSubmitting,
                 )
             }
         },

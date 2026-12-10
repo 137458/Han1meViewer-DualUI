@@ -66,6 +66,8 @@ fun PreviewCommentRouteScreen(
     }
     var childCommentId by rememberSaveable { mutableStateOf(commentUiState.childCommentId) }
     var initialPrefetchConsumed by rememberSaveable { mutableStateOf(false) }
+    // 评论/回复提交进行中：输入栏据此把发送按钮置灰（T-g-08）
+    val isSubmitting by viewModel.isPosting.collectAsStateWithLifecycle()
 
     fun shiftCommentMonth(delta: Int) {
         val targetDateCode = shiftMonthCode(currentDateCode, delta)
@@ -229,6 +231,7 @@ fun PreviewCommentRouteScreen(
                     )
                 },
                 onCommentLikeSuccess = viewModel::handleCommentLike,
+                isSubmitting = isSubmitting,
             )
         }
     }
@@ -274,7 +277,6 @@ fun PreviewCommentRouteScreen(
                 reportMessageFlow = reportMessages,
                 currentSortType = viewModel.currentSortType,
                 reportReasons = viewModel.reportReason,
-                isPreviewCommentPrefetched = hasPrefetchedComments,
                 isAlreadyLogin = Preferences.isAlreadyLogin,
                 onRefresh = { viewModel.getComment(PREVIEW_COMMENT_PREFIX, currentDateCode) },
                 onReply = { comment, text ->
@@ -354,6 +356,7 @@ fun PreviewCommentRouteScreen(
                 onCommentScrollChange = { index, offset ->
                     viewModel.setCommentScrollState(currentDateCode, index, offset)
                 },
+                isSubmitting = isSubmitting,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),

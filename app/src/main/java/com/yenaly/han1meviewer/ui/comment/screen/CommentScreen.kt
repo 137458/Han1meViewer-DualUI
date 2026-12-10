@@ -65,8 +65,6 @@ import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.content.ErrorContent
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.fakeCommentList
-import com.yenaly.han1meviewer.util.text.parseTimeStrToMinutes
-import com.yenaly.han1meviewer.util.text.safeSortedBy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -89,7 +87,6 @@ fun CommentScreen(
     onCommentLikeSuccess: (VideoCommentArgs) -> Unit = {},
     currentSortType: StateFlow<CommentSortType>,
     reportReasons: List<ReportReason>,
-    isPreviewCommentPrefetched: Boolean,
     isAlreadyLogin: Boolean,
     onRefresh: () -> Unit,
     onReply: (VideoComments.VideoComment, String) -> Unit,
@@ -104,6 +101,8 @@ fun CommentScreen(
     initialFirstVisibleItemIndex: Int = 0,
     initialFirstVisibleItemScrollOffset: Int = 0,
     onCommentScrollChange: (Int, Int) -> Unit = { _, _ -> },
+    // 评论或回复正在提交：输入栏发送按钮在此期间不可点（T-g-08）
+    isSubmitting: Boolean = false,
 ) {
     val state by commentStateFlow.collectAsStateWithLifecycle()
     val comments = state.dataOrNull?.items?.videoComment.orEmpty()
@@ -119,24 +118,25 @@ fun CommentScreen(
     var replyText by remember { mutableStateOf(TextFieldValue("")) }
     var composeText by remember { mutableStateOf(TextFieldValue("")) }
     var selectedReasonIndex by remember { mutableIntStateOf(-1) }
-    var latestReportMessage by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = initialFirstVisibleItemIndex,
         initialFirstVisibleItemScrollOffset = initialFirstVisibleItemScrollOffset,
     )
     val loginFirstText = stringResource(R.string.login_first)
     val commentTooShortText = stringResource(R.string.comment_too_short)
+    val emptySubHintText = stringResource(R.string.comment_audit_empty_hint)
     LaunchedEffect(commentLikeStateFlow) {
         commentLikeStateFlow?.collect { likeState ->
             if (likeState is PageState.Success) onCommentLikeSuccess(likeState.info)
         }
     }
 
+    // 举报结果只做 Toast 提示：此前顺带写进空态副标题，导致「举报成功」这类文本
+    // 出现在「暂无评论」下面（T-e-07）。
     LaunchedEffect(reportMessageFlow) {
-        reportMessageFlow.collect {
-            latestReportMessage = it.text
-            if (it.text.isNotBlank()) {
-                GlobalToasts.show(it.text)
+        reportMessageFlow.collect { message ->
+            if (message.text.isNotBlank()) {
+                GlobalToasts.show(message.text)
             }
         }
     }
@@ -164,10 +164,12 @@ fun CommentScreen(
         }
     }
 
+    // 滚动时每个像素都会发射快照，distinctUntilChanged 过滤掉重复的 (index, offset)，
+    // 否则回调会按帧写 ViewModel（T-e-07）。
     LaunchedEffect(listState) {
         snapshotFlow {
             listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
-        }.collect { (index, offset) ->
+        }.distinctUntilChanged().collect { (index, offset) ->
             onCommentScrollChange(index, offset)
         }
     }
@@ -288,7 +290,7 @@ fun CommentScreen(
                         empty = {
                             EmptyContent(
                                 hint = stringResource(R.string.comment_not_found),
-                                subHint = latestReportMessage ?: ""
+                                subHint = emptySubHintText,
                             )
                         },
                     ) {
@@ -302,17 +304,16 @@ fun CommentScreen(
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (sortedComments.size >= 3) {
-                                item {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                                        horizontalArrangement = Arrangement.End,
-                                    ) {
-                                        MiuixButton(onClick = { sortSheetVisible = true }) {
-                                            MiuixText(sortText(sortType))
-                                        }
+                            // 排序入口常显：评论少于 3 条时同样需要能切换排序（T-e-07）
+                            item {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.End,
+                                ) {
+                                    MiuixButton(onClick = { sortSheetVisible = true }) {
+                                        MiuixText(sortText(sortType))
                                     }
                                 }
                             }
@@ -391,6 +392,7 @@ fun CommentScreen(
                             }
                         },
                         placeholder = stringResource(R.string.comment),
+                        isSubmitting = isSubmitting,
                     )
                 } else {
                     CommentReplyBar(
@@ -407,33 +409,12 @@ fun CommentScreen(
                             }
                         },
                         placeholder = stringResource(R.string.comment),
+                        isSubmitting = isSubmitting,
                     )
                 }
             }
         }
     }
-}
-
-private fun sortComments(
-    list: List<VideoComments.VideoComment>,
-    type: CommentSortType,
-): List<VideoComments.VideoComment> = when (type) {
-    CommentSortType.LATEST -> list.safeSortedBy(
-        { parseTimeStrToMinutes(it.date) },
-        descending = false
-    )
-
-    CommentSortType.EARLIEST -> list.safeSortedBy(
-        { parseTimeStrToMinutes(it.date) },
-        descending = true
-    )
-
-    CommentSortType.MOST_REPLY -> list.safeSortedBy({ it.replyCount ?: 0 }, descending = true)
-    CommentSortType.MOST_LIKES -> list.safeSortedBy({ it.realLikesCount ?: 0 }, descending = true)
-    CommentSortType.MOST_DISLIKES -> list.safeSortedBy(
-        { it.realLikesCount ?: 0 },
-        descending = false
-    )
 }
 
 @Composable
@@ -442,7 +423,7 @@ private fun sortText(type: CommentSortType): String = when (type) {
     CommentSortType.EARLIEST -> stringResource(R.string.sort_by_oldest)
     CommentSortType.MOST_REPLY -> stringResource(R.string.sort_by_replies)
     CommentSortType.MOST_LIKES -> stringResource(R.string.sort_most_likes)
-    CommentSortType.MOST_DISLIKES -> stringResource(R.string.sort_most_dislikes)
+    CommentSortType.MOST_DISLIKES -> stringResource(R.string.comment_audit_sort_least_likes)
 }
 
 data class CommentMessage(val text: String)
@@ -485,7 +466,6 @@ private fun CommentScreenPreview() {
                 reasonKey = "spam",
             )
         ),
-        isPreviewCommentPrefetched = false,
         isAlreadyLogin = true,
         onRefresh = {},
         onReply = { _, _ -> },
@@ -508,7 +488,6 @@ private fun CommentScreenEmptyPreview() {
         reportMessageFlow = flowOf(CommentMessage("")),
         currentSortType = MutableStateFlow(CommentSortType.LATEST),
         reportReasons = emptyList(),
-        isPreviewCommentPrefetched = false,
         isAlreadyLogin = true,
         onRefresh = {},
         onReply = { _, _ -> },

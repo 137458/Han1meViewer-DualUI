@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -109,6 +110,11 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
     private val _postReplyFlow =
         MutableSharedFlow<PageState<PostCommentResult>>(replay = 0)
     val postReplyFlow = _postReplyFlow.asSharedFlow()
+
+    // 评论/回复提交中：postCommentFlow / postReplyFlow 只发 Success 或 Error（加载态由
+    // websiteIOFlow 内部收敛掉了），输入栏要的「提交进行中」只能单独持有（T-g-08）。
+    private val _isPosting = MutableStateFlow(false)
+    val isPosting = _isPosting.asStateFlow()
 
     private val _commentLikeFlow =
         MutableSharedFlow<PageState<VideoCommentArgs>>(replay = 0)
@@ -222,7 +228,9 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
         text: String,
     ) {
         viewModelScope.launch {
+            _isPosting.value = true
             NetworkRepo.postComment(appSession.csrfToken.value, currentUserId, targetUserId, type, text)
+                .onCompletion { _isPosting.value = false }
                 .collect { state ->
                     _postCommentFlow.emit(state)
                     logCommentPostEvent(type = type, isReply = false, state = state)
@@ -242,7 +250,9 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
         text: String,
     ) {
         viewModelScope.launch {
+            _isPosting.value = true
             NetworkRepo.postCommentReply(appSession.csrfToken.value, replyCommentId, text)
+                .onCompletion { _isPosting.value = false }
                 .collect { state ->
                     _postReplyFlow.emit(state)
                     logCommentPostEvent(type = null, isReply = true, state = state)
