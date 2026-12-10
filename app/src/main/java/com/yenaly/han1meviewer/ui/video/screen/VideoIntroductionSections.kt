@@ -45,6 +45,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -283,19 +286,21 @@ private fun VideoRatingButtons(
         label = "DislikeContainer"
     )
 
+    val dislikeLabel = stringResource(R.string.dislike)
+    // 点赞/点踩整体抬到 48dp：点踩原先只有 34×32dp，低于无障碍触达下限
     Row(
         modifier = Modifier
-            .height(32.dp)
-            .clip(RoundedCornerShape(16.dp)),
+            .height(48.dp)
+            .clip(RoundedCornerShape(24.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier = Modifier
-                .height(32.dp)
-                .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                .height(48.dp)
+                .clip(RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp))
                 .background(likeContainerColor)
                 .combinedClickable(onClick = { onRateVideo(true) })
-                .padding(start = 10.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = 12.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -317,16 +322,21 @@ private fun VideoRatingButtons(
         Box(
             modifier = Modifier
                 .width(1.dp)
-                .height(32.dp)
+                .height(48.dp)
                 .background(MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.5f))
         )
 
         Box(
             modifier = Modifier
-                .size(width = 34.dp, height = 32.dp)
-                .clip(RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp))
+                .size(48.dp)
+                .clip(RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp))
                 .background(dislikeContainerColor)
-                .combinedClickable(onClick = { onRateVideo(false) }),
+                .combinedClickable(onClick = { onRateVideo(false) })
+                // 图标本身没有文案，整棵子树合并成一个按钮节点并播报「点踩」与当前是否已点踩
+                .semantics(mergeDescendants = true) {
+                    contentDescription = dislikeLabel
+                    selected = video.isUnlike
+                },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
