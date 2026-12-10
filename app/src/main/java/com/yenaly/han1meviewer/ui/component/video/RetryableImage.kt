@@ -49,9 +49,26 @@ fun RetryableImage(
         onError = {
             if (retryCount < retryLimit) {
                 retryCount++
-                currentModel = "$model?retry=$retryCount"
+                currentModel = (model as? String)?.withRetryParam(retryCount) ?: model
             }
         },
         contentScale = contentScale ?: ContentScale.Fit
     )
+}
+
+/**
+ * 给图片地址追加重试参数：已带 query 时用 & 续接，已带 fragment 时插到 fragment 之前。
+ *
+ * 站点封面地址经常自带 query（签名、尺寸参数），无条件拼 ? 会生成非法 URL，重试必然失败。
+ */
+internal fun String.withRetryParam(retry: Int): String {
+    val hashIndex = indexOf('#')
+    val url = if (hashIndex >= 0) substring(0, hashIndex) else this
+    val fragment = if (hashIndex >= 0) substring(hashIndex) else ""
+    val separator = when {
+        '?' !in url -> "?"
+        url.endsWith("?") || url.endsWith("&") -> ""
+        else -> "&"
+    }
+    return url + separator + "retry=" + retry + fragment
 }
