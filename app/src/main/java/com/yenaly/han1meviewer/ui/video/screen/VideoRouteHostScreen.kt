@@ -287,6 +287,9 @@ fun VideoRouteHostScreen(
         val window = activity.window
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.show(WindowInsetsCompat.Type.systemBars())
+        // 进入全屏时改成了 transient-swipe，退出必须复位：否则退回普通页面后系统栏仍按全屏口径
+        // 上滑唤出，与其它页面的手感不一致。
+        insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
         // 恢复进入全屏前的亮度（手势调节可能改动过）
         window.attributes = window.attributes.apply {
             screenBrightness = brightnessBackup.coerceAtLeast(-1f)

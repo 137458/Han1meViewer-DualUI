@@ -199,6 +199,8 @@ fun Activity.updateReportWindowMode(isFullscreen: Boolean) {
                 systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             } else {
                 show(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                // 进入全屏时改成了 transient-swipe，退出必须复位，避免 behavior 残留到普通页面。
+                systemBarsBehavior = WindowInsetsController.BEHAVIOR_DEFAULT
             }
         }
     } else {
