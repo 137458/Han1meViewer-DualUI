@@ -7,8 +7,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.darkColorScheme
-import top.yukonga.miuix.kmp.theme.lightColorScheme
 
 /**
  * 主题管线矩阵：组件库默认色板 × 明暗三态 × pureBlack。
@@ -40,7 +38,8 @@ class ThemePipelineMatrixTest {
         assertEquals(ColorSchemeMode.Dark, spec.colorSchemeMode)
         assertTrue(spec.resolvedDark)
         assertEquals(dark, spec.colors())
-        val libraryDark = darkColorScheme()
+        // libraryColors() 在库默认色板上做过 AA 对比度补偿（见 ThemeContrastTest），此处比较的是管线输入本身。
+        val libraryDark = libraryColors(dark = true)
         assertEquals(libraryDark.primary, spec.colors().primary)
         assertEquals(libraryDark.background, spec.colors().background)
         assertEquals(libraryDark.surface, spec.colors().surface)
@@ -52,7 +51,7 @@ class ThemePipelineMatrixTest {
         assertEquals(ColorSchemeMode.Light, spec.colorSchemeMode)
         assertFalse(spec.resolvedDark)
         assertEquals(light, spec.colors())
-        val libraryLight = lightColorScheme()
+        val libraryLight = libraryColors(dark = false)
         assertEquals(libraryLight.primary, spec.colors().primary)
         assertEquals(libraryLight.background, spec.colors().background)
         assertEquals(libraryLight.surface, spec.colors().surface)
