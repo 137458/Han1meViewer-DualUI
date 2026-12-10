@@ -148,3 +148,21 @@
 - D-6 COUI 组件在 Robolectric 下的渲染兼容性是本轮首次验证，结论以 Lead 的 record 结果为准。
 - D-7 `PreviewRoute` 顶栏评论角标在生产源码（`CouiPreviewScreen`）中已动态读取 `CommentViewModel.videoCommentStateFlow` 的真实评论数，`12` 仅存在于 `CouiParityScreenshotTest.capture_coui_41_route_preview` 测试夹具中。
 - D-8 Getchu 两页截图使用全局 `SingletonImageLoader`，封面为占位灰而非真实封面。
+
+## 2026-12-10 批次三收敛记录（与上表互补）
+
+本批把若干 B 路线混合点改为 COUI 真实实现，上表对应行的「差异」描述已部分过期，以本节为准：
+
+- **首页（HomeRoute）**：ColorOS 顶栏在 API 34+ 用 `TopAppBarSearch` 就地展开搜索；API 31–33 仍为图标动作跳搜索页（库能力门槛）。正文仍是共享 `HomePageContent`（B 路线）。
+- **设置分类（Appearance / Playback / Privacy / Data / About）**：正文已改 COUI `Group` / `Item` 行，开关、跳转、滑块与 HyperOS 逐行对位；Network 与 Download 两类正文仍为 HyperOS 混合（未授权改造）。
+- **视频页（VideoRoute）**：折叠顶栏、标签行、评论区与子评论面板已 COUI 化；展开态播放器顶栏、下载弹层与下载设置弹层仍为 HyperOS（`ui/player` 无皮肤钩子）。因此 D-1「VideoRoute 无 COUI 状态截图」的缺口缩小但仍存在。
+- **共享弹窗**：确认、信息、三按钮、使用须知、更新、单选与全局确认弹窗按皮肤分派；公告、高级搜索、清单面板、下载导入、图片查看器、下载设置六个宿主仍为 Miuix（宿主文件未纳入本批写作用域）。
+- **宽屏侧轨**：ColorOS 用自写 `CouiNavigationRail`（COUI 0.0.1-alpha25 无侧轨组件，折叠 80dp / 展开 240dp 与 Miuix 同宽）。
+
+### 例外登记（契约）
+
+- EX-ICON-01：ColorOS 顶栏「新番预告」保留 `Icons.Filled.CalendarMonth`——`CouiIcons` 无日历族 glyph，`coui-icons` 资源亦无对应项，待上游补充后替换。
+- EX-ICON-02：ColorOS 顶栏「评论」（带计数徽标）保留项目矢量 `R.drawable.ic_baseline_comment_24`——同上无 comment / chat glyph；两枚均属 Material 血统，槽位内风格一致。
+- EX-RAIL-01：COUI 无侧向导航组件，宽屏侧轨为自写薄轨，仅复用库内已核实的令牌与反馈 API；不含库内展开/收起按钮，展开态只由窗口宽度决定。
+- EX-ACT-01：`LoginActivity` / `CloudflareActivity` / `ManualInputCookiesActivity` 为独立 Activity，整屏外壳由各自 Screen 内的 `HanimeScaffold` 承担，暂未 COUI 化；套壳不影响登录 WebView、Cookie 写入与 Cloudflare 探测。
+
