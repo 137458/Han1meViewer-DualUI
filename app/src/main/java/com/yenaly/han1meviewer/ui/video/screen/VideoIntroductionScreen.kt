@@ -395,12 +395,12 @@ private fun VideoIntroductionContent(
             item(key = "related_header") {
                 SectionHeader(title = stringResource(R.string.related_video))
             }
-            itemsIndexed(
+            items(
                 items = relatedRows,
-                key = { rowIndex, row ->
-                    "related-row-$rowIndex-${row.firstOrNull()?.videoCode.orEmpty()}"
+                key = { row ->
+                    "related-row-${row.firstOrNull()?.videoCode.orEmpty()}"
                 },
-            ) { _, row ->
+            ) { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(SpacingNormal),

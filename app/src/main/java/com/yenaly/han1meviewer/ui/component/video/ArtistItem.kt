@@ -17,11 +17,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.SubscriptionItem
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeArtists
+import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -70,9 +70,9 @@ fun ArtistItem(
         Spacer(Modifier.height(4.dp))
         Text(
             text = artist.artistName,
-            fontSize = 11.sp,
-            lineHeight = 16.sp,
-            letterSpacing = 0.5.sp,
+            fontSize = HanimeTypeScale.LabelSmall.fontSize,
+            lineHeight = HanimeTypeScale.LabelSmall.lineHeight,
+            letterSpacing = HanimeTypeScale.LabelSmall.letterSpacing,
             fontWeight = FontWeight.Medium,
             color = MiuixTheme.colorScheme.onBackground,
             maxLines = 1,

@@ -579,10 +579,10 @@ internal fun RelatedVideosSection(
             ) {
                 SectionHeader(title = stringResource(R.string.related_video))
             }
-            itemsIndexed(
+            items(
                 items = videos,
-                key = { index, item -> "related-${item.videoCode}-$index" },
-            ) { _, item ->
+                key = { item -> "related-${item.videoCode}" },
+            ) { item ->
                 VideoCardItem(
                     videoItem = item,
                     isHorizontalCard = item.itemType == HanimeInfo.NORMAL,

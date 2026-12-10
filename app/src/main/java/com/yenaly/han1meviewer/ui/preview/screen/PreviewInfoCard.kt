@@ -150,7 +150,7 @@ fun PreviewInfoCard(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         itemsIndexed(
                             previewInfo.relatedPicsUrl,
-                            key = { index, _ -> "$index-${previewInfo.videoCode}" }
+                            key = { _, url -> url }
                         ) { index, url ->
                             Card(
                                 onClick = { onOpenImage(index, previewInfo.relatedPicsUrl) },

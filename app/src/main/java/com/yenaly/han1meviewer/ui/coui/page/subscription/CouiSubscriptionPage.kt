@@ -261,12 +261,21 @@ private fun CouiArtistRow(
                 CouiTag(text = stringResource(R.string.swipe_more))
             }
         }
+        // 同名作者会在合并后重复出现，按出现序补后缀避免 Lazy 键冲突
+        val artistKeys = remember(artists) {
+            val seen = HashMap<String, Int>()
+            artists.map { artist ->
+                val times = (seen[artist.artistName] ?: 0) + 1
+                seen[artist.artistName] = times
+                if (times == 1) artist.artistName else "${artist.artistName}#$times"
+            }
+        }
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
             enableItemAnimation = false,
         ) {
-            itemsIndexed(artists, key = { index, artist -> "$index-${artist.artistName}" }) { _, artist ->
+            itemsIndexed(artists, key = { index, _ -> artistKeys[index] }) { index, artist ->
                 CouiArtistCell(
                     artist = artist,
                     onClick = { onClickArtist(artist.artistName) },

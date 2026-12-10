@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -54,6 +55,15 @@ internal fun GetchuPreviewDetailContent(
     imageLoader: ImageLoader,
 ) {
     val uriHandler = LocalUriHandler.current
+    // 站点会给出重复的预览图地址，同一地址的第 n 次出现补序号，避免 Lazy 键冲突
+    val sampleImageKeys = remember(detail.sampleImages) {
+        val seen = HashMap<String, Int>()
+        detail.sampleImages.map { url ->
+            val times = (seen[url] ?: 0) + 1
+            seen[url] = times
+            if (times == 1) url else "$url#$times"
+        }
+    }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -253,7 +263,7 @@ internal fun GetchuPreviewDetailContent(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         itemsIndexed(
                             detail.sampleImages,
-                            key = { index, url -> "$index-$url" }) { index, url ->
+                            key = { index, _ -> sampleImageKeys[index] }) { index, url ->
                             Card(
                                 onClick = { onOpenImage(index, detail.sampleImages) },
                                 cornerRadius = 16.dp,
