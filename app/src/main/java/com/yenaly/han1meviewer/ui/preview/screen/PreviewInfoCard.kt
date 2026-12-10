@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -66,7 +67,9 @@ fun PreviewInfoCard(
                     contentDescription = previewInfo.videoTitle,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter
+                    alignment = Alignment.TopCenter,
+                    placeholder = painterResource(R.drawable.h_chan_loading),
+                    error = painterResource(R.drawable.h_chan_load_failed),
                 )
                 Box(
                     modifier = Modifier
@@ -162,6 +165,8 @@ fun PreviewInfoCard(
                                         .width(140.dp)
                                         .height(88.dp),
                                     contentScale = ContentScale.Crop,
+                                    placeholder = painterResource(R.drawable.h_chan_loading),
+                                    error = painterResource(R.drawable.h_chan_load_failed),
                                 )
                             }
                         }

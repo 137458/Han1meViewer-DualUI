@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -84,7 +85,6 @@ import com.yenaly.han1meviewer.ui.preview.screen.shiftMonthCode
 import com.yenaly.han1meviewer.ui.preview.screen.toNormalDateLabel
 import com.yenaly.han1meviewer.ui.preview.viewmodel.PreviewViewModel
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
-import com.yenaly.han1meviewer.util.pienization
 import kotlinx.coroutines.launch
 
 /** 头图高度：与 HyperOS 预览页保持一致的视觉权重。 */
@@ -352,8 +352,11 @@ fun CouiPreviewContent(
             verticalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
             enableItemAnimation = false,
         ) {
-            item {
-                CouiPreviewHeader(headerImageUrl = uiState.monthHeaderState.headerImageUrl)
+            // 头图缺失时整段不渲染，否则 AsyncImage(model = null) 只留下一条空白带
+            if (uiState.monthHeaderState.headerImageUrl != null) {
+                item {
+                    CouiPreviewHeader(headerImageUrl = uiState.monthHeaderState.headerImageUrl)
+                }
             }
             when (val displayState = uiState.displayState) {
                 PageState.Loading -> item {
@@ -402,7 +405,7 @@ fun CouiPreviewContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(240.dp),
-                            message = displayState.throwable.pienization.toString(),
+                            throwable = displayState.throwable,
                             onRetry = { onEvent(PreviewEvent.OnRetryLoad) },
                         )
                     }
@@ -475,6 +478,8 @@ private fun CouiPreviewHeader(headerImageUrl: String?) {
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
+            placeholder = painterResource(R.drawable.h_chan_loading),
+            error = painterResource(R.drawable.h_chan_load_failed),
         )
         Box(
             modifier = Modifier

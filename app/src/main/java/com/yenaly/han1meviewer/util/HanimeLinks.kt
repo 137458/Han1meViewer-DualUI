@@ -3,13 +3,6 @@ package com.yenaly.han1meviewer.util
 import androidx.core.text.parseAsHtml
 import com.yenaly.han1meviewer.constant.HANIME_BASE_URL
 
-/**
- * 给用户显示的错误信息
- *
- * ぴえん化
- */
-val Throwable.pienization: CharSequence get() = "🥺\n$localizedMessage"
-
 // base
 
 private const val HANIME_TITLE_HTML =

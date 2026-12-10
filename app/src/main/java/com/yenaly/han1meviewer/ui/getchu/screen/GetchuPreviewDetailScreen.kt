@@ -15,8 +15,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.R
-import com.yenaly.han1meviewer.util.pienization
 import com.yenaly.han1meviewer.ui.component.list.PageContent
+import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.content.ErrorContent
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
@@ -48,11 +48,11 @@ fun GetchuPreviewDetailScreen(
     ) { innerPadding ->
         PageContent(
             state = state,
-            // 保留原有的错误文案格式（pienization）
+            // 错误文案统一走本地化网络文案（与 PageContent 默认错误分支同一口径）
             error = {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     ErrorContent(
-                        message = it.pienization.toString(),
+                        message = stringResource(it.toNetworkErrorMessageRes()),
                         onRetry = { viewModel.getDetail(id) },
                     )
                 }

@@ -42,7 +42,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.exception.HanimeNotFoundException
 import com.yenaly.han1meviewer.logic.model.HanimePreview
 import com.yenaly.han1meviewer.logic.state.PageState
-import com.yenaly.han1meviewer.util.pienization
+import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
@@ -151,43 +151,46 @@ fun PreviewContent(
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item {
-                AnimatedContent(
-                    targetState = uiState.monthHeaderState,
-                    contentKey = { it.dateCode },
-                    transitionSpec = {
-                        val forward = uiState.monthAnimationDirection >= 0
-                        (slideInHorizontally(
-                            animationSpec = tween(420, easing = LinearOutSlowInEasing),
-                            initialOffsetX = { width -> if (forward) width else -width }
-                        ) + fadeIn(
-                            animationSpec = tween(
-                                320,
-                                delayMillis = 70,
-                                easing = LinearOutSlowInEasing
-                            )
-                        )) togetherWith
-                                (slideOutHorizontally(
-                                    animationSpec = tween(260, easing = FastOutLinearInEasing),
-                                    targetOffsetX = { width -> if (forward) -width else width }
-                                ) + fadeOut(
-                                    animationSpec = tween(
-                                        190,
-                                        easing = FastOutLinearInEasing
-                                    )
-                                ))
-                    },
-                    label = "preview_month_header",
-                ) { animatedHeaderState ->
-                    PreviewHeaderSection(
-                        headerImageUrl = animatedHeaderState.headerImageUrl,
-                        prevLabel = animatedHeaderState.prevLabel,
-                        nextLabel = animatedHeaderState.nextLabel,
-                        canPrev = animatedHeaderState.canPrev,
-                        canNext = animatedHeaderState.canNext,
-                        onPrev = { onEvent(PreviewEvent.OnPrevMonth(animatedHeaderState.dateCode)) },
-                        onNext = { onEvent(PreviewEvent.OnNextMonth(animatedHeaderState.dateCode)) },
-                    )
+            // headerPicUrl 为空时整段不渲染，否则 AsyncImage(model = null) 只留下一条空白带
+            if (uiState.monthHeaderState.headerImageUrl != null) {
+                item {
+                    AnimatedContent(
+                        targetState = uiState.monthHeaderState,
+                        contentKey = { it.dateCode },
+                        transitionSpec = {
+                            val forward = uiState.monthAnimationDirection >= 0
+                            (slideInHorizontally(
+                                animationSpec = tween(420, easing = LinearOutSlowInEasing),
+                                initialOffsetX = { width -> if (forward) width else -width }
+                            ) + fadeIn(
+                                animationSpec = tween(
+                                    320,
+                                    delayMillis = 70,
+                                    easing = LinearOutSlowInEasing
+                                )
+                            )) togetherWith
+                                    (slideOutHorizontally(
+                                        animationSpec = tween(260, easing = FastOutLinearInEasing),
+                                        targetOffsetX = { width -> if (forward) -width else width }
+                                    ) + fadeOut(
+                                        animationSpec = tween(
+                                            190,
+                                            easing = FastOutLinearInEasing
+                                        )
+                                    ))
+                        },
+                        label = "preview_month_header",
+                    ) { animatedHeaderState ->
+                        PreviewHeaderSection(
+                            headerImageUrl = animatedHeaderState.headerImageUrl,
+                            prevLabel = animatedHeaderState.prevLabel,
+                            nextLabel = animatedHeaderState.nextLabel,
+                            canPrev = animatedHeaderState.canPrev,
+                            canNext = animatedHeaderState.canNext,
+                            onPrev = { onEvent(PreviewEvent.OnPrevMonth(animatedHeaderState.dateCode)) },
+                            onNext = { onEvent(PreviewEvent.OnNextMonth(animatedHeaderState.dateCode)) },
+                        )
+                    }
                 }
             }
 
@@ -209,7 +212,7 @@ fun PreviewContent(
                         message = if (isPreviewEmpty) {
                             stringResource(R.string.preview_page_updating_getchu_hint)
                         } else {
-                            uiState.displayState.throwable.pienization.toString()
+                            stringResource(uiState.displayState.throwable.toNetworkErrorMessageRes())
                         },
                         onRetry = {
                             onEvent(if (isPreviewEmpty) PreviewEvent.OnOpenGetchuPreview else PreviewEvent.OnRetryLoad)
@@ -285,6 +288,8 @@ private fun PreviewHeaderSection(
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
+            placeholder = painterResource(R.drawable.h_chan_loading),
+            error = painterResource(R.drawable.h_chan_load_failed),
         )
         Box(
             modifier = Modifier
