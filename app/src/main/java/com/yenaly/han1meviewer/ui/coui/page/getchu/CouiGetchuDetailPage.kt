@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -58,6 +59,7 @@ import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.GetchuPreviewDetailRoute
 import com.yenaly.han1meviewer.ui.preview.model.PreviewImageViewerState
 import com.yenaly.han1meviewer.ui.preview.screen.PreviewImageViewerDialog
+import com.yenaly.han1meviewer.ui.skin.HanimeImageOverlay
 
 /**
  * Getchu 新番详情的 ColorOS 实现（P4-C3，A 路线）。
@@ -172,7 +174,7 @@ fun CouiGetchuDetailContent(
                             .fillMaxSize()
                             .background(
                                 Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))
+                                    listOf(Color.Transparent, HanimeImageOverlay.Scrim)
                                 )
                             )
                     )
@@ -184,7 +186,7 @@ fun CouiGetchuDetailContent(
                         CouiText(
                             text = detail.title,
                             kind = CouiTextKind.ItemTitle,
-                            color = Color.White,
+                            color = HanimeImageOverlay.Content,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -279,6 +281,7 @@ fun CouiGetchuDetailContent(
                         enableItemAnimation = false,
                     ) {
                         itemsIndexed(detail.sampleImages, key = { index, url -> "$index-$url" }) { index, url ->
+                            val sampleInteraction = remember(index) { MutableInteractionSource() }
                             CouiGetchuCover(
                                 url = url,
                                 contentDescription = stringResource(
@@ -290,7 +293,12 @@ fun CouiGetchuDetailContent(
                                     .width(150.dp)
                                     .height(96.dp)
                                     .clip(CouiMediaThumbShape)
-                                    .clickable { onOpenImage(index, detail.sampleImages) },
+                                    .couiButtonFeedback(CouiTheme.isDark, sampleInteraction)
+                                    .clickable(
+                                        interactionSource = sampleInteraction,
+                                        indication = null,
+                                        role = Role.Button,
+                                    ) { onOpenImage(index, detail.sampleImages) },
                             )
                         }
                     }

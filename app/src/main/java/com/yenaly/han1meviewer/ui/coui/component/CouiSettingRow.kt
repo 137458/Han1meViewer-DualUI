@@ -6,14 +6,19 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.unit.Dp
 import com.itos.coui.icons.CouiIcons
+import com.itos.coui.layout.CouiPageColors
+import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider
 import com.itos.coui.layout.Group
 import com.itos.coui.layout.Item
@@ -30,14 +35,39 @@ import com.itos.coui.theme.CouiTheme
  */
 internal const val CouiSettingDisabledAlpha = 0.38f
 
-/** 设置分组：COUI [Group]，标题与页脚由库按 COUI 页面规范排版。 */
+/**
+ * 设置行的默认内边距：与库 [Item] 的默认值同源（CouiPageDefaults.rowPadding / contentPadding）。
+ *
+ * 这里显式写出来只为把默认值暴露成参数，取值与库默认完全一致。
+ */
+private val CouiSettingRowContentPadding = PaddingValues(
+    horizontal = CouiPageDefaults.rowPadding,
+    vertical = CouiPageDefaults.contentPadding,
+)
+
+/**
+ * 设置分组：COUI [Group]，标题与页脚由库按 COUI 页面规范排版。
+ *
+ * [modifier] / [headerActions] / [colors] 一并透传：库的 Group 支持在标题行末端放动作、
+ * 并让单组用独立 [CouiPageColors]（不改内容槽内其他组件的主题）。
+ */
 @Composable
 fun CouiSettingGroup(
     title: String? = null,
     footer: String? = null,
+    modifier: Modifier = Modifier,
+    headerActions: @Composable RowScope.() -> Unit = {},
+    colors: CouiPageColors = CouiPageDefaults.themeColors(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Group(title = title, footer = footer, content = content)
+    Group(
+        modifier = modifier,
+        title = title,
+        footer = footer,
+        headerActions = headerActions,
+        colors = colors,
+        content = content,
+    )
 }
 
 /**
@@ -46,6 +76,10 @@ fun CouiSettingGroup(
  * [onClick] 非空时整行（含留白）参与点击与按压反馈；[trailing] 放开关、箭头等末端内容。
  * [enabled] 为 false 时标题与摘要调淡且整行不再响应点击；末端控件需调用方自行传禁用态，
  * 避免与库内的 disabled 配色叠加成双重调淡。
+ *
+ * [dark] / [contentPadding] / [iconSize] 透传给库的 [Item]：[dark] 决定按压反馈的明暗基底
+ * （默认跟随 [CouiTheme.isDark]），[contentPadding] 与 [iconSize] 的默认值与库保持一致，
+ * 调用方只在需要与相邻行不同时才显式传入。
  */
 @Composable
 fun CouiSettingRow(
@@ -56,6 +90,9 @@ fun CouiSettingRow(
     onClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
     enabled: Boolean = true,
+    dark: Boolean = CouiTheme.isDark,
+    contentPadding: PaddingValues = CouiSettingRowContentPadding,
+    iconSize: Dp = CouiPageDefaults.iconSize,
 ) {
     val textAlpha = if (enabled) 1f else CouiSettingDisabledAlpha
     val summarySlot: (@Composable () -> Unit)? = if (summary == null) null else {
@@ -72,10 +109,13 @@ fun CouiSettingRow(
     Item(
         modifier = modifier,
         icon = icon,
+        iconSize = iconSize,
         summary = summarySlot,
         trailing = trailing,
         onClick = if (enabled) onClick else null,
         enabled = enabled,
+        dark = dark,
+        contentPadding = contentPadding,
         title = {
             Box(Modifier.alpha(textAlpha)) {
                 Text(text = title, kind = CouiTextKind.ItemTitle)

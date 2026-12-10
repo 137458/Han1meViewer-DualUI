@@ -4,6 +4,7 @@ package com.yenaly.han1meviewer.ui.coui.page.getchu
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,12 +29,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
+import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
@@ -168,12 +171,19 @@ internal fun CouiGetchuItemCard(
     modifier: Modifier = Modifier,
 ) {
     val scheme = CouiTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(CouiPageCardShape)
             .background(scheme.card)
-            .clickable(onClick = onClick)
+            .couiButtonFeedback(CouiTheme.isDark, interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(CouiDimens.Space12),
         horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
     ) {

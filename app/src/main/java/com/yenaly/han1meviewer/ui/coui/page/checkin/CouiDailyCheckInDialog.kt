@@ -412,6 +412,7 @@ private fun CouiExistingRecordItem(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 coverItems.forEach { (title, code) ->
+                    val coverInteraction = remember(code) { MutableInteractionSource() }
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.weight(1f).widthIn(max = 140.dp),
@@ -423,7 +424,12 @@ private fun CouiExistingRecordItem(
                                 .fillMaxWidth()
                                 .heightIn(max = 90.dp)
                                 .clip(CouiShape(CouiDimens.Space8, 3f))
-                                .clickable { onNavigateToVideo(code) },
+                                .couiButtonFeedback(CouiTheme.isDark, coverInteraction)
+                                .clickable(
+                                    interactionSource = coverInteraction,
+                                    indication = null,
+                                    role = Role.Button,
+                                ) { onNavigateToVideo(code) },
                             contentScale = ContentScale.Crop,
                         )
                         Spacer(Modifier.height(CouiDimens.Space2))
@@ -444,12 +450,19 @@ private fun CouiExistingRecordItem(
             Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2)) {
                 customItems.forEach { (title, code) ->
                     val hasVideoCode = code.isNotBlank()
+                    val customInteraction = remember(code) { MutableInteractionSource() }
                     CouiText(
                         text = title,
                         kind = CouiTextKind.ItemSummary,
                         color = if (hasVideoCode) scheme.accent else scheme.onSurfaceVariant,
                         modifier = if (hasVideoCode) {
-                            Modifier.clickable(role = Role.Button) { onNavigateToVideo(code) }
+                            Modifier
+                                .couiButtonFeedback(CouiTheme.isDark, customInteraction)
+                                .clickable(
+                                    interactionSource = customInteraction,
+                                    indication = null,
+                                    role = Role.Button,
+                                ) { onNavigateToVideo(code) }
                         } else {
                             Modifier
                         },
@@ -486,13 +499,20 @@ private fun CouiWatchHistoryItem(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val watchInteraction = remember { MutableInteractionSource() }
             AsyncImage(
                 model = watch.coverUrl,
                 contentDescription = watch.title,
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CouiShape(CouiDimens.Space6, 3f))
-                    .clickable(role = Role.Button, onClick = onNavigateToVideo),
+                    .couiButtonFeedback(CouiTheme.isDark, watchInteraction)
+                    .clickable(
+                        interactionSource = watchInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onNavigateToVideo,
+                    ),
                 contentScale = ContentScale.Crop,
             )
             Spacer(Modifier.width(CouiDimens.Space8))

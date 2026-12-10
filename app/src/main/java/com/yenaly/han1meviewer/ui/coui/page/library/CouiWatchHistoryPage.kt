@@ -421,11 +421,18 @@ internal fun CouiHistoryRow(
 @Composable
 private fun CouiHistoryDeleteAction(onDelete: () -> Unit) {
     val scheme = CouiTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .size(CouiDimens.MinTouchTarget)
             .clip(CouiHistoryCardShape)
-            .clickable(role = Role.Button, onClick = onDelete),
+            .couiButtonFeedback(CouiTheme.isDark, interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onDelete,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Image(

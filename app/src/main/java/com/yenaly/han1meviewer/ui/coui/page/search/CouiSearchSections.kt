@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
@@ -270,10 +271,16 @@ private fun CouiHistoryList(
             enableItemAnimation = false,
         ) {
             items(histories.distinct(), key = { it }) { history ->
+                val interaction = remember(history) { MutableInteractionSource() }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onHistoryClick(history) }
+                        .couiButtonFeedback(CouiTheme.isDark, interaction)
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            role = Role.Button,
+                        ) { onHistoryClick(history) }
                         .padding(horizontal = CouiDimens.Space20, vertical = CouiDimens.Space12),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

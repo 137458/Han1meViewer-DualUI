@@ -75,13 +75,17 @@ fun CouiFloatingBar(
 ) {
     if (items.isEmpty()) return
     val index = couiBarSelectedIndex(items.map { it.key }, selectedKey)
-    // COUI 底栏要求选中下标必须有效，未命中时回落到首项，避免 require 崩溃。
+    // COUI 底栏的 selectedIndex 必须在 items 内（库内 require 会直接抛），表达不了「无选中」。
+    // selectedKey 未命中时不回落到首项：那会把首页高亮成当前页，与 HyperOS 分支
+    // （selected = selectedDestination == destination，无命中则谁都不高亮）行为不一致。
+    // 这里改用库的 visible 显隐：整栏缩到最小并停用交互，槽位高度不变，正文不重排。
+    val barVisible = visible && index in items.indices
     val selectedIndex = if (index in items.indices) index else 0
     val resolvedBackdrop = backdrop?.backdrop
     if (Build.VERSION.SDK_INT >= CouiMaterialTier.FLOATING_MIN_SDK && resolvedBackdrop != null) {
-        CouiFloatingBarFloating(items, selectedIndex, onSelect, visible, resolvedBackdrop, modifier)
+        CouiFloatingBarFloating(items, selectedIndex, onSelect, barVisible, resolvedBackdrop, modifier)
     } else {
-        CouiFloatingBarFlat(items, selectedIndex, onSelect, visible, modifier)
+        CouiFloatingBarFlat(items, selectedIndex, onSelect, barVisible, modifier)
     }
 }
 

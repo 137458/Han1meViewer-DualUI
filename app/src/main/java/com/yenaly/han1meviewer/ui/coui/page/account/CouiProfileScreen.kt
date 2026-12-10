@@ -43,7 +43,6 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingGroup
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow
-import com.yenaly.han1meviewer.ui.coui.component.CouiTextSection
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.AccountRoute
@@ -201,7 +200,11 @@ fun CouiProfileContent(
                 }
             }
 
-            CouiTextSection(stringResource(R.string.quick_entries))
+            // 分组标题直接用库的排版预设：包装函数只转发 kind，已无存在必要（T-F-16）
+            Text(
+                text = stringResource(R.string.quick_entries),
+                kind = CouiTextKind.GroupTitle,
+            )
 
             CouiSettingGroup {
                 CouiSettingRow(

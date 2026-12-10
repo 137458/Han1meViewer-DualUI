@@ -2,6 +2,7 @@
 
 package com.yenaly.han1meviewer.ui.coui.component
 
+import android.content.res.Configuration
 import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -35,10 +37,51 @@ import com.itos.coui.effect.couiToolbarFeedback
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
+import com.itos.coui.text.rememberCouiTextStyle
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiContentColor
 import com.itos.coui.topappbar.CouiTopAppBarButtonDefaults
 import com.itos.coui.topappbar.TopAppBarButton
+
+/** 计数徽标的折叠阈值：超过该值显示 [CouiBadgeOverflowLabel]。 */
+private const val CouiBadgeMaxCount = 99
+
+/** 计数徽标的折叠文案。 */
+private const val CouiBadgeOverflowLabel = "99+"
+
+/**
+ * 徽标字号与行高：COUI 预设里没有 10sp 档位，这是本组件唯一的单点排版尺寸，
+ * 收成具名常量后不再散落字面量。用 sp 声明，已随系统字体缩放变化。
+ */
+private val CouiBadgeFontSize = 10.sp
+private val CouiBadgeLineHeight = 12.sp
+
+/** 徽标基准字重（Medium）；系统「粗体文字」在此基础上做补偿。 */
+private const val CouiBadgeBaseWeight = 500
+
+/**
+ * 计数徽标排版。
+ *
+ * 字体族与字距沿用 [CouiTextKind.ItemSummary] 的 COUI 预设，只覆盖字号、行高与颜色；
+ * 字重按 COUI 自己的补偿算法叠加系统 fontWeightAdjustment，使「粗体文字」开启时徽标跟随加粗。
+ */
+@Composable
+private fun couiBadgeTextStyle(color: Color): TextStyle {
+    val adjustment = LocalConfiguration.current.fontWeightAdjustment
+    val weight = remember(adjustment) {
+        if (adjustment == Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED) {
+            CouiBadgeBaseWeight
+        } else {
+            (CouiBadgeBaseWeight + adjustment).coerceIn(1, 1000)
+        }
+    }
+    return rememberCouiTextStyle(CouiTextKind.ItemSummary).copy(
+        color = color,
+        fontSize = CouiBadgeFontSize,
+        lineHeight = CouiBadgeLineHeight,
+        fontWeight = FontWeight(weight),
+    )
+}
 
 /**
  * COUI 顶栏动作按钮（供 [CouiScaffold] 的 actions 槽使用）。
@@ -257,13 +300,12 @@ private fun CouiTopBarActionIcon(
                 contentAlignment = Alignment.Center,
             ) {
                 BasicText(
-                    text = if (badgeCount > 99) "99+" else badgeCount.toString(),
-                    style = TextStyle(
-                        color = scheme.onAccent,
-                        fontSize = 10.sp,
-                        lineHeight = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
+                    text = if (badgeCount > CouiBadgeMaxCount) {
+                        CouiBadgeOverflowLabel
+                    } else {
+                        badgeCount.toString()
+                    },
+                    style = couiBadgeTextStyle(scheme.onAccent),
                 )
             }
         }

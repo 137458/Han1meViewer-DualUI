@@ -4,6 +4,7 @@ package com.yenaly.han1meviewer.ui.coui.page.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.dialog.Dialog
+import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
@@ -324,6 +326,7 @@ fun CouiHKeyframesContent(
         enableItemAnimation = false,
     ) {
         items(items, key = { it.videoCode }) { entity ->
+            val codeInteraction = remember(entity.videoCode) { MutableInteractionSource() }
             CouiCard {
                 Column(verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8)) {
                     Text(text = entity.title, kind = CouiTextKind.ItemTitle)
@@ -334,7 +337,12 @@ fun CouiHKeyframesContent(
                                     minWidth = CouiDimens.MinTouchTarget,
                                     minHeight = CouiDimens.MinTouchTarget,
                                 )
-                                .clickable(role = Role.Button) { onOpenVideo(entity.videoCode) },
+                                .couiButtonFeedback(CouiTheme.isDark, codeInteraction)
+                                .clickable(
+                                    interactionSource = codeInteraction,
+                                    indication = null,
+                                    role = Role.Button,
+                                ) { onOpenVideo(entity.videoCode) },
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             Text(
@@ -419,13 +427,20 @@ fun CouiHKeyframesContent(
 /** 卡片内文字操作：强调色文字 + 48dp 最小触达区域，替代 HyperOS 的 TextButton。 */
 @Composable
 private fun CouiCardTextAction(text: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .defaultMinSize(
                 minWidth = CouiDimens.MinTouchTarget,
                 minHeight = CouiDimens.MinTouchTarget,
             )
-            .clickable(role = Role.Button, onClick = onClick)
+            .couiButtonFeedback(CouiTheme.isDark, interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(horizontal = CouiDimens.Space4, vertical = CouiDimens.Space6),
         contentAlignment = Alignment.Center,
     ) {

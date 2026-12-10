@@ -3,15 +3,18 @@
 package com.yenaly.han1meviewer.ui.coui.page.library
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
@@ -38,8 +41,16 @@ fun CouiLoadMoreFooter(
     onRetry: (() -> Unit)? = null,
 ) {
     val label = couiLoadMoreLabel(state, onRetry != null) ?: return
+    // 重试入口与同页 COUI 组件统一走库的按压反馈，避免在 ColorOS 皮肤下继承 Miuix 的指示器（T-g-16）。
+    val interaction = remember { MutableInteractionSource() }
     val click = if (label.clickable && onRetry != null) {
-        Modifier.clickable(role = Role.Button) { onRetry() }
+        Modifier
+            .couiButtonFeedback(CouiTheme.isDark, interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+            ) { onRetry() }
     } else {
         Modifier
     }

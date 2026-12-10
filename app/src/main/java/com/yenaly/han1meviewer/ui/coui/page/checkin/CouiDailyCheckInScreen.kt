@@ -58,8 +58,6 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
-import com.yenaly.han1meviewer.ui.coui.component.CouiTextCaption
-import com.yenaly.han1meviewer.ui.coui.component.CouiTextSection
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.component.CouiTopBarAction
@@ -443,7 +441,10 @@ fun CouiDailyCheckInContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            CouiTextSection(stringResource(R.string.checkin_calendar))
+            Text(
+                text = stringResource(R.string.checkin_calendar),
+                kind = CouiTextKind.GroupTitle,
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CouiTag(
                     text = "‹",
@@ -503,9 +504,10 @@ fun CouiDailyCheckInContent(
             onNavigateToVideo = onNavigateToVideo,
         )
 
-        CouiTextCaption(
+        Text(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(R.string.checkin_tip),
+            kind = CouiTextKind.ItemSummary,
         )
 
         Spacer(Modifier.height(CouiDimens.Space16))
