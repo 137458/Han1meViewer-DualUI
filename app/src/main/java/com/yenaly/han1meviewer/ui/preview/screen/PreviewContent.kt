@@ -7,9 +7,7 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -17,7 +15,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,7 +51,6 @@ import com.yenaly.han1meviewer.ui.preview.model.PreviewEvent
 import com.yenaly.han1meviewer.ui.preview.model.PreviewUiState
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
-import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -154,43 +150,7 @@ fun PreviewContent(
             // headerPicUrl 为空时整段不渲染，否则 AsyncImage(model = null) 只留下一条空白带
             if (uiState.monthHeaderState.headerImageUrl != null) {
                 item {
-                    AnimatedContent(
-                        targetState = uiState.monthHeaderState,
-                        contentKey = { it.dateCode },
-                        transitionSpec = {
-                            val forward = uiState.monthAnimationDirection >= 0
-                            (slideInHorizontally(
-                                animationSpec = tween(420, easing = LinearOutSlowInEasing),
-                                initialOffsetX = { width -> if (forward) width else -width }
-                            ) + fadeIn(
-                                animationSpec = tween(
-                                    320,
-                                    delayMillis = 70,
-                                    easing = LinearOutSlowInEasing
-                                )
-                            )) togetherWith
-                                    (slideOutHorizontally(
-                                        animationSpec = tween(260, easing = FastOutLinearInEasing),
-                                        targetOffsetX = { width -> if (forward) -width else width }
-                                    ) + fadeOut(
-                                        animationSpec = tween(
-                                            190,
-                                            easing = FastOutLinearInEasing
-                                        )
-                                    ))
-                        },
-                        label = "preview_month_header",
-                    ) { animatedHeaderState ->
-                        PreviewHeaderSection(
-                            headerImageUrl = animatedHeaderState.headerImageUrl,
-                            prevLabel = animatedHeaderState.prevLabel,
-                            nextLabel = animatedHeaderState.nextLabel,
-                            canPrev = animatedHeaderState.canPrev,
-                            canNext = animatedHeaderState.canNext,
-                            onPrev = { onEvent(PreviewEvent.OnPrevMonth(animatedHeaderState.dateCode)) },
-                            onNext = { onEvent(PreviewEvent.OnNextMonth(animatedHeaderState.dateCode)) },
-                        )
-                    }
+                    PreviewHeaderSection(headerImageUrl = uiState.monthHeaderState.headerImageUrl)
                 }
             }
 
@@ -265,19 +225,9 @@ fun PreviewContent(
     }
 }
 
-// 網站改版後搜索結果不再按月份區分，暫時隱藏月份切換按鈕。
-private const val SHOW_MONTH_SWITCH = false
-
+// 網站改版後搜索結果不再按月份區分：月份切換按鈕與事件鏈路已移除（無觸發點）。
 @Composable
-private fun PreviewHeaderSection(
-    headerImageUrl: String?,
-    prevLabel: String,
-    nextLabel: String,
-    canPrev: Boolean,
-    canNext: Boolean,
-    onPrev: () -> Unit,
-    onNext: () -> Unit,
-) {
+private fun PreviewHeaderSection(headerImageUrl: String?) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -303,29 +253,5 @@ private fun PreviewHeaderSection(
                     )
                 )
         )
-        if (SHOW_MONTH_SWITCH) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Button(
-                    onClick = onPrev,
-                    enabled = canPrev,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(prevLabel)
-                }
-                Button(
-                    onClick = onNext,
-                    enabled = canNext,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(nextLabel)
-                }
-            }
-        }
     }
 }

@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -101,8 +100,8 @@ fun PreviewScreen(
         mutableStateOf(PreviewRouteUiState())
     }
     var imageViewerState by remember { mutableStateOf<PreviewImageViewerState?>(null) }
-    var monthAnimationDirection by remember { mutableIntStateOf(1) }
-    // 月份切換暫時隱藏，數據直接使用搜索結果首頁；評論區仍使用當前自然月。
+    // 月份切換已下線（站點搜索不再按月區分），數據直接使用搜索結果首頁；
+    // 評論區與頭圖日期碼仍使用當前自然月。
     val currentMonth = remember { currentMonthCode() }
     val selectedIndex = routeState.selectedIndex
 
@@ -135,7 +134,6 @@ fun PreviewScreen(
         // 無內容（Empty / NoMoreData）時仍允許回到前面的月份
         else -> true
     }
-    // 某個月加載失敗或結果為空時，仍然要允許回到後面的月份。
     val canNext = when (displayState) {
         is PageState.Loading -> false
         is PageState.Success ->
@@ -168,7 +166,6 @@ fun PreviewScreen(
         currentDateLabel = currentDateLabel,
         prevDateLabel = prevDateLabel,
         nextDateLabel = nextDateLabel,
-        monthAnimationDirection = monthAnimationDirection,
         displayState = displayState,
         commentCount = commentCount,
         canPrev = canPrev,
@@ -180,18 +177,6 @@ fun PreviewScreen(
     val handleEvent: (PreviewEvent) -> Unit = { event ->
         when (event) {
             PreviewEvent.OnBack -> onBack()
-            is PreviewEvent.OnPrevMonth -> {
-                monthAnimationDirection = -1
-                routeState = routeState.copy(
-                    currentDateCode = shiftMonthCode(event.fromDateCode, -1),
-                )
-            }
-            is PreviewEvent.OnNextMonth -> {
-                monthAnimationDirection = 1
-                routeState = routeState.copy(
-                    currentDateCode = shiftMonthCode(event.fromDateCode, 1),
-                )
-            }
             is PreviewEvent.OnSelectTourItem -> {
                 if (event.index != previewPagerState.currentPage) {
                     scope.launch {
@@ -214,6 +199,12 @@ fun PreviewScreen(
                 PreviewCommentPrefetcher.here(commentViewModel)
                     .fetch(PREVIEW_COMMENT_PREFIX, currentMonth, force = true)
             }
+
+            // 月份切換事件仍留在共享模型（ui/coui 皮膚頁複用同一套 PreviewEvent），
+            // 本頁已無觸發點，不再響應。
+            is PreviewEvent.OnPrevMonth,
+            is PreviewEvent.OnNextMonth,
+                -> Unit
         }
     }
 
