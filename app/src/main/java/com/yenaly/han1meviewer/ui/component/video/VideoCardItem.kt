@@ -112,7 +112,7 @@ fun VideoCardItem(
                     modifier = Modifier.fillMaxSize(),
                     placeholder = painterResource(R.drawable.h_chan_loading),
                     error = painterResource(R.drawable.h_chan_load_failed),
-                    contentScale = ContentScale.FillWidth,
+                    contentScale = ContentScale.Crop,
                 )
 
                 if (isWatched) {

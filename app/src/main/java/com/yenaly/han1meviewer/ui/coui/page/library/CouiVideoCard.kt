@@ -84,7 +84,7 @@ fun CouiVideoCard(
                 modifier = Modifier.fillMaxSize(),
                 placeholder = painterResource(R.drawable.h_chan_loading),
                 error = painterResource(R.drawable.h_chan_load_failed),
-                contentScale = ContentScale.FillWidth,
+                contentScale = ContentScale.Crop,
             )
             // 封面底部的观看数 / 时长条：半透明渐变保证浅色封面上也读得清。
             Row(
