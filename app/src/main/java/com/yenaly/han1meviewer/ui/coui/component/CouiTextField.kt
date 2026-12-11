@@ -10,15 +10,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +22,7 @@ import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
+import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 
 /**
  * 多行输入的默认行数约束：与 Miuix `MultiLine(1..5)` 对齐。
@@ -109,22 +104,7 @@ fun CouiTextField(
     outputTransformation: OutputTransformation? = null,
     lineLimits: TextFieldLineLimits? = null,
 ) {
-    val state = rememberTextFieldState(initialText = value)
-    val latestValue by rememberUpdatedState(value)
-    val latestOnValueChange by rememberUpdatedState(onValueChange)
-    LaunchedEffect(value) {
-        if (state.text.toString() != value) {
-            state.setTextAndPlaceCursorAtEnd(value)
-        }
-    }
-    LaunchedEffect(state) {
-        snapshotFlow { state.text.toString() }
-            .collect { text ->
-                if (text != latestValue) {
-                    latestOnValueChange(text)
-                }
-            }
-    }
+    val state = rememberSyncedTextFieldState(value, onValueChange)
     CouiTextField(
         state = state,
         placeholder = placeholder,

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -54,6 +53,7 @@ import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.account.viewmodel.UserAccountViewModel
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
+import com.yenaly.han1meviewer.ui.component.text.PasswordOutputMask
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
@@ -158,13 +158,6 @@ fun CouiAccountScreen(key: AccountRoute) {
                 onLogout = { activity?.requestLogout(closeCurrentPageOnConfirm = true) },
             )
         }
-    }
-}
-
-/** 密码掩码：逐字替换为圆点，长度不变。 */
-private val CouiPasswordMask = OutputTransformation {
-    for (index in 0 until length) {
-        replace(index, index + 1, "•")
     }
 }
 
@@ -358,21 +351,21 @@ fun CouiAccountContent(
                         state = oldPasswordState,
                         placeholder = stringResource(R.string.old_password),
                         modifier = Modifier.fillMaxWidth(),
-                        outputTransformation = CouiPasswordMask,
+                        outputTransformation = PasswordOutputMask,
                         keyboardOptions = passwordKeyboard,
                     )
                     CouiTextField(
                         state = newPasswordState,
                         placeholder = stringResource(R.string.new_password),
                         modifier = Modifier.fillMaxWidth(),
-                        outputTransformation = CouiPasswordMask,
+                        outputTransformation = PasswordOutputMask,
                         keyboardOptions = passwordKeyboard,
                     )
                     CouiTextField(
                         state = newPasswordConfirmState,
                         placeholder = stringResource(R.string.confirm_new_password),
                         modifier = Modifier.fillMaxWidth(),
-                        outputTransformation = CouiPasswordMask,
+                        outputTransformation = PasswordOutputMask,
                         keyboardOptions = passwordKeyboard,
                     )
                     val oldPassword = oldPasswordState.text.toString()

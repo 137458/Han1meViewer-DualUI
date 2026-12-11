@@ -1,8 +1,8 @@
 package com.yenaly.han1meviewer.ui.component.list
 
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -21,17 +21,18 @@ import top.yukonga.miuix.kmp.theme.LocalContentColor
  * @param width 滚动条静止时的宽度
  * @param color 滑块颜色；[Color.Unspecified] 时取 Miuix 内容色并降到 40% 不透明度
  */
+@Composable
 @OptIn(ExperimentalScrollBarApi::class)
 fun Modifier.verticalScrollbar(
     state: LazyListState,
     width: Dp = 4.dp,
     color: Color = Color.Unspecified,
-): Modifier = composed {
+): Modifier {
     val resolvedColor = if (color == Color.Unspecified)
         LocalContentColor.current.copy(alpha = 0.4f)
     else color
 
-    miuixVerticalScrollBar(
+    return miuixVerticalScrollBar(
         state = state,
         colors = ScrollBarColors(
             thumbColor = resolvedColor,
