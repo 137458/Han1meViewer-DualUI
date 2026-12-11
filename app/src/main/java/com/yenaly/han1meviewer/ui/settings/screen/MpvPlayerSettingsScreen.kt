@@ -154,9 +154,11 @@ fun MpvPlayerSettingsScreen(
         item { SettingsGroupTitle(stringResource(R.string.player_settings_network_cache)) }
 
         item {
+            val cacheSummaryPrefix = stringResource(R.string.mpv_cache_secs_summary)
             SettingSliderItem(
                 title = stringResource(R.string.mpv_cache_secs),
                 summary = state.cacheSecsSummary,
+                summaryForValue = { draft -> "$cacheSummaryPrefix ($draft S)" },
                 value = state.cacheSecs,
                 valueRange = 10..120,
                 step = 5,
@@ -176,9 +178,11 @@ fun MpvPlayerSettingsScreen(
         }
 
         item {
+            val timeoutSummaryPrefix = stringResource(R.string.mpv_network_timeout_summary)
             SettingSliderItem(
                 title = stringResource(R.string.mpv_network_timeout),
                 summary = state.networkTimeoutSummary,
+                summaryForValue = { draft -> "$timeoutSummaryPrefix ($draft S)" },
                 value = state.networkTimeout,
                 valueRange = 5..30,
                 iconRes = R.drawable.baseline_overtime_24,

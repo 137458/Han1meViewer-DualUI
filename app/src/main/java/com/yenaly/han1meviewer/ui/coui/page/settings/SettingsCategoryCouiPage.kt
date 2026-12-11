@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -1025,12 +1026,14 @@ internal fun AnimatedLazyListScope.couiPlaybackSection(
                 onCheckedChange = onShowPlayedIndicatorChange,
             )
             CouiSettingDivider()
+            val watchedProgressTemplate = stringResource(R.string.watched_progress_threshold_summary, "%1\$d")
             CouiCategorySliderRow(
                 title = stringResource(R.string.watched_progress_threshold),
                 summary = stringResource(
                     R.string.watched_progress_threshold_summary,
                     state.watchedProgressThreshold,
                 ),
+                summaryForValue = { draft -> watchedProgressTemplate.replace("%1\$d", draft.toString()) },
                 value = state.watchedProgressThreshold,
                 valueRange = 0..100,
                 step = 10,
@@ -1198,7 +1201,14 @@ private fun CouiCategorySliderRow(
     modifier: Modifier = Modifier,
     step: Int = 1,
     enabled: Boolean = true,
+    summaryForValue: ((Int) -> String)? = null,
 ) {
+    val clampedValue = value.coerceIn(valueRange.first, valueRange.last)
+    var draftRaw by remember(clampedValue) { mutableFloatStateOf(clampedValue.toFloat()) }
+    var hasPendingCommit by remember(clampedValue) { mutableStateOf(false) }
+    val draftSnapped = snapToStep(draftRaw, valueRange, step)
+    val resolvedSummary = summaryForValue?.invoke(draftSnapped) ?: summary
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -1210,17 +1220,30 @@ private fun CouiCategorySliderRow(
     ) {
         Text(text = title, kind = CouiTextKind.ItemTitle)
         Text(
-            text = summary,
+            text = resolvedSummary,
             kind = CouiTextKind.ItemSummary,
             color = CouiTheme.colorScheme.onSurfaceVariant,
         )
         Slider(
             modifier = Modifier.fillMaxWidth().padding(top = CouiDimens.Space4),
-            value = value.coerceIn(valueRange.first, valueRange.last).toFloat(),
+            value = draftRaw,
             valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
             enabled = enabled,
-            onValueChange = { draft ->
-                if (enabled) onValueChange(snapToStep(draft, valueRange, step))
+            onValueChange = { raw ->
+                if (enabled) {
+                    draftRaw = raw
+                    hasPendingCommit = true
+                }
+            },
+            onValueChangeFinished = {
+                if (enabled && hasPendingCommit) {
+                    hasPendingCommit = false
+                    val committed = snapToStep(draftRaw, valueRange, step)
+                    draftRaw = committed.toFloat()
+                    if (committed != clampedValue) {
+                        onValueChange(committed)
+                    }
+                }
             },
         )
     }

@@ -237,10 +237,13 @@ fun CouiMpvPlayerSettingsContent(
             }
         }
         item {
+            val cacheSummaryPrefix = stringResource(R.string.mpv_cache_secs_summary)
+            val timeoutSummaryPrefix = stringResource(R.string.mpv_network_timeout_summary)
             CouiSettingGroup(title = stringResource(R.string.player_settings_network_cache)) {
                 CouiSettingSliderRow(
                     title = stringResource(R.string.mpv_cache_secs),
                     summary = state.cacheSecsSummary,
+                    summaryForValue = { draft -> "$cacheSummaryPrefix ($draft S)" },
                     value = state.cacheSecs,
                     valueRange = 10..120,
                     step = 5,
@@ -256,6 +259,7 @@ fun CouiMpvPlayerSettingsContent(
                 CouiSettingSliderRow(
                     title = stringResource(R.string.mpv_network_timeout),
                     summary = state.networkTimeoutSummary,
+                    summaryForValue = { draft -> "$timeoutSummaryPrefix ($draft S)" },
                     value = state.networkTimeout,
                     valueRange = 5..30,
                     onValueChange = onNetworkTimeoutChange,

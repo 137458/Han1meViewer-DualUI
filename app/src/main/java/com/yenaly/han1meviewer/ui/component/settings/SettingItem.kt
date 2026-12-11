@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -329,6 +330,7 @@ fun SettingSliderItem(
     modifier: Modifier = Modifier,
     step: Int = 1,
     summary: String? = null,
+    summaryForValue: ((Int) -> String)? = null,
     iconRes: Int? = null,
     // 依赖前置开关的滑块在开关关闭时应置灰（T-e-29）
     enabled: Boolean = true,
@@ -339,6 +341,13 @@ fun SettingSliderItem(
     } else {
         0
     }
+    val safeStep = step.coerceAtLeast(1)
+    val clampedValue = value.coerceIn(valueRange.first, valueRange.last)
+    // 拖动期只在内存维护草稿值，抬手后再回调 onValueChange 落盘（T-e-57）
+    var draftValue by remember(clampedValue) { mutableIntStateOf(clampedValue) }
+    var hasPendingCommit by remember(clampedValue) { mutableStateOf(false) }
+    val resolvedSummary = (summaryForValue?.invoke(draftValue) ?: summary)?.takeIf { it.isNotBlank() }
+
     val startAction: (@Composable () -> Unit)? = if (iconRes != null) {
         { SettingStartIcon(iconRes = iconRes, enabled = enabled) }
     } else {
@@ -346,10 +355,23 @@ fun SettingSliderItem(
     }
     SettingRowCard(modifier) {
         SliderPreference(
-            value = value.toFloat(),
-            onValueChange = { onValueChange(it.roundToInt()) },
+            value = draftValue.toFloat(),
+            onValueChange = { raw ->
+                val snapped = ((raw / safeStep).roundToInt() * safeStep)
+                    .coerceIn(valueRange.first, valueRange.last)
+                draftValue = snapped
+                hasPendingCommit = true
+            },
+            onValueChangeFinished = {
+                if (hasPendingCommit) {
+                    hasPendingCommit = false
+                    if (draftValue != clampedValue) {
+                        onValueChange(draftValue)
+                    }
+                }
+            },
             title = title,
-            summary = summary?.takeIf { it.isNotBlank() },
+            summary = resolvedSummary,
             startAction = startAction,
             valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
             steps = totalSteps.coerceAtLeast(0),

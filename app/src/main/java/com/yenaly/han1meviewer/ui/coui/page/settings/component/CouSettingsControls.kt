@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.itos.coui.slider.Slider
 import com.itos.coui.text.CouiTextKind
@@ -52,21 +57,43 @@ fun CouiSettingSliderRow(
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
     step: Int = 1,
+    summaryForValue: ((Int) -> String)? = null,
 ) {
+    val clampedValue = value.coerceIn(valueRange.first, valueRange.last)
+    // 拖动期间保持与 Slider 一致的原始浮点值避免 motion.syncValue 误判外部改值，
+    // 展示与抬手提交时再吸附到整数步进（T-e-57）
+    var draftRaw by remember(clampedValue) { mutableFloatStateOf(clampedValue.toFloat()) }
+    var hasPendingCommit by remember(clampedValue) { mutableStateOf(false) }
+    val draftSnapped = snapToStep(draftRaw, valueRange, step)
+    val resolvedSummary = summaryForValue?.invoke(draftSnapped) ?: summary
+
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space10),
     ) {
         Text(text = title, kind = CouiTextKind.ItemTitle)
         Text(
-            text = summary,
+            text = resolvedSummary,
             kind = CouiTextKind.ItemSummary,
             color = CouiTheme.colorScheme.onSurfaceVariant,
         )
         Slider(
             modifier = Modifier.fillMaxWidth().padding(top = CouiDimens.Space4),
-            value = value.coerceIn(valueRange.first, valueRange.last).toFloat(),
+            value = draftRaw,
             valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
-            onValueChange = { onValueChange(snapToStep(it, valueRange, step)) },
+            onValueChange = { raw ->
+                draftRaw = raw
+                hasPendingCommit = true
+            },
+            onValueChangeFinished = {
+                if (hasPendingCommit) {
+                    hasPendingCommit = false
+                    val committed = snapToStep(draftRaw, valueRange, step)
+                    draftRaw = committed.toFloat()
+                    if (committed != clampedValue) {
+                        onValueChange(committed)
+                    }
+                }
+            },
         )
     }
 }
