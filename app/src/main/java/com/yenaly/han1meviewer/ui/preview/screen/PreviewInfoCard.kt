@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -28,6 +29,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.HanimePreview
 import com.yenaly.han1meviewer.ui.component.video.TagChipGroup
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
+import com.yenaly.han1meviewer.ui.component.list.lazy.occurrenceKeys
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeNewHanimeInfo
 import top.yukonga.miuix.kmp.basic.Button
@@ -147,10 +149,13 @@ fun PreviewInfoCard(
                 }
 
                 if (previewInfo.relatedPicsUrl.isNotEmpty()) {
+                    val relatedPicKeys = remember(previewInfo.relatedPicsUrl) {
+                        previewInfo.relatedPicsUrl.occurrenceKeys { it }
+                    }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         itemsIndexed(
                             previewInfo.relatedPicsUrl,
-                            key = { _, url -> url }
+                            key = { index, _ -> relatedPicKeys[index] }
                         ) { index, url ->
                             Card(
                                 onClick = { onOpenImage(index, previewInfo.relatedPicsUrl) },

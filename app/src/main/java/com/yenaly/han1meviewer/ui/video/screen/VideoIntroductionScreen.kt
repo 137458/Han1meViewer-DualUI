@@ -35,6 +35,7 @@ import com.yenaly.han1meviewer.ui.component.content.LoadingContent
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.dialog.PermissionSettingsDialog
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.component.list.lazy.occurrenceKeys
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeVideoIntroduction
 import com.yenaly.han1meviewer.ui.component.video.LocalVideoGridAvailableWidth
@@ -306,6 +307,11 @@ private fun VideoIntroductionContent(
     val relatedRows = remember(showRelatedInIntro, video.relatedHanimes, relatedColumns) {
         if (showRelatedInIntro) video.relatedHanimes.chunked(relatedColumns) else emptyList()
     }
+    val relatedRowKeys = remember(relatedRows) {
+        relatedRows.occurrenceKeys { row ->
+            "related-row-${row.joinToString(",") { it.videoCode }}"
+        }
+    }
 
     LazyColumn(
         state = listState,
@@ -395,12 +401,10 @@ private fun VideoIntroductionContent(
             item(key = "related_header") {
                 SectionHeader(title = stringResource(R.string.related_video))
             }
-            items(
+            itemsIndexed(
                 items = relatedRows,
-                key = { row ->
-                    "related-row-${row.firstOrNull()?.videoCode.orEmpty()}"
-                },
-            ) { row ->
+                key = { index, _ -> relatedRowKeys[index] },
+            ) { _, row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(SpacingNormal),

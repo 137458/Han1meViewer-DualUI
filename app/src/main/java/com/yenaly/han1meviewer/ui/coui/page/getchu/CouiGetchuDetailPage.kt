@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.component.list.lazy.occurrenceKeys
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -144,6 +145,9 @@ fun CouiGetchuDetailContent(
         detail.description?.takeIf { it.isNotBlank() }?.let { description ->
             listOf(GetchuPreviewDetail.TextSection(title = "商品紹介", body = description))
         }.orEmpty()
+    }
+    val sampleImageKeys = remember(detail.sampleImages) {
+        detail.sampleImages.occurrenceKeys { it }
     }
 
     LazyColumn(
@@ -278,8 +282,8 @@ fun CouiGetchuDetailContent(
                         horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
                         enableItemAnimation = false,
                     ) {
-                        itemsIndexed(detail.sampleImages, key = { index, url -> "$index-$url" }) { index, url ->
-                            val sampleInteraction = remember(index) { MutableInteractionSource() }
+                        itemsIndexed(detail.sampleImages, key = { index, _ -> sampleImageKeys[index] }) { index, url ->
+                            val sampleInteraction = remember(sampleImageKeys[index]) { MutableInteractionSource() }
                             CouiGetchuCover(
                                 url = url,
                                 contentDescription = stringResource(

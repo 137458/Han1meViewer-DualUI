@@ -59,6 +59,7 @@ import com.yenaly.han1meviewer.logic.model.HanimeInfo
 import com.yenaly.han1meviewer.logic.model.HanimeVideo
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
+import com.yenaly.han1meviewer.ui.component.list.lazy.occurrenceKeys
 import com.yenaly.han1meviewer.ui.component.text.ExpandableRichText
 import com.yenaly.han1meviewer.ui.component.video.TagChipGroup
 import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
@@ -534,12 +535,13 @@ internal fun PlaylistSection(
             onActionClick = onShowAllPlaylist,
         )
         val (cardWidth, _) = rememberCardResponsiveWidth()
+        val playlistKeys = remember(videos) { videos.occurrenceKeys { it.videoCode } }
         LazyRow(
             state = listState,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 16.dp)
         ) {
-            items(videos, key = { it.videoCode }) { item ->
+            itemsIndexed(videos, key = { index, _ -> playlistKeys[index] }) { _, item ->
                 VideoCardItem(
                     modifier = Modifier.width(cardWidth),
                     videoItem = item,
@@ -565,6 +567,7 @@ internal fun RelatedVideosSection(
             if (isNormal) VideoNormalCardMinWidth else VideoSimplifiedCardMinWidth
         val spacing = SpacingNormal
         val columns = maxOf(2, ((maxWidth + spacing) / (minCardWidth + spacing)).toInt())
+        val relatedVideoKeys = remember(videos) { videos.occurrenceKeys { "related-${it.videoCode}" } }
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             enableItemAnimation = false,
@@ -579,10 +582,10 @@ internal fun RelatedVideosSection(
             ) {
                 SectionHeader(title = stringResource(R.string.related_video))
             }
-            items(
+            itemsIndexed(
                 items = videos,
-                key = { item -> "related-${item.videoCode}" },
-            ) { item ->
+                key = { index, _ -> relatedVideoKeys[index] },
+            ) { _, item ->
                 VideoCardItem(
                     videoItem = item,
                     isHorizontalCard = item.itemType == HanimeInfo.NORMAL,
