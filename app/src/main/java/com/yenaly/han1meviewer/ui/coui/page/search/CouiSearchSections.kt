@@ -169,10 +169,9 @@ fun CouiSearchContent(
  * 搜索输入行：COUI 官方 [SearchBar]，进入页面即为展开态（专用搜索页），
  * 取消胶囊请求退出搜索页，兼容键盘搜索键提交。
  *
- * SearchBar 的浮动材质要采样自身之外的背景，而 [com.itos.coui.backdrop.CouiBackdrop]
- * 是按源节点的屏幕坐标取样：结果网格在搜索栏下方，两者的绘制区域不重叠，
- * 把采样源挂到滚动内容上只会取到空白。因此这里用同色背景节点作为采样源，
- * 搜索栏的材质表现为页面底色上的磨砂，这是固定头版式的既定表现。
+ * A2 例外：搜索栏固定于结果网格上方、两者绘制区域不重叠，而库 [SearchBar] 强制要求
+ * 非空 [com.itos.coui.backdrop.CouiBackdrop]（按源节点屏幕坐标取样，挂到滚动内容上只会取到空白），
+ * 故保留该同色容器底色采样节点，材质表现为页面底色上的磨砂，这是固定头版式的既定表现。
  */
 @Composable
 private fun CouiSearchField(

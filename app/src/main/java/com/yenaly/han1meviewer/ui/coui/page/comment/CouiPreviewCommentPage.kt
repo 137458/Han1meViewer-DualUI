@@ -226,50 +226,11 @@ fun CouiPreviewCommentScreen(key: PreviewCommentRoute) {
         }
     }
 
-    // 子评论面板：COUI BottomSheet + COUI 评论卡片，数据与回调仍由本页装配，
-    // 复用 HyperOS 的回复、点赞与检举链，不重写网络层。
+    // 子评论面板数据加载：面板本身置于下方 CouiScaffold 内容槽内，以承接 CouiWindowBackdrop 窗口采样源（T-a-05）。
     val currentChildCommentId = childCommentId
     LaunchedEffect(currentChildCommentId) {
         currentChildCommentId?.let { viewModel.getCommentReply(it) }
     }
-    CouiChildCommentSheet(
-        visible = currentChildCommentId != null,
-        commentStateFlow = viewModel.videoReplyStateFlow,
-        reportMessageFlow = reportMessages,
-        postReplyStateFlow = viewModel.postReplyFlow,
-        commentLikeStateFlow = viewModel.commentLikeFlow,
-        reportReasons = viewModel.reportReason,
-        isAlreadyLogin = Preferences.isAlreadyLogin,
-        onRefresh = { currentChildCommentId?.let { viewModel.getCommentReply(it) } },
-        onReply = { _, text -> currentChildCommentId?.let { viewModel.postReply(it, text) } },
-        onReport = { comment, reason ->
-            viewModel.reportComment(
-                reason.reasonKey ?: reason.value,
-                viewModel.currentUserId,
-                previewPageUrl,
-                comment.reportableType,
-                comment.reportableId,
-            )
-        },
-        onThumbUp = { comment ->
-            viewModel.likeChildComment(
-                true, 0, comment,
-                likeCommentStatus = comment.post.likeCommentStatus,
-            )
-        },
-        onThumbDown = { comment ->
-            viewModel.likeChildComment(
-                false, 0, comment,
-                unlikeCommentStatus = comment.post.unlikeCommentStatus,
-            )
-        },
-        onCommentLikeSuccess = viewModel::handleCommentLike,
-        onDismiss = {
-            childCommentId = null
-            viewModel.setChildCommentId(currentDateCode, null)
-            viewModel.clearVideoReplyList()
-        },
-    )
 
     CouiScaffold(
         title = stringResource(R.string.latest_hanime_comment, currentDateLabel),
@@ -363,6 +324,46 @@ fun CouiPreviewCommentScreen(key: PreviewCommentRoute) {
                 contentPadding = padding,
             )
         }
+        // 子评论面板：置于 CouiScaffold 内容槽内以落入 CouiWindowBackdrop 作用域（T-a-05），
+        // 复用 HyperOS 的回复、点赞与检举链，不重写网络层。
+        CouiChildCommentSheet(
+            visible = currentChildCommentId != null,
+            commentStateFlow = viewModel.videoReplyStateFlow,
+            reportMessageFlow = reportMessages,
+            postReplyStateFlow = viewModel.postReplyFlow,
+            commentLikeStateFlow = viewModel.commentLikeFlow,
+            reportReasons = viewModel.reportReason,
+            isAlreadyLogin = Preferences.isAlreadyLogin,
+            onRefresh = { currentChildCommentId?.let { viewModel.getCommentReply(it) } },
+            onReply = { _, text -> currentChildCommentId?.let { viewModel.postReply(it, text) } },
+            onReport = { comment, reason ->
+                viewModel.reportComment(
+                    reason.reasonKey ?: reason.value,
+                    viewModel.currentUserId,
+                    previewPageUrl,
+                    comment.reportableType,
+                    comment.reportableId,
+                )
+            },
+            onThumbUp = { comment ->
+                viewModel.likeChildComment(
+                    true, 0, comment,
+                    likeCommentStatus = comment.post.likeCommentStatus,
+                )
+            },
+            onThumbDown = { comment ->
+                viewModel.likeChildComment(
+                    false, 0, comment,
+                    unlikeCommentStatus = comment.post.unlikeCommentStatus,
+                )
+            },
+            onCommentLikeSuccess = viewModel::handleCommentLike,
+            onDismiss = {
+                childCommentId = null
+                viewModel.setChildCommentId(currentDateCode, null)
+                viewModel.clearVideoReplyList()
+            },
+        )
     }
 }
 

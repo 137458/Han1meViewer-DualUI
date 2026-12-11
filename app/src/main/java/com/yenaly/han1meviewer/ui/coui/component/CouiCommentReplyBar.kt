@@ -32,8 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import com.itos.coui.backdrop.couiBackdrop
-import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.effect.CouiFloatingRenderer
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.icons.CouiIcons
@@ -48,8 +47,9 @@ import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldStateWit
 /**
  * ColorOS 评论 / 回复输入条。
  *
- * API 34 起使用 COUI 官方 [MessageInputBar]（玻璃浮层 + 发送主操作）；API 31–33
- * 降级为同几何的实心胶囊输入框，回调与发送语义保持一致。
+ * API 34 起且调用方提供外部 [backdrop] 采样源时，使用 COUI 官方 [MessageInputBar]
+ * （玻璃浮层 + 发送主操作）；未提供 [backdrop] 或处于 API 31–33 时走同几何的实心胶囊输入框
+ * [CouiFlatReplyBar]，不再自建伪纯色采样节点（A2），回调与发送语义保持一致。
  *
  * 根节点自行消费 COUI 的 IME 占位（[rememberCouiImeInsets]），键盘弹出时整条输入栏上移到键盘之上；
  * 宿主页面不要再叠加 `imePadding`。
@@ -61,6 +61,7 @@ fun CouiCommentReplyBar(
     onSend: () -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
+    backdrop: CouiBackdrop? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -78,12 +79,13 @@ fun CouiCommentReplyBar(
     val focusModifier = modifier
         .windowInsetsPadding(imeInsets)
         .focusRequester(focusRequester)
-    if (Build.VERSION.SDK_INT >= CouiMaterialTier.FLOATING_MIN_SDK) {
+    if (backdrop != null && Build.VERSION.SDK_INT >= CouiMaterialTier.FLOATING_MIN_SDK) {
         CouiFloatingReplyBar(
             text = text.text,
             onTextChange = { updated, selection -> onTextChange(TextFieldValue(updated, selection)) },
             placeholder = placeholder,
             onSend = onSend,
+            backdrop = backdrop,
             modifier = focusModifier,
         )
     } else {
@@ -104,6 +106,7 @@ private fun CouiFloatingReplyBar(
     onTextChange: (String, TextRange) -> Unit,
     placeholder: String,
     onSend: () -> Unit,
+    backdrop: CouiBackdrop,
     modifier: Modifier,
 ) {
     val state = rememberSyncedTextFieldStateWithSelection(text, onTextChange)
@@ -111,35 +114,24 @@ private fun CouiFloatingReplyBar(
     // RenderEffect 与 RuntimeShader），实例随组合销毁由 GC 回收，这里不注册 DisposableEffect。
     val renderer = remember { CouiFloatingRenderer() }
     val sendIcon = rememberVectorPainter(CouiIcons.Filled.Send)
-    val backdrop = rememberCouiBackdrop()
-    Box(modifier.fillMaxWidth()) {
-        // 输入条自身的玻璃材质需要同级采样源；页面其余正文由 CouiScaffold 提供，
-        // 这里用页面底色作为输入条后方的最小采样面。
-        Box(
-            Modifier
-                .matchParentSize()
-                .couiBackdrop(backdrop)
-                .background(CouiTheme.colorScheme.background),
-        )
-        MessageInputBar(
-            modifier = Modifier.fillMaxWidth(),
-            state = state,
-            onSubmit = onSend,
-            dark = CouiTheme.isDark,
-            backdrop = backdrop,
-            renderer = renderer,
-            placeholder = placeholder,
-            primaryAction = CouiMessageInputAction(
-                icon = sendIcon,
-                contentDescription = stringResource(R.string.submit),
-                onClick = onSend,
-            ),
-            lineLimits = TextFieldLineLimits.MultiLine(
-                minHeightInLines = 1,
-                maxHeightInLines = 5,
-            ),
-        )
-    }
+    MessageInputBar(
+        modifier = modifier.fillMaxWidth(),
+        state = state,
+        onSubmit = onSend,
+        dark = CouiTheme.isDark,
+        backdrop = backdrop,
+        renderer = renderer,
+        placeholder = placeholder,
+        primaryAction = CouiMessageInputAction(
+            icon = sendIcon,
+            contentDescription = stringResource(R.string.submit),
+            onClick = onSend,
+        ),
+        lineLimits = TextFieldLineLimits.MultiLine(
+            minHeightInLines = 1,
+            maxHeightInLines = 5,
+        ),
+    )
 }
 
 /** API 31–33 的实心降级条。 */

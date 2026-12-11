@@ -11,12 +11,16 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,9 +35,11 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.effect.couiNavigationFeedback
 import com.itos.coui.input.CouiHapticFeedback
@@ -141,15 +147,28 @@ private fun CouiFloatingBarFlat(
         label = "couiBottomBarSlide",
     )
     var heightPx by remember { mutableIntStateOf(0) }
+    val bottomMargin = if (WindowInsets.tappableElement.getBottom(LocalDensity.current) > 0) {
+        0.dp
+    } else {
+        CouiDimens.Space8
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
             // 量在位移之前：位移只改放置，量到的仍是含系统栏留白的完整高度。
             .onSizeChanged { size -> heightPx = size.height }
             .offset { IntOffset(0, (slideFraction * heightPx).roundToInt()) }
-            // API 34 以下的实心降级条没有 COUI NavigationBar 的内建手势避让，这里补上。
-            .navigationBarsPadding()
-            .padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space16)
+            // API 34 以下的实心降级条对齐 COUI NavigationBar 的安全区避让策略（T-a-06）：
+            // 按 tappableElement 消费水平与底部安全区；三键导航栏不额外加底距，手势条补 Space8。
+            .windowInsetsPadding(
+                WindowInsets.tappableElement.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+            )
+            .padding(
+                start = CouiDimens.Space16,
+                end = CouiDimens.Space16,
+                top = CouiDimens.Space16,
+                bottom = CouiDimens.Space16 + bottomMargin,
+            )
             .shadow(CouiDimens.Space12, CouiCapsuleShape, clip = false)
             .background(scheme.container, CouiCapsuleShape)
             .clip(CouiCapsuleShape)

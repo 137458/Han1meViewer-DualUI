@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.layout.Divider
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
@@ -290,6 +291,7 @@ private fun CouiArtistCell(
     Column(
         modifier = Modifier
             .width(64.dp)
+            .couiButtonFeedback(CouiTheme.isDark, interaction)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,

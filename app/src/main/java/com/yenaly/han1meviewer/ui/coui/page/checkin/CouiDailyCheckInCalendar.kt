@@ -8,6 +8,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,12 +21,14 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
@@ -109,6 +112,7 @@ fun CouiCalendarGrid(
                 }
             }
 
+            val interaction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
                     .size(52.dp)
@@ -120,7 +124,10 @@ fun CouiCalendarGrid(
                         color = borderColor,
                         shape = cellShape,
                     )
+                    .couiButtonFeedback(CouiTheme.isDark, interaction)
                     .combinedClickable(
+                        interactionSource = interaction,
+                        indication = null,
                         onClick = { onDateClick(date) },
                         onLongClick = { onDateLongClick(date) },
                     ),

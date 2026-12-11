@@ -75,6 +75,9 @@ fun CouiVideoScreen(key: VideoRoute) {
  *
  * 无顶栏、无 padding 消费——正文必须占满整屏，否则折叠头高度按窗口尺寸算的播放器
  * 会与容器尺寸不符。
+ *
+ * T-a-05 例外：该页内嵌播放器硬件视频层，不对外层套离屏 [com.yenaly.han1meviewer.ui.coui.component.CouiWindowBackdrop]，
+ * 页内子评论面板（CouiChildCommentSheet）维持纯色底。
  */
 @Composable
 fun CouiVideoContent(

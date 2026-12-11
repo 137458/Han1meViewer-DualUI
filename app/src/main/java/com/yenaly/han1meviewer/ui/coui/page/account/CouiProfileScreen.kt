@@ -3,6 +3,7 @@
 package com.yenaly.han1meviewer.ui.coui.page.account
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
@@ -155,11 +157,18 @@ fun CouiProfileContent(
                 ),
             verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         ) {
+            val accountCardInteraction = remember { MutableInteractionSource() }
             CouiCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = CouiDimens.Space8)
-                    .combinedClickable(onClick = onAccountClick, onLongClick = onAvatarLongClick),
+                    .couiButtonFeedback(CouiTheme.isDark, accountCardInteraction)
+                    .combinedClickable(
+                        interactionSource = accountCardInteraction,
+                        indication = null,
+                        onClick = onAccountClick,
+                        onLongClick = onAvatarLongClick,
+                    ),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(
