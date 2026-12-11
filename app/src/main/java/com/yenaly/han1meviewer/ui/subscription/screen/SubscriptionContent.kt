@@ -99,6 +99,21 @@ fun SubscriptionContent(
             horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
             verticalArrangement = Arrangement.spacedBy(SpacingNormal)
         ) {
+            if (artists.isNotEmpty() || videos.isNotEmpty()) {
+                item(
+                    key = "long_press_copy_hint",
+                    span = { GridItemSpan(videoColumns) },
+                ) {
+                    Text(
+                        text = stringResource(R.string.long_press_to_copy),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                    )
+                }
+            }
             item(span = { GridItemSpan(videoColumns) }) {
                 ArtistListSection(
                     artists = artists,

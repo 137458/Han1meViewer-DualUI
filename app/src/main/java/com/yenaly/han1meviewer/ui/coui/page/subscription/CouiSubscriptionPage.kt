@@ -190,6 +190,21 @@ fun CouiSubscriptionContent(
                     verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                     enableItemAnimation = false,
                 ) {
+                    if (artists.isNotEmpty() || videos.isNotEmpty()) {
+                        item(
+                            key = "long_press_copy_hint",
+                            span = { GridItemSpan(footerSpan) },
+                        ) {
+                            CouiText(
+                                text = stringResource(R.string.long_press_to_copy),
+                                kind = CouiTextKind.GroupFooter,
+                                color = CouiTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = CouiDimens.Space4),
+                            )
+                        }
+                    }
                     if (artists.isNotEmpty()) {
                         item(span = { GridItemSpan(footerSpan) }) {
                             CouiArtistRow(

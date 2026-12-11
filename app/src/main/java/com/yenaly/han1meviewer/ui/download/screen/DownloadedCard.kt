@@ -71,7 +71,7 @@ fun DownloadGroupHeader(
     onToggle: () -> Unit,
     onRename: () -> Unit,
 ) {
-    // 长按重命名没有可见入口，靠读屏的「长按」动作说明兜底
+    // 同时提供显式编辑按钮与长按重命名入口，并保留读屏动作说明
     val renameHint = stringResource(R.string.long_press_to_rename_group)
     Card(
         cornerRadius = 20.dp,
@@ -116,6 +116,17 @@ fun DownloadGroupHeader(
                     text = stringResource(R.string.video_count, header.originalVideos.size),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
+            HanimeIconButton(
+                onClick = onRename,
+                modifier = Modifier.size(48.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_baseline_edit_24),
+                    contentDescription = renameHint,
+                    modifier = Modifier.size(20.dp),
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
             Surface(

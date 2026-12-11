@@ -148,6 +148,7 @@ fun ProfileScreen(
                     span = { GridItemSpan(maxLineSpan) },
                 ) {
                     ProfileHeaderCard(
+                        isLoggedIn = isLoggedIn,
                         avatarUrl = avatarUrl,
                         displayName = displayName,
                         currentSite = currentSite,
@@ -195,6 +196,7 @@ private data class ProfileEntry(
 
 @Composable
 private fun ProfileHeaderCard(
+    isLoggedIn: Boolean,
     avatarUrl: String?,
     displayName: String,
     currentSite: String,
@@ -202,7 +204,7 @@ private fun ProfileHeaderCard(
     onLongClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(32.dp)
-    // 长按登出没有任何可见入口，只能靠读屏的「长按」动作说明兜底
+    // 已登录态在副标题区与读屏动作说明同步提示长按登出
     val logoutHint = stringResource(R.string.long_press_to_logout)
     Surface(
         modifier = Modifier
@@ -259,6 +261,15 @@ private fun ProfileHeaderCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 SiteBadge(text = currentSite)
+                if (isLoggedIn) {
+                    Text(
+                        text = logoutHint,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,

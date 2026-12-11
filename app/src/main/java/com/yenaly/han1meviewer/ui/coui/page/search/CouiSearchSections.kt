@@ -347,6 +347,21 @@ private fun CouiSearchResults(
                 verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                 enableItemAnimation = false,
             ) {
+                if (visible.isNotEmpty()) {
+                    item(
+                        key = "long_press_copy_hint",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        CouiText(
+                            text = stringResource(R.string.long_press_to_copy),
+                            kind = CouiTextKind.GroupFooter,
+                            color = CouiTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = CouiDimens.Space4),
+                        )
+                    }
+                }
                 items(visible, key = { it.videoCode }) { video ->
                     CouiVideoTile(
                         video = video,

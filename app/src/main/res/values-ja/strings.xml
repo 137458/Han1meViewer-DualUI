@@ -332,6 +332,7 @@
     <string name="long_press_to_save_image">長押しで画像を保存！</string>
     <string name="long_press_to_rename_group">長押しでグループ名を変更！</string>
     <string name="long_press_to_logout">長押しでログアウト！</string>
+    <string name="long_press_to_copy">カードを長押しでコピー！</string>
     <string name="ok">OK</string>
     <string name="modify_failed">編集失敗</string>
     <string name="add_failed">追加失敗</string>

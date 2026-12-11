@@ -158,6 +158,7 @@ fun CouiProfileContent(
             verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         ) {
             val accountCardInteraction = remember { MutableInteractionSource() }
+            val logoutHint = stringResource(R.string.long_press_to_logout)
             CouiCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -167,6 +168,7 @@ fun CouiProfileContent(
                         interactionSource = accountCardInteraction,
                         indication = null,
                         onClick = onAccountClick,
+                        onLongClickLabel = logoutHint,
                         onLongClick = onAvatarLongClick,
                     ),
             ) {
@@ -205,6 +207,15 @@ fun CouiProfileContent(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (isLoggedIn) {
+                            Text(
+                                text = logoutHint,
+                                kind = CouiTextKind.GroupFooter,
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }

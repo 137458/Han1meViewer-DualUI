@@ -1,12 +1,16 @@
 package com.yenaly.han1meviewer.ui.announcement
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +25,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -37,6 +42,7 @@ import com.yenaly.han1meviewer.ui.component.dialog.SkinDialogFrame
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeAnnouncements
 import com.yenaly.han1meviewer.ui.home.saveImageToGallery
+import com.yenaly.han1meviewer.ui.skin.HanimeImageOverlay
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import kotlinx.coroutines.Dispatchers
@@ -131,6 +137,16 @@ fun AnnouncementDialog(
                                     onLongClick = { saveImageConfirmVisible = true },
                                 ),
                         )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = saveImageHint,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            fontSize = HanimeTypeScale.LabelSmall.fontSize,
+                            lineHeight = HanimeTypeScale.LabelSmall.lineHeight,
+                            letterSpacing = HanimeTypeScale.LabelSmall.letterSpacing,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }
@@ -142,18 +158,35 @@ fun AnnouncementDialog(
             onDismissRequest = { fullScreenImageVisible = false },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
-            AsyncImage(
-                model = announcementData.imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .combinedClickable(
-                        onLongClickLabel = saveImageHint,
-                        onClick = { fullScreenImageVisible = false },
-                        onLongClick = { saveImageConfirmVisible = true },
-                    ),
-            )
+            Box(modifier = Modifier.fillMaxSize()) {
+                AsyncImage(
+                    model = announcementData.imageUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .combinedClickable(
+                            onLongClickLabel = saveImageHint,
+                            onClick = { fullScreenImageVisible = false },
+                            onLongClick = { saveImageConfirmVisible = true },
+                        ),
+                )
+                Text(
+                    text = saveImageHint,
+                    color = HanimeImageOverlay.Content,
+                    fontSize = HanimeTypeScale.LabelSmall.fontSize,
+                    lineHeight = HanimeTypeScale.LabelSmall.lineHeight,
+                    letterSpacing = HanimeTypeScale.LabelSmall.letterSpacing,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 20.dp)
+                        .clip(RoundedCornerShape(currentSkinShapes().capsuleCorner))
+                        .background(HanimeImageOverlay.CardScrim)
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                )
+            }
         }
     }
 

@@ -352,6 +352,7 @@
     <string name="long_press_to_save_image">長按可以儲存圖片！</string>
     <string name="long_press_to_rename_group">長按可以重新命名群組！</string>
     <string name="long_press_to_logout">長按可以登出！</string>
+    <string name="long_press_to_copy">長按卡片可以複製資訊！</string>
     <string name="watch_history_total_count">共 %1$d 條記錄</string>
     <string name="watch_history_delete_all_title">清空歷史記錄</string>
     <string name="watch_history_clear_all">清空</string>
