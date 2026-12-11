@@ -4,6 +4,7 @@ package com.yenaly.han1meviewer.ui.coui.page.preview
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -288,7 +289,7 @@ fun CouiPreviewContent(
                 onClick = { onEvent(PreviewEvent.OnOpenGetchuPreview) },
             )
             CouiTopBarAction(
-                iconRes = R.drawable.ic_baseline_comment_24,
+                icon = Icons.AutoMirrored.Filled.Comment,
                 contentDescription = stringResource(R.string.comment),
                 badgeCount = uiState.commentCount,
                 onClick = {

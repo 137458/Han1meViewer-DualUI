@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.firebase.Firebase
 import com.google.firebase.analytics.analytics
 import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import com.itos.coui.slider.Slider
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
@@ -781,6 +782,7 @@ fun CouiSettingsCategoryContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
         enableItemAnimation = false,
+        overscrollEffect = rememberCouiOverscrollEffect(),
     ) {
         when (category) {
             SettingsCategory.Appearance -> couiAppearanceSection(

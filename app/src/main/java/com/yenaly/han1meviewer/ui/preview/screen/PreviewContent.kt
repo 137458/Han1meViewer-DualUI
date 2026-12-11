@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -97,7 +98,7 @@ fun PreviewContent(
                     }
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_baseline_comment_24),
+                        imageVector = Icons.AutoMirrored.Filled.Comment,
                         contentDescription = stringResource(R.string.comment),
                         tint = MiuixTheme.colorScheme.onSecondaryVariant,
                     )

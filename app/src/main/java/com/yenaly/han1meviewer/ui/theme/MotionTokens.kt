@@ -11,8 +11,7 @@ import androidx.compose.animation.core.spring
  * 这里按语义收敛，与 [HanimeTypeScale] 同为令牌层：只收跨组件复用的规格，
  * 单文件内的短促时长仍留在各自的私有常量里（见 SettingItem 的 PawSwitchImpactMillis）。
  *
- * 列表入场动画的时长与错峰参数在 [com.yenaly.han1meviewer.ui.component.list.lazy.HanimeMotion]，
- * 那是列表专用规格，不并入此处。
+ * 列表入场与页面转场时长统一收敛在同文件的 [HanimeMotion]。
  */
 object HanimeSpring {
     /**
@@ -24,4 +23,44 @@ object HanimeSpring {
         dampingRatio = Spring.DampingRatioHighBouncy,
         stiffness = Spring.StiffnessMedium,
     )
+}
+
+/**
+ * 列表入场与页面转场动效时长令牌。
+ *
+ * 列表入场规格与导航/页面/标签切换的转场时长统一收口于此，避免各调用点散落字面量导致观感漂移。
+ */
+object HanimeMotion {
+    /** item 入场淡入时长。 */
+    const val ItemFadeMillis = 100
+
+    /** item 入场缩放的时长：略长于淡入，收缩感更自然。 */
+    const val ItemScaleMillis = 180
+
+    /** 相邻 item 的错峰步长。 */
+    const val ItemStaggerStepMillis = 12
+
+    /** 错峰上限：靠后的 item 不再继续累加等待。 */
+    const val ItemMaxStaggerIndex = 6
+
+    /** 入场缩放的起始比例。 */
+    const val ItemScaleFrom = 0.985f
+
+    /** 导航主转场时长（滑入/滑出与淡入）。 */
+    const val NavTransitionMillis = 450
+
+    /** 导航旧页面淡出时长。 */
+    const val NavFadeOutMillis = 300
+
+    /** 页面内容切换淡入时长。 */
+    const val PageFadeInMillis = 300
+
+    /** 页面内容切换淡出时长。 */
+    const val PageFadeOutMillis = 200
+
+    /** 标签或子面板切换淡入时长。 */
+    const val TabFadeInMillis = 220
+
+    /** 标签或子面板切换淡出时长。 */
+    const val TabFadeOutMillis = 160
 }

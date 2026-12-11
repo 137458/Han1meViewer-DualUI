@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import com.itos.coui.switch.Switch
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.prefs.AppDataStore
@@ -122,6 +123,7 @@ fun CouiHKeyframeSettingsContent(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
         enableItemAnimation = false,
+        overscrollEffect = rememberCouiOverscrollEffect(),
     ) {
         item {
             CouiSettingGroup {

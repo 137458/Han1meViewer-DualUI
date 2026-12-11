@@ -51,6 +51,7 @@ import com.yenaly.han1meviewer.ui.preview.PreviewRouteScreen
 import com.yenaly.han1meviewer.ui.account.screen.ProfileScreen
 import com.yenaly.han1meviewer.ui.search.SearchRouteScreen
 import com.yenaly.han1meviewer.ui.subscription.SubscriptionRouteScreen
+import com.yenaly.han1meviewer.ui.theme.HanimeMotion
 import com.yenaly.han1meviewer.ui.video.VideoRouteScreen
 import com.yenaly.han1meviewer.ui.creatorcenter.viewmodel.CreatorCenterViewModel
 import com.yenaly.han1meviewer.ui.account.viewmodel.UserAccountViewModel
@@ -332,13 +333,13 @@ fun MainNavHost(
                             EnterTransition.None togetherWith ExitTransition.None
                         else -> slideIntoContainer(
                             towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                            animationSpec = tween(450, easing = FastOutSlowInEasing)
-                        ) + fadeIn(animationSpec = tween(450)) togetherWith
+                            animationSpec = tween(HanimeMotion.NavTransitionMillis, easing = FastOutSlowInEasing)
+                        ) + fadeIn(animationSpec = tween(HanimeMotion.NavTransitionMillis)) togetherWith
                             slideOutOfContainer(
                                 towards = AnimatedContentTransitionScope.SlideDirection.Start,
                                 targetOffset = { it / 3 },
-                                animationSpec = tween(450, easing = FastOutSlowInEasing)
-                            ) + scaleOut(targetScale = 0.9f) + fadeOut(animationSpec = tween(300))
+                                animationSpec = tween(HanimeMotion.NavTransitionMillis, easing = FastOutSlowInEasing)
+                            ) + scaleOut(targetScale = 0.9f) + fadeOut(animationSpec = tween(HanimeMotion.NavFadeOutMillis))
                     }
                 },
                 // 返回（pop/预测返回）：新页面从左侧滑入（1/3 宽度）并放大恢复，
@@ -394,10 +395,10 @@ private fun AnimatedContentTransitionScope<Scene<NavKey>>.mainPopTransform(
         slideIntoContainer(
             towards = AnimatedContentTransitionScope.SlideDirection.End,
             initialOffset = { it / 3 },
-            animationSpec = tween(450, easing = FastOutSlowInEasing)
-        ) + scaleIn(initialScale = 0.9f) + fadeIn(animationSpec = tween(450)) togetherWith
+            animationSpec = tween(HanimeMotion.NavTransitionMillis, easing = FastOutSlowInEasing)
+        ) + scaleIn(initialScale = 0.9f) + fadeIn(animationSpec = tween(HanimeMotion.NavTransitionMillis)) togetherWith
             slideOutOfContainer(
                 towards = AnimatedContentTransitionScope.SlideDirection.End,
-                animationSpec = tween(450, easing = FastOutSlowInEasing)
-            ) + fadeOut(animationSpec = tween(300))
+                animationSpec = tween(HanimeMotion.NavTransitionMillis, easing = FastOutSlowInEasing)
+            ) + fadeOut(animationSpec = tween(HanimeMotion.NavFadeOutMillis))
     }

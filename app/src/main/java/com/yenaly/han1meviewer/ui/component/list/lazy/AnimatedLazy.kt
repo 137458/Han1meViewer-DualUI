@@ -2,6 +2,7 @@ package com.yenaly.han1meviewer.ui.component.list.lazy
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,38 +27,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import com.yenaly.han1meviewer.ui.theme.HanimeMotion
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.foundation.lazy.LazyColumn as FoundationLazyColumn
 import androidx.compose.foundation.lazy.LazyRow as FoundationLazyRow
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid as FoundationLazyVerticalGrid
-
-/**
- * 列表入场动画规格。
- *
- * 时长与错峰参数原先散落在三个入口的默认值与 [AnimatedLazyItemContainer] 里，改一处观感就会漂移；
- * 这里收敛成一份常量。转场类时长（MainNavHost / 首页 / 内容库 / 预览页）仍写在各自调用点，
- * 待后续批次与本节一起抽成同一套动效令牌。
- *
- * 本轮只统一规格，不翻转 [LazyColumn] / [LazyRow] / [LazyVerticalGrid] 的
- * `enableItemAnimation` 默认值——那会一次性改变全站列表观感。
- */
-object HanimeMotion {
-    /** item 入场淡入时长。 */
-    const val ItemFadeMillis = 100
-
-    /** item 入场缩放的时长：略长于淡入，收缩感更自然。 */
-    const val ItemScaleMillis = 180
-
-    /** 相邻 item 的错峰步长。 */
-    const val ItemStaggerStepMillis = 12
-
-    /** 错峰上限：靠后的 item 不再继续累加等待。 */
-    const val ItemMaxStaggerIndex = 6
-
-    /** 入场缩放的起始比例。 */
-    const val ItemScaleFrom = 0.985f
-}
 
 /**
  * 无条目类型的列表（[AnimatedLazyListScope.items] 的 count 重载、可空条目）共用的复用类型键。
@@ -84,6 +60,7 @@ fun LazyColumn(
     enableItemAnimation: Boolean = false,
     staggerStepMillis: Int = HanimeMotion.ItemStaggerStepMillis,
     maxStaggerIndex: Int = HanimeMotion.ItemMaxStaggerIndex,
+    overscrollEffect: OverscrollEffect? = rememberOverscrollEffect(),
     content: AnimatedLazyListScope.() -> Unit,
 ) {
     FoundationLazyColumn(
@@ -94,6 +71,7 @@ fun LazyColumn(
         verticalArrangement = verticalArrangement,
         horizontalAlignment = horizontalAlignment,
         userScrollEnabled = userScrollEnabled,
+        overscrollEffect = overscrollEffect,
     ) {
         AnimatedLazyListScope(
             scope = this,
@@ -116,6 +94,7 @@ fun LazyRow(
     enableItemAnimation: Boolean = false,
     staggerStepMillis: Int = HanimeMotion.ItemStaggerStepMillis,
     maxStaggerIndex: Int = HanimeMotion.ItemMaxStaggerIndex,
+    overscrollEffect: OverscrollEffect? = rememberOverscrollEffect(),
     content: AnimatedLazyListScope.() -> Unit,
 ) {
     FoundationLazyRow(
@@ -126,6 +105,7 @@ fun LazyRow(
         horizontalArrangement = horizontalArrangement,
         verticalAlignment = verticalAlignment,
         userScrollEnabled = userScrollEnabled,
+        overscrollEffect = overscrollEffect,
     ) {
         AnimatedLazyListScope(
             scope = this,
@@ -149,6 +129,7 @@ fun LazyVerticalGrid(
     enableItemAnimation: Boolean = false,
     staggerStepMillis: Int = HanimeMotion.ItemStaggerStepMillis,
     maxStaggerIndex: Int = HanimeMotion.ItemMaxStaggerIndex,
+    overscrollEffect: OverscrollEffect? = rememberOverscrollEffect(),
     content: AnimatedLazyGridScope.() -> Unit,
 ) {
     FoundationLazyVerticalGrid(
@@ -160,6 +141,7 @@ fun LazyVerticalGrid(
         verticalArrangement = verticalArrangement,
         horizontalArrangement = horizontalArrangement,
         userScrollEnabled = userScrollEnabled,
+        overscrollEffect = overscrollEffect,
     ) {
         AnimatedLazyGridScope(
             scope = this,

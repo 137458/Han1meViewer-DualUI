@@ -40,6 +40,7 @@ import com.yenaly.han1meviewer.ui.home.isHomePageEmpty
 import com.yenaly.han1meviewer.ui.home.model.HomeUiEvent
 import com.yenaly.han1meviewer.ui.home.component.HomePageTopBar
 import com.yenaly.han1meviewer.ui.home.viewmodel.HomePageViewModel
+import com.yenaly.han1meviewer.ui.theme.HanimeMotion
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
 import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -116,7 +117,10 @@ fun HomePageScreen(
                     if (homeData != null) {
                         AnimatedContent(
                             targetState = homeData,
-                            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
+                            transitionSpec = {
+                                fadeIn(tween(HanimeMotion.PageFadeInMillis)) togetherWith
+                                    fadeOut(tween(HanimeMotion.PageFadeOutMillis))
+                            },
                             label = "HomeContentAnimation"
                         ) { data ->
                             HomePageContent(

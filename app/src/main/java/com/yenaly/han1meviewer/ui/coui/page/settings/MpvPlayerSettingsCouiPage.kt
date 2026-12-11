@@ -26,6 +26,7 @@ import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.dialog.CouiSingleChoiceItem
 import com.itos.coui.dialog.InputDialog
 import com.itos.coui.dialog.SingleChoiceDialog
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import com.itos.coui.switch.Switch
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.prefs.AppDataStore
@@ -36,7 +37,6 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiSettingDivider
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingGroup
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
-import com.yenaly.han1meviewer.ui.coui.component.couiScrollEdgeHaptic
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.page.settings.component.CouiSettingSliderRow
 import com.yenaly.han1meviewer.ui.coui.page.settings.component.CouiSettingValueText
@@ -183,11 +183,11 @@ fun CouiMpvPlayerSettingsContent(
     )
 
     LazyColumn(
-        // 顶到边缘继续拉时给一次 COUI ScrollEdge 触感（只挂触感，不接管手势）。
-        modifier = modifier.fillMaxSize().couiScrollEdgeHaptic(),
+        modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
         enableItemAnimation = false,
+        overscrollEffect = rememberCouiOverscrollEffect(),
     ) {
         item {
             CouiSettingGroup(title = stringResource(R.string.player_settings_quality_performance)) {

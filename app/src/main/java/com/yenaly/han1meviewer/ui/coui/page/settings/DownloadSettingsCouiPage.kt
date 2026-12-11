@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
@@ -115,6 +116,7 @@ fun CouiDownloadSettingsBody(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
         enableItemAnimation = false,
+        overscrollEffect = rememberCouiOverscrollEffect(),
     ) {
         item {
             CouiSettingGroup {

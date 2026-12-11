@@ -47,6 +47,7 @@ import com.yenaly.han1meviewer.ui.component.video.LocalVideoGridAvailableWidth
 import com.yenaly.han1meviewer.ui.library.ContentLibraryDetailRoutePane
 import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.LocalTabReselectTick
+import com.yenaly.han1meviewer.ui.theme.HanimeMotion
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -170,7 +171,10 @@ fun ContentLibraryContent(
         } else {
             AnimatedContent(
                 targetState = selectedEntry,
-                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
+                transitionSpec = {
+                    fadeIn(tween(HanimeMotion.TabFadeInMillis)) togetherWith
+                        fadeOut(tween(HanimeMotion.TabFadeOutMillis))
+                },
                 label = "ContentLibraryPaneAnimation",
             ) { currentEntry ->
                 if (currentEntry == null) {
