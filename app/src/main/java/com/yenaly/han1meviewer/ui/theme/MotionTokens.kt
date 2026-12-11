@@ -1,7 +1,14 @@
 package com.yenaly.han1meviewer.ui.theme
 
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.runtime.Immutable
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * 动效弹簧令牌。
@@ -26,6 +33,41 @@ object HanimeSpring {
 }
 
 /**
+ * Miuix 官方程序化导航弹簧缓动（`NavSettleEasing(response = 0.8f, damping = 0.95f)`）。
+ *
+ * 将欠阻尼弹簧的阶跃响应烘焙进固定时长的 [Easing]：1/5 时长到达约 48%，
+ * 尾段长而柔和，在 `[0, 1]` 区间内单调递增且不过冲，与 `lib-miuix/miuix-nav` 逐点一致。
+ */
+@Immutable
+private class MiuixSettleEasing(
+    response: Float,
+    damping: Float,
+) : Easing {
+    private val r: Float
+    private val w: Float
+    private val c2: Float
+
+    init {
+        val tau = 2.0 * PI
+        val omega = tau / response
+        val k = omega * omega
+        val c = damping * 2.0 * tau / response
+
+        w = (sqrt(4.0 * k - c * c) / 2.0).toFloat()
+        r = (-c / 2.0).toFloat()
+        c2 = r / w
+    }
+
+    override fun transform(fraction: Float): Float {
+        if (fraction <= 0f) return 0f
+        if (fraction >= 1f) return 1f
+        val t = fraction.toDouble()
+        val decay = exp(r * t)
+        return (decay * (-cos(w * t) + c2 * sin(w * t)) + 1.0).toFloat().coerceIn(0f, 1f)
+    }
+}
+
+/**
  * 列表入场与页面转场动效时长令牌。
  *
  * 列表入场规格与导航/页面/标签切换的转场时长统一收口于此，避免各调用点散落字面量导致观感漂移。
@@ -46,8 +88,17 @@ object HanimeMotion {
     /** 入场缩放的起始比例。 */
     const val ItemScaleFrom = 0.985f
 
-    /** 导航主转场时长（滑入/滑出与淡入）。 */
-    const val NavTransitionMillis = 450
+    /** Miuix 官方程序化页面转场时长（对应 `NavMotion.Default.programmatic` 500ms）。 */
+    const val MiuixNavTransitionMillis = 500
+
+    /** Miuix 官方程序化页面转场缓动曲线（`response = 0.8f, damping = 0.95f`）。 */
+    val MiuixNavProgrammaticEasing: Easing = MiuixSettleEasing(response = 0.8f, damping = 0.95f)
+
+    /** Miuix 官方层间黑色遮罩最大透明度（对应 `NavDisplayEffects.dimAmount = 0.5f`）。 */
+    const val MiuixNavUnderlayDimAlpha = 0.5f
+
+    /** 保留旧常量名，避免外部测试或调用点中断，数值已对齐 500ms。 */
+    const val NavTransitionMillis = MiuixNavTransitionMillis
 
     /** 导航旧页面淡出时长。 */
     const val NavFadeOutMillis = 300

@@ -4,12 +4,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,9 +17,13 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
+import com.yenaly.han1meviewer.ui.coui.component.CouiPredictiveNavDisplay
+import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
+import com.yenaly.han1meviewer.ui.skin.UiSkin
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.checkin.DailyCheckInRouteScreen
 import com.yenaly.han1meviewer.ui.component.layout.WindowWidthExpandedLowerBound
@@ -111,7 +109,9 @@ fun MainNavHost(
                 )
             }
         }
-        screen<ContentLibraryRoute> { key ->
+        screen<ContentLibraryRoute>(
+            extraMetadata = { topLevelTabTransitionMetadata() },
+        ) { key ->
             SkinRoute(key) {
                 ContentLibraryScreen(
                     isLoggedIn = isLoggedIn,
@@ -121,7 +121,9 @@ fun MainNavHost(
                 )
             }
         }
-        screen<ProfileRoute> { key ->
+        screen<ProfileRoute>(
+            extraMetadata = { topLevelTabTransitionMetadata() },
+        ) { key ->
             SkinRoute(key) {
                 ProfileScreen(
                     isLoggedIn = isLoggedIn,
@@ -181,7 +183,9 @@ fun MainNavHost(
                 )
             }
         }
-        screen<SubscriptionRoute> { key ->
+        screen<SubscriptionRoute>(
+            extraMetadata = { topLevelTabTransitionMetadata() },
+        ) { key ->
             SkinRoute(key) {
                 SubscriptionRouteScreen(
                     onBack = onBack,
@@ -299,7 +303,15 @@ fun MainNavHost(
                 )
             }
         }
-        screen<VideoRoute> { key ->
+        screen<VideoRoute>(
+            extraMetadata = { key ->
+                if (key.autoPlay) {
+                    NavDisplay.transitionSpec { EnterTransition.None togetherWith ExitTransition.None }
+                } else {
+                    emptyMap()
+                }
+            },
+        ) { key ->
             SkinRoute(key) {
                 VideoRouteScreen(
                     activity = activity,
@@ -309,47 +321,76 @@ fun MainNavHost(
         }
     }
 
+    // 装饰器与 entries 提升到皮肤分支之外，保证热切皮肤时保留返回栈内全部 ViewModel 与状态。
+    val entryDecorators = listOf(
+        rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
+        rememberViewModelStoreNavEntryDecorator<NavKey>(),
+    )
+    val entries = rememberDecoratedNavEntries(
+        backStack = navigationState.entriesInUse,
+        entryDecorators = entryDecorators,
+        entryProvider = entryProvider,
+    )
+    val isColorOs = LocalUiSkin.current == UiSkin.COLOROS
+    val miuixTracker = remember { MiuixTransitionTracker() }
+    val miuixSceneDecoratorStrategy = rememberMiuixNavSceneDecoratorStrategy(miuixTracker)
+
     // 清洗系统返回手势 progress（部分 OEM ROM 会下发 NaN，导致 NavDisplay 内部
     // seekTo 抛 IllegalArgumentException 崩溃），再交给 NavDisplay 使用；
     // 对返回行为本身完全透明。
     SanitizedPredictiveBackOwner {
         // ColorOS 页面覆盖表：SkinRoute 从这里取页面，缺项回落 HyperOS。
         CompositionLocalProvider(LocalCouiPages provides couiPages) {
-            NavDisplay(
-                backStack = navigationState.entriesInUse,
-                onBack = { navigator.goBack() },
-                entryDecorators = listOf(
-                    rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
-                    rememberViewModelStoreNavEntryDecorator<NavKey>(),
-                ),
-                // 新页面进入：从右侧滑入，同时伴随淡入
-                // 旧页面退出：向左轻微偏移（1/3 宽度）并缩小、淡出，营造“压在下面”的感觉
-                transitionSpec = {
-                    when {
-                        targetState.topKey().isAutoPlayVideo() ->
+            if (isColorOs) {
+                CouiPredictiveNavDisplay(
+                    entries = entries,
+                    onBack = { navigator.goBack() },
+                    usePredictiveTransition = { from, to ->
+                        val fromKey = from.topKey()
+                        val toKey = to.topKey()
+                        val isTabSwitch =
+                            fromKey in navigator.topLevelRoutes && toKey in navigator.topLevelRoutes
+                        val isTwoPaneSettings =
+                            isExpandedWidth && fromKey.isSettingsKey() && toKey.isSettingsKey()
+                        !isTabSwitch && !isTwoPaneSettings
+                    },
+                )
+            } else {
+                NavDisplay(
+                    entries = entries,
+                    onBack = { navigator.goBack() },
+                    sceneDecoratorStrategies = listOf(miuixSceneDecoratorStrategy),
+                    transitionSpec = {
+                        val suppressed = targetState.topKey().isAutoPlayVideo() ||
+                            suppressSettingsPaneTransition(isExpandedWidth) ||
+                            isTopLevelTabSwitch(navigator.topLevelRoutes)
+                        miuixTracker.isPop = false
+                        miuixTracker.isPredictivePop = false
+                        miuixTracker.isSuppressed = suppressed
+                        if (suppressed) {
                             EnterTransition.None togetherWith ExitTransition.None
-                        // 双栏设置只切换右侧内容，左栏保持不动。
-                        suppressSettingsPaneTransition(isExpandedWidth) ->
-                            EnterTransition.None togetherWith ExitTransition.None
-                        else -> slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                            animationSpec = tween(HanimeMotion.NavTransitionMillis, easing = FastOutSlowInEasing)
-                        ) + fadeIn(animationSpec = tween(HanimeMotion.NavTransitionMillis)) togetherWith
-                            slideOutOfContainer(
-                                towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                                targetOffset = { it / 3 },
-                                animationSpec = tween(HanimeMotion.NavTransitionMillis, easing = FastOutSlowInEasing)
-                            ) + scaleOut(targetScale = 0.9f) + fadeOut(animationSpec = tween(HanimeMotion.NavFadeOutMillis))
-                    }
-                },
-                // 返回（pop/预测返回）：新页面从左侧滑入（1/3 宽度）并放大恢复，
-                // 旧页面向右滑出淡出
-                popTransitionSpec = { mainPopTransform(suppressSettingsPaneTransition(isExpandedWidth)) },
-                predictivePopTransitionSpec = { _ ->
-                    mainPopTransform(suppressSettingsPaneTransition(isExpandedWidth))
-                },
-                entryProvider = entryProvider,
-            )
+                        } else {
+                            miuixPushTransform(this)
+                        }
+                    },
+                    popTransitionSpec = {
+                        val suppressed = suppressSettingsPaneTransition(isExpandedWidth) ||
+                            isTopLevelTabSwitch(navigator.topLevelRoutes)
+                        miuixTracker.isPop = true
+                        miuixTracker.isPredictivePop = false
+                        miuixTracker.isSuppressed = suppressed
+                        miuixPopTransform(this, suppressed = suppressed, predictive = false)
+                    },
+                    predictivePopTransitionSpec = { _ ->
+                        val suppressed = suppressSettingsPaneTransition(isExpandedWidth) ||
+                            isTopLevelTabSwitch(navigator.topLevelRoutes)
+                        miuixTracker.isPop = true
+                        miuixTracker.isPredictivePop = true
+                        miuixTracker.isSuppressed = suppressed
+                        miuixPopTransform(this, suppressed = suppressed, predictive = true)
+                    },
+                )
+            }
         }
     }
 }
@@ -364,9 +405,18 @@ private fun Scene<*>.topKey(): Any? =
  * 转场方向判断（如自动连播、双栏设置切换）需要原始类型化 key，故经由此通道传递。
  */
 internal inline fun <reified K : NavKey> EntryProviderScope<NavKey>.screen(
+    noinline extraMetadata: (K) -> Map<String, Any> = { emptyMap() },
     noinline content: @Composable (K) -> Unit,
 ) {
-    entry<K>(metadata = { mapOf(NAV_KEY_METADATA to it) }, content = content)
+    entry<K>(
+        metadata = { key ->
+            buildMap {
+                put(NAV_KEY_METADATA, key)
+                putAll(extraMetadata(key))
+            }
+        },
+        content = content,
+    )
 }
 
 internal const val NAV_KEY_METADATA = "com.yenaly.han1meviewer.NAV_KEY"
@@ -381,24 +431,15 @@ private fun AnimatedContentTransitionScope<Scene<NavKey>>.suppressSettingsPaneTr
 ): Boolean =
     isExpandedWidth && initialState.topKey().isSettingsKey() && targetState.topKey().isSettingsKey()
 
-/**
- * 返回（pop）转场：新页面从左侧滑入（偏移 1/3 宽度）、由 0.9 放大恢复，
- * 营造“浮上来”的感觉；旧页面向右滑出并淡出。
- * pop 与 predictivePop 共用，保证程序化返回与手势返回观感一致。
- */
-private fun AnimatedContentTransitionScope<Scene<NavKey>>.mainPopTransform(
-    suppressed: Boolean,
-): ContentTransform =
-    if (suppressed) {
-        EnterTransition.None togetherWith ExitTransition.None
-    } else {
-        slideIntoContainer(
-            towards = AnimatedContentTransitionScope.SlideDirection.End,
-            initialOffset = { it / 3 },
-            animationSpec = tween(HanimeMotion.NavTransitionMillis, easing = FastOutSlowInEasing)
-        ) + scaleIn(initialScale = 0.9f) + fadeIn(animationSpec = tween(HanimeMotion.NavTransitionMillis)) togetherWith
-            slideOutOfContainer(
-                towards = AnimatedContentTransitionScope.SlideDirection.End,
-                animationSpec = tween(HanimeMotion.NavTransitionMillis, easing = FastOutSlowInEasing)
-            ) + fadeOut(animationSpec = tween(HanimeMotion.NavFadeOutMillis))
-    }
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.isTopLevelTabSwitch(
+    topLevelRoutes: Set<NavKey>,
+): Boolean {
+    val from = initialState.topKey()
+    val to = targetState.topKey()
+    return from in topLevelRoutes && to in topLevelRoutes && from != to
+}
+
+private fun topLevelTabTransitionMetadata(): Map<String, Any> = buildMap {
+    putAll(NavDisplay.transitionSpec { EnterTransition.None togetherWith ExitTransition.None })
+    putAll(NavDisplay.popTransitionSpec { EnterTransition.None togetherWith ExitTransition.None })
+}
