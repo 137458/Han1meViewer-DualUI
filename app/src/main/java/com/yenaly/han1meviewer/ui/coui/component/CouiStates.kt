@@ -2,14 +2,8 @@
 
 package com.yenaly.han1meviewer.ui.coui.component
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,18 +19,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.itos.coui.effect.couiButtonFeedback
@@ -47,6 +39,8 @@ import com.itos.coui.theme.CouiTheme
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.dataOrNull
+import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
+import com.yenaly.han1meviewer.ui.component.animation.SittingCatLoadingAnimation
 import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
 
 /** 页面状态到 COUI 展示分支的枚举；纯值类型，便于脱离组合环境做单测。 */
@@ -85,77 +79,82 @@ internal fun <T> couiPageBranchOf(state: PageState<T>): CouiPageBranch = when (s
     PageState.Empty, PageState.NoMoreData -> CouiPageBranch.Empty
 }
 
-/** 首次加载态：居中环形进度 + 可选提示。 */
+/**
+ * 首次加载态：居中猫咪动画 + 可选提示。
+ *
+ * 复用全站统一的 [SittingCatLoadingAnimation]（70dp 单点技术尺寸，与 HyperOS 侧 LoadingContent 对齐），
+ * 显式传入 COUI 主题色，避免落回 MiuixTheme 默认参数。
+ */
 @Composable
 fun CouiLoadingState(modifier: Modifier = Modifier, message: String? = null) {
+    val scheme = CouiTheme.colorScheme
     Column(
         modifier = modifier.fillMaxSize().padding(CouiDimens.Space24),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        CouiLoadingIndicator()
+        SittingCatLoadingAnimation(
+            modifier = Modifier.size(70.dp),
+            catColor = scheme.accent,
+            shadowColor = scheme.onSurfaceVariant.copy(alpha = 0.25f),
+        )
         if (!message.isNullOrBlank()) {
             Spacer(Modifier.height(CouiDimens.Space12))
             Text(
                 text = message,
                 kind = CouiTextKind.ItemSummary,
-                color = CouiTheme.colorScheme.onSurfaceVariant,
+                color = scheme.onSurfaceVariant,
             )
         }
     }
 }
 
 /**
- * 环形进度指示器。
+ * 空态：可选插画 + 主提示 + 可选副提示。
  *
- * COUI-Kit 没有通用不确定进度组件（ConicGlowProgressBar 是歌曲进度且需 API 33），
- * 因此用基础 Canvas 绘制一段旋转圆弧，只占用主题强调色，不引入额外依赖。
+ * 插画默认使用全站统一的 [R.drawable.h_chan_speechless]（150dp 单点插画尺寸，与 HyperOS 侧 EmptyContent 对齐）；
+ * 主提示采用 [CouiTextKind.ItemValue]（14 量级，与 HyperOS 侧 body2 14sp 对齐）。
  */
 @Composable
-private fun CouiLoadingIndicator(modifier: Modifier = Modifier) {
-    val color = CouiTheme.colorScheme.accent
-    val transition = rememberInfiniteTransition(label = "couiLoading")
-    val rotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
-        label = "rotation",
-    )
-    val sweep by transition.animateFloat(
-        initialValue = 0.15f,
-        targetValue = 0.85f,
-        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "sweep",
-    )
-    Canvas(modifier.size(32.dp)) {
-        val stroke = CouiDimens.Space3.toPx()
-        drawArc(
-            color = color,
-            startAngle = rotation,
-            sweepAngle = sweep * 360f,
-            useCenter = false,
-            topLeft = Offset(stroke / 2f, stroke / 2f),
-            size = Size(size.width - stroke, size.height - stroke),
-            style = Stroke(width = stroke, cap = StrokeCap.Round),
-        )
-    }
-}
-
-/** 空态：主提示 + 可选副提示。 */
-@Composable
-fun CouiEmptyState(modifier: Modifier = Modifier, hint: String, subHint: String = "") {
+fun CouiEmptyState(
+    modifier: Modifier = Modifier,
+    hint: String,
+    subHint: String = "",
+    @DrawableRes picRes: Int? = R.drawable.h_chan_speechless,
+) {
     Column(
         modifier = modifier.fillMaxSize().padding(CouiDimens.Space24),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(text = hint, kind = CouiTextKind.ItemTitle)
+        if (picRes != null) {
+            Image(
+                painter = painterResource(picRes),
+                // 插画纯装饰：下方主提示已完整播报空态文案，避免 TalkBack 重复朗读。
+                contentDescription = null,
+                modifier = Modifier.size(150.dp),
+            )
+            if (hint.isNotBlank() || subHint.isNotBlank()) {
+                Spacer(Modifier.height(CouiDimens.Space16))
+            }
+        }
+        if (hint.isNotBlank()) {
+            // ItemValue 按 dp 固定不随系统字号缩放，此处显式走 14sp BodyMedium 与 HyperOS 对齐
+            BasicText(
+                text = hint,
+                style = HanimeTypeScale.BodyMedium.copy(
+                    color = CouiTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                ),
+            )
+        }
         if (subHint.isNotBlank()) {
             Spacer(Modifier.height(CouiDimens.Space8))
             Text(
                 text = subHint,
                 kind = CouiTextKind.ItemSummary,
                 color = CouiTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
     }

@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
@@ -49,7 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
+import com.itos.coui.dialog.LoadingDialog
 import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.menu.rememberCouiWindowBackdrop
+import com.itos.coui.scroll.couiVerticalScroll
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
@@ -65,10 +67,10 @@ import com.yenaly.han1meviewer.ui.checkin.model.SideDishCodec
 import com.yenaly.han1meviewer.ui.checkin.model.checkInEggFor
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
-import com.yenaly.han1meviewer.ui.coui.component.CouiLoadingState
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.component.CouiTextField
+import com.yenaly.han1meviewer.ui.coui.component.rememberCouiDialogMaterial
 import com.yenaly.han1meviewer.util.time.formatLocalizedFullDate
 import java.time.LocalDate
 import java.time.LocalTime
@@ -109,22 +111,15 @@ fun CouiCheckInDialog(
         onGetCountByDate(date) { todayCount = it; loaded = true }
     }
 
-    if (!loaded) {
-        Dialog(
-            onDismissRequest = onDismiss,
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CouiCard(Modifier.width(180.dp)) {
-                    CouiLoadingState(
-                        modifier = Modifier.fillMaxWidth().height(120.dp),
-                        message = stringResource(R.string.loading),
-                    )
-                }
-            }
-        }
-        return
-    }
+    val backdrop = rememberCouiWindowBackdrop()
+    LoadingDialog(
+        visible = !loaded,
+        message = stringResource(R.string.loading),
+        onDismissRequest = onDismiss,
+        backdrop = backdrop,
+        material = rememberCouiDialogMaterial(backdrop),
+    )
+    if (!loaded) return
 
     val context = LocalContext.current
 
@@ -143,8 +138,8 @@ fun CouiCheckInDialog(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .couiVerticalScroll(rememberScrollState())
                     .padding(padding)
-                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = CouiDimens.Space16),
                 verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
             ) {
