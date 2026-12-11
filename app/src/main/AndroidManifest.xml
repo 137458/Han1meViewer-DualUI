@@ -188,5 +188,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/checkin_widget_info" />
         </receiver>
+
+        <!-- 小组件按钮自定义广播仅由本应用 PendingIntent 投递，隔离为非导出组件阻断第三方显式调用 -->
+        <receiver
+            android:name=".ui.widget.CheckInWidgetActionReceiver"
+            android:exported="false" />
     </application>
 </manifest>
