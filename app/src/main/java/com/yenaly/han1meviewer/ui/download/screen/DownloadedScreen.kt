@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.download.DownloadGroupEntity
@@ -43,6 +44,7 @@ import com.yenaly.han1meviewer.ui.component.preview.fakeDownloadedNodes
 import com.yenaly.han1meviewer.ui.download.model.DownloadEvent
 import com.yenaly.han1meviewer.ui.download.model.DownloadUiState
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -68,6 +70,8 @@ fun DownloadedScreen(
     uiState: DownloadUiState,
     listState: LazyListState,
     onEvent: (DownloadEvent) -> Unit,
+    horizontalPadding: Dp = SpacingMedium,
+    bottomPadding: Dp = SpacingMedium,
 ) {
     var pendingRename by remember { mutableStateOf<DownloadHeaderNode?>(null) }
     var pendingMoveVideo by remember { mutableStateOf<VideoWithCategories?>(null) }
@@ -138,9 +142,16 @@ fun DownloadedScreen(
             modifier = Modifier.fillMaxSize(),
             state = listState,
             contentPadding = PaddingValues(
-                bottom = if (uiState.multiSelectMode) BatchActionBarBottomPadding else 8.dp,
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = SpacingMedium,
+                bottom = if (uiState.multiSelectMode) {
+                    BatchActionBarBottomPadding + bottomPadding
+                } else {
+                    bottomPadding
+                },
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(SpacingMedium),
         ) {
             items(
                 uiState.downloadedNodes,

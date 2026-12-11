@@ -175,7 +175,7 @@ fun ChildCommentScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MiuixText(
@@ -226,7 +226,7 @@ fun ChildCommentScreen(
                     enableItemAnimation = false,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(sortedComments, key = { it.stableKey }) { comment ->
                         VideoCommentCard(

@@ -43,6 +43,7 @@ import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.search.model.searchDateLabel
 import com.yenaly.han1meviewer.ui.search.viewmodel.SearchViewModel
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import com.yenaly.han1meviewer.ui.theme.VideoNormalCardMinWidth
 import com.yenaly.han1meviewer.ui.theme.VideoSimplifiedCardMinWidth
@@ -84,8 +85,8 @@ fun SearchResultsGrid(
             state = gridState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = SpacingNormal, end = SpacingNormal,
-                top = SpacingNormal + contentPaddingTop, bottom = SpacingNormal,
+                start = SpacingMedium, end = SpacingMedium,
+                top = SpacingMedium + contentPaddingTop, bottom = SpacingMedium,
             ),
             horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
             verticalArrangement = Arrangement.spacedBy(SpacingNormal)

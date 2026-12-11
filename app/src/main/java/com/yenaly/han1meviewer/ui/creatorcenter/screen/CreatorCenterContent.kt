@@ -41,6 +41,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterEvent
 import com.yenaly.han1meviewer.ui.creatorcenter.model.CreatorCenterUiState
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -183,10 +184,10 @@ private fun <I> CreatorTabPage(
                         columns = GridCells.Fixed(rememberVideoGridColumns()),
                         state = gridState,
                         modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = SpacingNormal, end = SpacingNormal,
-                                top = SpacingNormal + contentPaddingTop, bottom = SpacingNormal,
-                            ),
+                        contentPadding = PaddingValues(
+                            start = SpacingMedium, end = SpacingMedium,
+                            top = SpacingMedium + contentPaddingTop, bottom = SpacingMedium,
+                        ),
                         horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
                         verticalArrangement = Arrangement.spacedBy(SpacingNormal),
                     ) {

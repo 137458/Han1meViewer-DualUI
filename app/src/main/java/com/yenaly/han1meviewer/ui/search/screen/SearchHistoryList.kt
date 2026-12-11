@@ -52,7 +52,7 @@ fun SearchHistoryList(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onHistoryClick(h.query) }
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Search,

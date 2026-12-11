@@ -15,6 +15,7 @@ import com.yenaly.han1meviewer.ui.component.settings.SettingSwitchItem
 import com.yenaly.han1meviewer.ui.component.settings.SettingsGroupTitle
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.navigation.settings.rememberSettingsListContentPadding
 
 data class HKeyframeSettingsUiState(
     val hKeyframesEnable: Boolean,
@@ -40,7 +41,7 @@ fun HKeyframeSettingsScreen(
     LazyColumn(
         // 列表铺满页面：否则内容不足一屏时底色/点击区只到内容高度（T-e-43）。
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 8.dp),
+        contentPadding = rememberSettingsListContentPadding(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         item {

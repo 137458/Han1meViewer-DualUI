@@ -35,8 +35,8 @@ import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** 评论卡片内边距，与原 Column 的 12dp 内边距一致。 */
-private val VideoCommentCardInsideMargin = PaddingValues(12.dp)
+/** 评论卡片内边距，与 Miuix 官方推荐的 16dp 一致。 */
+private val VideoCommentCardInsideMargin = PaddingValues(16.dp)
 
 /**
  * 评论操作按钮内边距：水平沿用 Material 3 TextButton 的 12dp，

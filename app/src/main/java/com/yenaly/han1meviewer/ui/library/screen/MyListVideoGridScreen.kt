@@ -1,7 +1,8 @@
 package com.yenaly.han1meviewer.ui.library.screen
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +32,7 @@ import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.component.list.PageContent
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
+import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.content.ErrorContent
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
@@ -124,8 +127,11 @@ fun VideoGridScreen(
         onDismiss = { helpDialogVisible = false },
     )
 
+    val scrollBehavior = rememberPinnedAppBarScrollBehavior()
     HanimeScaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         title = stringResource(titleRes),
+        scrollBehavior = scrollBehavior,
         subtitle = {
             Text(
                 // 接口没有总数，这里如实说明「已加载多少条」，不再冒充总数（T-e-22）
@@ -154,9 +160,11 @@ fun VideoGridScreen(
         HanimePullToRefreshBox(
             isRefreshing = state.isPullRefreshing,
             onRefresh = onRefresh,
+            indicatorTopPadding = paddingValues.calculateTopPadding(),
+            scrollBehavior = scrollBehavior,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .consumeWindowInsets(paddingValues),
         ) {
             PageContent(
                 state = state,
@@ -182,6 +190,7 @@ fun VideoGridScreen(
                     onGoToPage = onGoToPage,
                     onLoadMore = onLoadMore,
                     searchPagination = searchPagination,
+                    contentPadding = paddingValues,
                 )
             }
         }

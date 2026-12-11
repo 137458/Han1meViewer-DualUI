@@ -65,6 +65,7 @@ import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.content.ErrorContent
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.fakeCommentList
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -103,6 +104,7 @@ fun CommentScreen(
     onCommentScrollChange: (Int, Int) -> Unit = { _, _ -> },
     // 评论或回复正在提交：输入栏发送按钮在此期间不可点（T-g-08）
     isSubmitting: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val state by commentStateFlow.collectAsStateWithLifecycle()
     val comments = state.dataOrNull?.items?.videoComment.orEmpty()
@@ -301,15 +303,20 @@ fun CommentScreen(
                             state = listState,
                             enableItemAnimation = false,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(
+                                start = contentPadding.calculateStartPadding(layoutDirection) + SpacingMedium,
+                                end = contentPadding.calculateEndPadding(layoutDirection) + SpacingMedium,
+                                top = contentPadding.calculateTopPadding() + SpacingMedium,
+                                bottom = contentPadding.calculateBottomPadding() + 24.dp,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(SpacingMedium),
                         ) {
                             // 排序入口常显：评论少于 3 条时同样需要能切换排序（T-e-07）
                             item {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                                        .padding(vertical = 2.dp),
                                     horizontalArrangement = Arrangement.End,
                                 ) {
                                     MiuixButton(onClick = { sortSheetVisible = true }) {
@@ -365,6 +372,7 @@ fun CommentScreen(
                 HanimePullToRefreshBox(
                     isRefreshing = state.isPullRefreshing,
                     onRefresh = onRefresh,
+                    indicatorTopPadding = contentPadding.calculateTopPadding(),
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     ListBody()

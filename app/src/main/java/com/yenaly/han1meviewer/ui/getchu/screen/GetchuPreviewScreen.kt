@@ -3,6 +3,7 @@ package com.yenaly.han1meviewer.ui.getchu.screen
 import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +33,7 @@ import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.ui.component.list.PageContent
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
+import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
 import com.yenaly.han1meviewer.ui.component.content.rememberRandomLoadingHint
 import com.yenaly.han1meviewer.ui.component.dialog.ChoiceDialog
 import com.yenaly.han1meviewer.ui.component.list.isFirstPageEmpty
@@ -60,8 +63,11 @@ fun GetchuPreviewScreen(
     val imageLoader = rememberGetchuImageLoader()
     LaunchedEffect(dateCode) { viewModel.getPreview(dateCode) }
 
+    val scrollBehavior = rememberPinnedAppBarScrollBehavior()
     HanimeScaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         onBack = onBack,
+        scrollBehavior = scrollBehavior,
         // 标题本身是月份选择入口（带下拉菜单），走 titleContent 插槽
         titleContent = {
             Row(
@@ -114,6 +120,8 @@ fun GetchuPreviewScreen(
             }
         },
     ) { innerPadding ->
+        val showContent = !state.isFirstPageLoading && !state.isFirstPageError &&
+            !(state.isFirstPageEmpty || state.dataOrNull?.groups?.isEmpty() == true)
         PageContent(
             isLoading = state.isFirstPageLoading,
             isError = state.isFirstPageError,
@@ -122,16 +130,23 @@ fun GetchuPreviewScreen(
                 stringResource(it)
             } ?: "",
             onRetry = { viewModel.getPreview(dateCode) },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = if (showContent) {
+                Modifier
+                    .fillMaxSize()
+                    .consumeWindowInsets(innerPadding)
+            } else {
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            },
             loadingMessage = loadingHint
         ) {
             state.dataOrNull?.let { preview ->
                 GetchuPreviewContent(
                     preview = preview,
                     onOpenDetail = onNavigateToDetail,
-                    imageLoader = imageLoader
+                    imageLoader = imageLoader,
+                    contentPadding = innerPadding,
                 )
             }
         }

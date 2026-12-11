@@ -58,6 +58,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.text.PasswordOutputMask
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import com.yenaly.han1meviewer.util.ext.browse
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
@@ -127,11 +128,11 @@ internal fun AccountContent(
             .imePadding()
             .verticalScroll(scrollState)
             .padding(contentPadding)
-            .padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+            .padding(horizontal = SpacingMedium, vertical = SpacingMedium),
+        verticalArrangement = Arrangement.spacedBy(SpacingMedium),
     ) {
         Card(
-            cornerRadius = 28.dp,
+            cornerRadius = CardDefaults.CornerRadius,
             colors = CardDefaults.defaultColors(
                 color = MiuixTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MiuixTheme.colorScheme.onSurfaceContainerHigh,
@@ -140,7 +141,7 @@ internal fun AccountContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 24.dp, horizontal = 16.dp),
+                    .padding(vertical = 20.dp, horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -222,7 +223,7 @@ internal fun AccountContent(
         }
 
         Card(
-            cornerRadius = 20.dp,
+            cornerRadius = CardDefaults.CornerRadius,
             colors = CardDefaults.defaultColors(
                 color = MiuixTheme.colorScheme.surfaceContainer,
             ),
@@ -296,7 +297,7 @@ internal fun AccountContent(
         }
 
         Card(
-            cornerRadius = 20.dp,
+            cornerRadius = CardDefaults.CornerRadius,
             colors = CardDefaults.defaultColors(
                 color = MiuixTheme.colorScheme.surfaceContainer,
             ),

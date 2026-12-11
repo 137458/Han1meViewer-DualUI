@@ -1,8 +1,8 @@
 package com.yenaly.han1meviewer.ui.subscription.screen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -85,10 +85,12 @@ fun SubscriptionScreen(
     ) { innerPadding ->
         HanimePullToRefreshBox(
             modifier = Modifier
-                .padding(innerPadding)
                 .fillMaxSize()
+                .consumeWindowInsets(innerPadding)
                 .background(MiuixTheme.colorScheme.surface),
             isRefreshing = state.isPullRefreshing,
+            indicatorTopPadding = innerPadding.calculateTopPadding(),
+            scrollBehavior = scrollBehavior,
             onRefresh = { handleEvent(SubscriptionEvent.OnRefresh) },
         ) {
             // getMySubscriptions 恒返回 Success，无订阅时列表是空的，只能由 isEmpty 判定空态
@@ -103,6 +105,7 @@ fun SubscriptionScreen(
                     onEvent = handleEvent,
                     gridState = gridState,
                     searchPagination = Preferences.searchPagination,
+                    contentPadding = innerPadding,
                 )
             }
         }

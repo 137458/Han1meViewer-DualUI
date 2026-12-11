@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,12 +43,14 @@ import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.settings.ExpressiveEntryCard
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
+import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.video.LocalVideoGridAvailableWidth
 import com.yenaly.han1meviewer.ui.library.ContentLibraryDetailRoutePane
 import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.LocalTabReselectTick
 import com.yenaly.han1meviewer.ui.theme.HanimeMotion
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -233,30 +236,34 @@ private fun ContentLibraryListPane(
                 isLoggedIn = isLoggedIn,
                 onEntryClick = onEntryClick,
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
+                    start = SpacingMedium,
+                    end = SpacingMedium,
                     bottom = navigationBarBottom + 24.dp,
                 ),
             )
         }
     } else {
+        val scrollBehavior = rememberPinnedAppBarScrollBehavior()
         HanimeScaffold(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier
+                .fillMaxSize()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
             title = stringResource(R.string.content_library),
             onBack = null,
+            scrollBehavior = scrollBehavior,
         ) { paddingValues ->
             ContentLibraryEntryList(
                 isLoggedIn = isLoggedIn,
                 onEntryClick = onEntryClick,
                 contentPadding = PaddingValues(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = paddingValues.calculateTopPadding() + 16.dp,
+                    start = SpacingMedium,
+                    end = SpacingMedium,
+                    top = paddingValues.calculateTopPadding() + SpacingMedium,
                     // 导航栏留白来自页面壳，浮层底栏的占位高度由外壳量出后经
                     // LocalNavigationSuiteBottomInset 传入，两者相加才让最后一行浮到底栏之上。
                     bottom = paddingValues.calculateBottomPadding() +
                         LocalNavigationSuiteBottomInset.current +
-                        24.dp,
+                        SpacingMedium,
                 ),
             )
         }

@@ -6,23 +6,30 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
 import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import com.yenaly.han1meviewer.ui.component.layout.WindowWidthExpandedLowerBound
 import com.yenaly.han1meviewer.ui.component.layout.rememberIsWidthAtLeast
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
@@ -37,6 +44,26 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 双栏设置左栏的固定宽度：够放下分类标题与摘要，又不至于挤掉右侧内容。 */
 private val SettingsListPaneWidth = 320.dp
+
+/** 由设置单栏页面壳向下传递的顶/底栏内边距，供各设置页 LazyColumn 滚动穿透顶部模糊区。 */
+val LocalSettingsContentPadding = compositionLocalOf { PaddingValues(0.dp) }
+
+/** 合并页面壳 [LocalSettingsContentPadding] 与 Miuix 设置列表标准上下/左右边距。 */
+@Composable
+fun rememberSettingsListContentPadding(
+    extraHorizontal: Dp = 0.dp,
+    extraTop: Dp = SpacingMedium,
+    extraBottom: Dp = 32.dp,
+): PaddingValues {
+    val shellPadding = LocalSettingsContentPadding.current
+    val layoutDirection = LocalLayoutDirection.current
+    return PaddingValues(
+        start = shellPadding.calculateStartPadding(layoutDirection) + extraHorizontal,
+        end = shellPadding.calculateEndPadding(layoutDirection) + extraHorizontal,
+        top = shellPadding.calculateTopPadding() + extraTop,
+        bottom = shellPadding.calculateBottomPadding() + extraBottom,
+    )
+}
 
 @Composable
 fun SettingsScaffold(
@@ -140,12 +167,10 @@ private fun SettingsSinglePaneScaffold(
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            content()
+        CompositionLocalProvider(LocalSettingsContentPadding provides innerPadding) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                content()
+            }
         }
     }
 }

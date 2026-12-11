@@ -21,7 +21,7 @@ import com.yenaly.han1meviewer.ui.component.list.PaginationPager
 import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
-import com.yenaly.han1meviewer.ui.theme.SpacingNormal
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import kotlinx.coroutines.launch
 
 /**
@@ -46,6 +46,7 @@ fun VideoGridContent(
     onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
     searchPagination: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val paged = state.dataOrNull ?: return
     val videoColumns = rememberVideoGridColumns()
@@ -54,9 +55,14 @@ fun VideoGridContent(
         columns = GridCells.Fixed(videoColumns),
         state = gridState,
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(SpacingNormal),
-        horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
-        verticalArrangement = Arrangement.spacedBy(SpacingNormal)
+        contentPadding = PaddingValues(
+            start = SpacingMedium,
+            end = SpacingMedium,
+            top = contentPadding.calculateTopPadding() + SpacingMedium,
+            bottom = contentPadding.calculateBottomPadding() + SpacingMedium,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(SpacingMedium),
+        verticalArrangement = Arrangement.spacedBy(SpacingMedium)
     ) {
         items(paged.items.hanimeInfo, key = { it.videoCode }) { item ->
             VideoCardItem(

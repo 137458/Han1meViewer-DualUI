@@ -540,8 +540,8 @@ internal fun PlaylistSection(
         val playlistKeys = remember(videos) { videos.occurrenceKeys { it.videoCode } }
         LazyRow(
             state = listState,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp)
+            horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
+            contentPadding = PaddingValues(horizontal = 12.dp)
         ) {
             itemsIndexed(videos, key = { index, _ -> playlistKeys[index] }) { _, item ->
                 VideoCardItem(
@@ -607,7 +607,7 @@ internal fun SectionHeader(
     onActionClick: (() -> Unit)? = null,
 ) {
     Column(
-        modifier = Modifier.padding(start = 16.dp),
+        modifier = Modifier.padding(start = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(

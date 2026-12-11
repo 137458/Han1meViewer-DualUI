@@ -86,14 +86,14 @@ fun DownloadingItemCard(
                     true
                 }
             },
-        cornerRadius = 24.dp,
+        cornerRadius = CardDefaults.CornerRadius,
         insideMargin = PaddingValues(0.dp),
         colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(

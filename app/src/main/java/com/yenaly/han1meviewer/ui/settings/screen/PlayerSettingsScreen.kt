@@ -19,6 +19,7 @@ import com.yenaly.han1meviewer.ui.component.settings.SettingSliderItem
 import com.yenaly.han1meviewer.ui.component.settings.SettingSwitchItem
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.navigation.settings.rememberSettingsListContentPadding
 
 data class PlayerSettingsUiState(
     val kernel: String,
@@ -93,7 +94,7 @@ fun PlayerSettingsScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 8.dp),
+        contentPadding = rememberSettingsListContentPadding(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         item {

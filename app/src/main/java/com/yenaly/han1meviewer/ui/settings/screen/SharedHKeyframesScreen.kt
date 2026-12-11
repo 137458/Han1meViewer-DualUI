@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -20,6 +21,8 @@ import com.yenaly.han1meviewer.logic.entity.HKeyframeType
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.navigation.settings.LocalSettingsContentPadding
+import com.yenaly.han1meviewer.ui.navigation.settings.rememberSettingsListContentPadding
 import com.yenaly.han1meviewer.ui.player.PlayerUtils
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -33,7 +36,12 @@ fun SharedHKeyframesScreen(
 ) {
     if (items.isEmpty()) {
         // 与列表页一致：空态居中，不贴左上角（T-e-33）
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(LocalSettingsContentPadding.current),
+            contentAlignment = Alignment.Center,
+        ) {
             EmptyContent(hint = stringResource(R.string.here_is_empty))
         }
         return
@@ -43,7 +51,11 @@ fun SharedHKeyframesScreen(
     // 不会因下标位移被整体重建；同名的重复项才追加出现序号，避免 LazyColumn key 冲撞。
     val keys = remember(items) { items.toStableKeys() }
     LazyColumn(
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = rememberSettingsListContentPadding(
+            extraHorizontal = 12.dp,
+            extraTop = 12.dp,
+            extraBottom = 12.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         itemsIndexed(
@@ -75,7 +87,7 @@ private fun SharedEntityCard(
     onOpenVideo: () -> Unit,
 ) {
     Card(
-        insideMargin = PaddingValues(12.dp),
+        insideMargin = PaddingValues(16.dp),
         onClick = onOpenVideo,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

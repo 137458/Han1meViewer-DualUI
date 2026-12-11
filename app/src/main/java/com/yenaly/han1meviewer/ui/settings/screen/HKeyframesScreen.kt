@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -33,6 +34,8 @@ import com.yenaly.han1meviewer.ui.component.dialog.TextInputDialog
 import com.yenaly.han1meviewer.ui.component.dialog.TextInputField
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.navigation.settings.LocalSettingsContentPadding
+import com.yenaly.han1meviewer.ui.navigation.settings.rememberSettingsListContentPadding
 import com.yenaly.han1meviewer.ui.player.PlayerUtils
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlinx.serialization.json.Json
@@ -196,7 +199,12 @@ fun HKeyframesScreen(
 
     if (items.isEmpty()) {
         // 与下载 / 观看历史页一致：空态居中，不贴左上角（T-e-33）
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(LocalSettingsContentPadding.current),
+            contentAlignment = Alignment.Center,
+        ) {
             EmptyContent(hint = stringResource(R.string.here_is_empty))
         }
         return
@@ -216,7 +224,11 @@ fun HKeyframesScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = rememberSettingsListContentPadding(
+            extraHorizontal = 12.dp,
+            extraTop = 12.dp,
+            extraBottom = 12.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(listItems, key = { it.key }) { item ->
@@ -269,7 +281,7 @@ private fun HKeyframeEntityCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(12.dp),
+        insideMargin = PaddingValues(16.dp),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -311,7 +323,7 @@ private fun HKeyframeRow(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(12.dp),
+        insideMargin = PaddingValues(16.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

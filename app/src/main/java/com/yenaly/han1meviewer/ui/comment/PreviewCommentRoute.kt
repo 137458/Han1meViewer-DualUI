@@ -367,9 +367,8 @@ fun PreviewCommentRouteScreen(
                     viewModel.setCommentScrollState(currentDateCode, index, offset)
                 },
                 isSubmitting = isSubmitting,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
+                contentPadding = paddingValues,
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }

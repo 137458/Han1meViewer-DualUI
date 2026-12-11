@@ -40,11 +40,10 @@ fun SettingsHomeRouteScreen(
     } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 12.dp,
-                end = 12.dp,
-                top = 8.dp,
-                bottom = 24.dp,
+            contentPadding = rememberSettingsListContentPadding(
+                extraHorizontal = 12.dp,
+                extraTop = 12.dp,
+                extraBottom = 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {

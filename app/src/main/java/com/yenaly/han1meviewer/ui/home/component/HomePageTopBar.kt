@@ -19,9 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
@@ -29,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
+import com.yenaly.han1meviewer.ui.component.appbar.HanimeAppBarSurface
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import kotlinx.coroutines.delay
@@ -36,9 +34,10 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.InputField
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.SearchClearButton
-import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -56,7 +55,9 @@ import kotlin.time.Duration.Companion.milliseconds
 fun HomePageTopBar(
     onSearchClick: (String) -> Unit,
     onNavigateToPreview: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scrollBehavior: ScrollBehavior? = null,
+    backdrop: Backdrop? = null,
 ) {
     val placeholders = stringArrayResource(R.array.search_placeholders)
     val randomHint = remember(placeholders) { placeholders.random() }
@@ -78,32 +79,19 @@ fun HomePageTopBar(
         onSearchClick(query.trim())
     }
 
-    Surface(
-        color = MiuixTheme.colorScheme.surface,
-        modifier = modifier
-            .fillMaxWidth()
-            // 阴影必须排在裁剪之外：drawWithContent 里的 clipRect 会连内层画出的阴影外沿一起裁平，
-            // 顺序反过来后裁剪只作用在顶栏内容上。
-            .shadow(elevation = 2.dp)
-            .drawWithContent {
-                clipRect(
-                    left = 0f,
-                    top = 0f,
-                    right = size.width,
-                    bottom = size.height + 2.dp.toPx()
-                ) {
-                    this@drawWithContent.drawContent()
-                }
-            }
+    HanimeAppBarSurface(
+        modifier = modifier.fillMaxWidth(),
+        scrollBehavior = scrollBehavior,
+        backdrop = backdrop,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                // 首页不走 HanimeScaffold，顶栏自己画到状态栏下：外层 Surface 铺满状态栏区，
-                // 内容在这里让出状态栏高度。
+                // 首页不走 HanimeScaffold，顶栏自己画到状态栏下：背景由 HanimeAppBarSurface 铺满，
+                // 内容在这里让出状态栏高度，左右按 Miuix 12dp 对齐。
                 .statusBarsPadding()
-                .padding(horizontal = 4.dp, vertical = 4.dp)
+                .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_baseline_h_chan_single_color),

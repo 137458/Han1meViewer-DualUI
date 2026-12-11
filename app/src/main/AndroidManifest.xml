@@ -2,9 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 未接入 Miuix 模糊层（miuix-blur）：其清单声明 minSdk 33，库内 createRuntimeShaderEffect
-         也没有 Build.VERSION 守卫、不会自动回退。接入前须先补 implementation(libs.miuix.blur)
-         并放行该库的 minSdk 声明，调用点用 isRuntimeShaderSupported() 分级。 -->
+    <!-- 已接入 Miuix 液态玻璃与模糊层（miuix-glass -> miuix-blur）：miuix-blur 清单声明 minSdk 33，
+         本应用 minSdk 为 31；所有模糊调用点必须通过 isRuntimeShaderSupported() 分级并在 API 31–32 安全降级。 -->
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
     <uses-feature
         android:name="android.hardware.camera"

@@ -32,8 +32,10 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.component.list.lazy.occurrenceKeys
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeNewHanimeInfo
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -54,8 +56,8 @@ fun PreviewInfoCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        cornerRadius = 28.dp,
+            .padding(horizontal = SpacingMedium),
+        cornerRadius = CardDefaults.CornerRadius,
         insideMargin = PaddingValues(0.dp),
     ) {
         Column {

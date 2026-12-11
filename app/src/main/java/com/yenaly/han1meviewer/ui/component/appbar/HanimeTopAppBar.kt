@@ -17,13 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import top.yukonga.miuix.kmp.basic.Icon
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -45,8 +45,13 @@ fun HanimeTopAppBar(
     titleContent: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
     scrollBehavior: ScrollBehavior? = null,
+    backdrop: Backdrop? = null,
 ) {
-    HanimeAppBarSurface(modifier = modifier, scrollBehavior = scrollBehavior) {
+    HanimeAppBarSurface(
+        modifier = modifier,
+        scrollBehavior = scrollBehavior,
+        backdrop = backdrop,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -55,13 +60,11 @@ fun HanimeTopAppBar(
                 .heightIn(min = TopAppBarDefaults.CollapsedHeight)
                 .padding(
                     start = if (onBack != null) {
-                        TopAppBarDefaults.NavigationIconPadding / 2
+                        TopAppBarDefaults.NavigationIconPadding
                     } else {
                         TopAppBarDefaults.TitlePadding
                     },
                     end = TopAppBarDefaults.ActionIconPadding,
-                    top = 4.dp,
-                    bottom = 4.dp,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {

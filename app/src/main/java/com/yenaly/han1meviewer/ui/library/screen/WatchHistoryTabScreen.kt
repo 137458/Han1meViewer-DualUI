@@ -59,7 +59,7 @@ import com.yenaly.han1meviewer.ui.component.video.SelectableTag
 import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
-import com.yenaly.han1meviewer.ui.theme.SpacingNormal
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -287,7 +287,7 @@ private fun OnlineWatchHistoryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = SpacingMedium, vertical = SpacingMedium),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SelectableTag(
@@ -382,11 +382,11 @@ private fun OnlineWatchHistoryGrid(
         state = gridState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = SpacingNormal, end = SpacingNormal,
-            top = SpacingNormal + contentPaddingTop, bottom = SpacingNormal,
+            start = SpacingMedium, end = SpacingMedium,
+            top = SpacingMedium + contentPaddingTop, bottom = SpacingMedium,
         ),
-        horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
-        verticalArrangement = Arrangement.spacedBy(SpacingNormal),
+        horizontalArrangement = Arrangement.spacedBy(SpacingMedium),
+        verticalArrangement = Arrangement.spacedBy(SpacingMedium),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(

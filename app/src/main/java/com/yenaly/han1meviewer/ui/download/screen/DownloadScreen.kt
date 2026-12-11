@@ -322,7 +322,7 @@ fun DownloadScreen(
                 ),
                 selectedTabIndex = uiState.currentPage,
                 onTabSelected = { page -> handleEvent(DownloadEvent.OnPageChange(page)) },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
 
             AnimatedVisibility(visible = searchBarVisible && uiState.currentPage == 1) {
@@ -331,7 +331,7 @@ fun DownloadScreen(
                     state = searchState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     label = stringResource(R.string.search_downloaded_hint),
                     useLabelAsPlaceholder = true,
                     lineLimits = TextFieldLineLimits.SingleLine,

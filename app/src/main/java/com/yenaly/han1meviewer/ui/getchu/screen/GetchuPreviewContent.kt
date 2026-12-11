@@ -15,6 +15,7 @@ import com.yenaly.han1meviewer.logic.getchu.GetchuPreview
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeGetchuPreview
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -22,14 +23,20 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun GetchuPreviewContent(
     preview: GetchuPreview,
     onOpenDetail: (String) -> Unit,
-    imageLoader: ImageLoader
+    imageLoader: ImageLoader,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MiuixTheme.colorScheme.surface),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(
+            start = SpacingMedium,
+            end = SpacingMedium,
+            top = contentPadding.calculateTopPadding() + SpacingMedium,
+            bottom = contentPadding.calculateBottomPadding() + SpacingMedium,
+        ),
+        verticalArrangement = Arrangement.spacedBy(SpacingMedium),
     ) {
         preview.groups.forEach { group ->
             item(key = "date-${group.releaseDate}") {

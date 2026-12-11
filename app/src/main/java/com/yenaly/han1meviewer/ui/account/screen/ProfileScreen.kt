@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,9 +45,13 @@ import coil3.compose.AsyncImage
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.settings.ExpressiveEntryCard
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
+import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.LocalTabReselectTick
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -107,10 +112,12 @@ fun ProfileScreen(
         ),
     )
 
+    val scrollBehavior = rememberPinnedAppBarScrollBehavior()
     HanimeScaffold(
         title = stringResource(R.string.my_account),
         onBack = null,
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        scrollBehavior = scrollBehavior,
     ) { paddingValues ->
         val gridState = rememberLazyGridState()
         // 重复点已选中的底栏「我的」时滚回顶部；首次组合不触发。
@@ -123,8 +130,8 @@ fun ProfileScreen(
             }
         }
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val horizontalPadding = 20.dp
-            val itemSpacing = 12.dp
+            val horizontalPadding = SpacingMedium
+            val itemSpacing = SpacingMedium
             val columns = maxOf(
                 2,
                 ((maxWidth - horizontalPadding * 2 + itemSpacing) /
@@ -137,8 +144,8 @@ fun ProfileScreen(
                 contentPadding = PaddingValues(
                     start = horizontalPadding,
                     end = horizontalPadding,
-                    top = paddingValues.calculateTopPadding() + 16.dp,
-                    bottom = paddingValues.calculateBottomPadding() + 24.dp,
+                    top = paddingValues.calculateTopPadding() + SpacingMedium,
+                    bottom = paddingValues.calculateBottomPadding() + LocalNavigationSuiteBottomInset.current + SpacingMedium,
                 ),
                 horizontalArrangement = Arrangement.spacedBy(itemSpacing),
                 verticalArrangement = Arrangement.spacedBy(itemSpacing),
@@ -203,7 +210,7 @@ private fun ProfileHeaderCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(32.dp)
+    val shape = RoundedCornerShape(CardDefaults.CornerRadius)
     // 已登录态在副标题区与读屏动作说明同步提示长按登出
     val logoutHint = stringResource(R.string.long_press_to_logout)
     Surface(
@@ -222,7 +229,7 @@ private fun ProfileHeaderCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(

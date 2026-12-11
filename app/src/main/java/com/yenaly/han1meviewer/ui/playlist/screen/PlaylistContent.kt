@@ -25,6 +25,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.LoadMoreEffect
 import com.yenaly.han1meviewer.ui.component.video.getColumnCount
 import com.yenaly.han1meviewer.ui.playlist.model.PlaylistEvent
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import kotlinx.coroutines.launch
 
 /**
@@ -41,6 +42,7 @@ fun PlaylistContent(
     onEvent: (PlaylistEvent) -> Unit,
     searchPagination: Boolean = false,
     loadingMessage: String = rememberRandomLoadingHint(),
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val gridState = rememberLazyGridState()
     val playlists = state.dataOrNull?.items?.playlists.orEmpty()
@@ -59,9 +61,14 @@ fun PlaylistContent(
             state = gridState,
             // 较窄手机上避免退化成单列，保证播放清单卡片至少两列
             columns = GridCells.Fixed(maxOf(2, getColumnCount(180))),
-            contentPadding = PaddingValues(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(
+                start = SpacingMedium,
+                end = SpacingMedium,
+                top = contentPadding.calculateTopPadding() + SpacingMedium,
+                bottom = contentPadding.calculateBottomPadding() + SpacingMedium,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(SpacingMedium),
+            verticalArrangement = Arrangement.spacedBy(SpacingMedium)
         ) {
             items(
                 items = paged.items.playlists,

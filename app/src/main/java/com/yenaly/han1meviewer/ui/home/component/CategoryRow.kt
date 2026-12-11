@@ -30,7 +30,7 @@ import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import com.yenaly.han1meviewer.ui.component.video.rememberCardResponsiveWidth
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
-import com.yenaly.han1meviewer.ui.theme.SpacingLarge
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -92,7 +92,7 @@ fun CategoryRow(
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
-                contentPadding = PaddingValues(horizontal = SpacingLarge)
+                contentPadding = PaddingValues(horizontal = SpacingMedium)
             ) {
                 items(uniqueVideos, key = { it.videoCode }) { video ->
                     VideoCardItem(

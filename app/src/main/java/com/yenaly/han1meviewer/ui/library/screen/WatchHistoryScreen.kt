@@ -4,6 +4,7 @@ import android.os.Parcelable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -23,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.WatchHistoryEntity
 import com.yenaly.han1meviewer.ui.component.appbar.HanimeScaffold
+import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import com.yenaly.han1meviewer.ui.component.content.EmptyContent
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
@@ -30,6 +33,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import kotlinx.coroutines.flow.Flow
 import kotlinx.parcelize.Parcelize
 import top.yukonga.miuix.kmp.basic.Icon
@@ -135,9 +139,14 @@ internal fun WatchHistoryScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .consumeWindowInsets(paddingValues),
+                contentPadding = PaddingValues(
+                    start = SpacingMedium,
+                    end = SpacingMedium,
+                    top = paddingValues.calculateTopPadding() + SpacingMedium,
+                    bottom = paddingValues.calculateBottomPadding() + SpacingMedium,
+                ),
+                verticalArrangement = Arrangement.spacedBy(SpacingMedium),
             ) {
                 items(histories, key = { it.id }) { history ->
                     WatchHistoryCard(
@@ -151,8 +160,11 @@ internal fun WatchHistoryScreen(
     }
 
     if (useScaffold) {
+        val scrollBehavior = rememberPinnedAppBarScrollBehavior()
         HanimeScaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             title = stringResource(R.string.watch_history),
+            scrollBehavior = scrollBehavior,
             subtitle = {
                 Text(
                     text = stringResource(R.string.watch_history_total_count, histories.size),

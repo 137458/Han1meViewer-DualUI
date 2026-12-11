@@ -40,6 +40,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeVideoIntroduction
 import com.yenaly.han1meviewer.ui.component.video.LocalVideoGridAvailableWidth
 import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import com.yenaly.han1meviewer.ui.theme.VideoNormalCardMinWidth
 import com.yenaly.han1meviewer.ui.theme.VideoSimplifiedCardMinWidth
@@ -299,7 +300,7 @@ private fun VideoIntroductionContent(
             if (isNormal) VideoNormalCardMinWidth else VideoSimplifiedCardMinWidth
         maxOf(
             2,
-            ((availableWidthDp - 12.dp + SpacingNormal) / (minCardWidth + SpacingNormal)).toInt(),
+            ((availableWidthDp - SpacingMedium * 2 + SpacingNormal) / (minCardWidth + SpacingNormal)).toInt(),
         )
     } else {
         2
@@ -318,13 +319,13 @@ private fun VideoIntroductionContent(
         enableItemAnimation = false,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 6.dp,
-            top = 12.dp,
-            end = 6.dp,
+            start = SpacingMedium,
+            top = SpacingMedium,
+            end = SpacingMedium,
             // 系统导航栏留白由主壳 Scaffold 统一提供，这里不再叠加。
             bottom = 24.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(SpacingMedium),
     ) {
         video.artist?.let { artist ->
             item(key = "artist") {

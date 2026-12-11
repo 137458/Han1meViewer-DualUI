@@ -1,6 +1,9 @@
 package com.yenaly.han1meviewer.ui.component.appbar
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -14,6 +17,8 @@ import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -43,6 +48,12 @@ fun HanimeScaffold(
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val surfaceColor = MiuixTheme.colorScheme.surface
+    val topBarBackdrop = if (showTopBar && isLiveBlurShaderSupported()) {
+        rememberLayerBackdrop(backgroundColor = surfaceColor)
+    } else {
+        null
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -54,12 +65,28 @@ fun HanimeScaffold(
                     titleContent = titleContent,
                     actions = actions,
                     scrollBehavior = scrollBehavior,
+                    backdrop = topBarBackdrop,
                 )
             }
         },
         floatingActionButton = floatingActionButton,
-        containerColor = MiuixTheme.colorScheme.surface,
-        content = content,
+        containerColor = surfaceColor,
+        content = { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (topBarBackdrop != null) {
+                            Modifier.layerBackdrop(topBarBackdrop)
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .background(surfaceColor),
+            ) {
+                content(innerPadding)
+            }
+        },
     )
 }
 

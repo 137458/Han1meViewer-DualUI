@@ -74,7 +74,7 @@ fun DownloadGroupHeader(
     // 同时提供显式编辑按钮与长按重命名入口，并保留读屏动作说明
     val renameHint = stringResource(R.string.long_press_to_rename_group)
     Card(
-        cornerRadius = 20.dp,
+        cornerRadius = CardDefaults.CornerRadius,
         insideMargin = PaddingValues(0.dp),
         colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
     ) {
@@ -86,7 +86,7 @@ fun DownloadGroupHeader(
                     onLongClickLabel = renameHint,
                     onLongClick = onRename,
                 )
-                .padding(10.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -194,7 +194,7 @@ fun DownloadedVideoCard(
                     onLongClick = onMoveGroup,
                 )
             ),
-        cornerRadius = 24.dp,
+        cornerRadius = CardDefaults.CornerRadius,
         insideMargin = PaddingValues(0.dp),
         colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
     ) {

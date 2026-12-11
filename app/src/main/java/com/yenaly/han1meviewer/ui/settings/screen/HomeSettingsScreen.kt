@@ -19,6 +19,7 @@ import com.yenaly.han1meviewer.base.AppFontScale
 import com.yenaly.han1meviewer.ui.component.dialog.ChoiceDialog
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategory
+import com.yenaly.han1meviewer.ui.navigation.settings.rememberSettingsListContentPadding
 import com.yenaly.han1meviewer.ui.settings.model.HomeSettingsUiState
 import com.yenaly.han1meviewer.ui.theme.ThemeColorPreset
 import kotlinx.parcelize.Parcelize
@@ -212,7 +213,7 @@ fun HomeSettingsScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 8.dp),
+        contentPadding = rememberSettingsListContentPadding(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         when (category) {

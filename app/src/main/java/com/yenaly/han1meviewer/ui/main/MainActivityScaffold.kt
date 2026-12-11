@@ -1,6 +1,5 @@
 package com.yenaly.han1meviewer.ui.main
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -32,7 +31,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.BuildConfig
 import com.yenaly.han1meviewer.R
@@ -51,14 +49,17 @@ import com.yenaly.han1meviewer.ui.coui.component.rememberCouiBodyBackdrop
 import com.yenaly.han1meviewer.ui.navigation.MainTopLevelDestination
 import com.yenaly.han1meviewer.ui.skin.LocalUiSkin
 import com.yenaly.han1meviewer.ui.skin.UiSkin
-import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
-import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.NavigationRailValue
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
+import com.yenaly.han1meviewer.ui.component.appbar.isLiveBlurShaderSupported
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 底栏滚动隐藏的判定阈值，小于一帧滚动距离时保持原状。 */
@@ -158,13 +159,6 @@ fun MainActivityScaffold(
 
     val isColorOs = LocalUiSkin.current == UiSkin.COLOROS
 
-    // 1f = 完全隐藏。ColorOS 的显隐由 COUI NavigationBar 自己缩放，这里只驱动没有库内显隐参数的
-    // 底栏：整条移出窗口底部而不压缩测量高度，胶囊向上溢出的阴影因此不会被裁剪。
-    val slideFraction by animateFloatAsState(
-        targetValue = if (!bottomBarVisible && !isColorOs) 1f else 0f,
-        label = "bottomBarSlide",
-    )
-
     // 底栏实测高度（px）。显隐动画不改测量高度，这里只记最大值：正文底部留白不随动画逐帧变化，
     // 依赖它的 contentPadding 也就不会带着正文整体重排。
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
@@ -191,6 +185,12 @@ fun MainActivityScaffold(
         enabled = isColorOs && isBottomNavigation && showNavigationSuite,
         diagnosticName = "main.body",
     )
+    // HyperOS 液态玻璃底栏采样源：仅在 API 33+（RuntimeShader 可用）且底栏在场时建立。
+    val miuixBackdrop = if (!isColorOs && isBottomNavigation && showNavigationSuite && isLiveBlurShaderSupported()) {
+        rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    } else {
+        null
+    }
 
     // 底栏逐帧重排的排查入口（T-F-20 ③）：只在 debug 打开，release 连探针节点都不挂。
     CouiRenderDiagnosticsInDebug(enabled = BuildConfig.DEBUG)
@@ -231,23 +231,23 @@ fun MainActivityScaffold(
                         backdrop = bodyBackdrop,
                     )
                 } else {
-                    // Miuix 底栏没有库内显隐参数，且传入的 modifier 只作用在胶囊行上，
-                    // 这里用外层 Box 量整条高度（含导航栏留白），再整条下移出窗口底部。
-                    Box(
-                        modifier = measureBottomBar
-                            .offset { IntOffset(0, (slideFraction * bottomBarHeightPx).roundToInt()) },
-                    ) {
-                        FloatingNavigationBar {
-                            MainTopLevelDestination.entries.forEach { destination ->
-                                FloatingNavigationBarItem(
-                                    selected = selectedDestination == destination,
-                                    onClick = { onDestinationSelected(destination) },
-                                    icon = destination.icon,
-                                    label = stringResource(destination.titleRes),
-                                )
-                            }
-                        }
+                    val destinations = MainTopLevelDestination.entries
+                    val glassItems = destinations.map { destination ->
+                        GlassNavigationItem(
+                            icon = destination.icon,
+                            label = stringResource(destination.titleRes),
+                        )
                     }
+                    val selectedIndex = destinations.indexOf(selectedDestination)
+                    GlassNavigationBar(
+                        items = glassItems,
+                        selectedIndex = selectedIndex.coerceAtLeast(0),
+                        onSelect = { index -> onDestinationSelected(destinations[index]) },
+                        backdrop = miuixBackdrop,
+                        visible = bottomBarVisible && selectedIndex in destinations.indices,
+                        defaultWindowInsetsPadding = true,
+                        modifier = measureBottomBar.padding(horizontal = 24.dp),
+                    )
                 }
             }
         },
@@ -306,6 +306,7 @@ fun MainActivityScaffold(
                             }
                         ),
                     backdrop = bodyBackdrop,
+                    miuixBackdrop = miuixBackdrop,
                     content = content,
                 )
             }
@@ -317,6 +318,7 @@ fun MainActivityScaffold(
 private fun ScaffoldContent(
     modifier: Modifier = Modifier,
     backdrop: CouiBodyBackdropHandle,
+    miuixBackdrop: LayerBackdrop?,
     content: @Composable () -> Unit,
 ) {
     Box(
@@ -324,6 +326,7 @@ private fun ScaffoldContent(
             .fillMaxSize()
             // 采样源必须排在底色之前：玻璃底栏要采到的正是页面底色与滚到它下面的内容。
             .couiBodyBackdrop(backdrop)
+            .then(if (miuixBackdrop != null) Modifier.layerBackdrop(miuixBackdrop) else Modifier)
             .background(MiuixTheme.colorScheme.surface),
     ) {
         content()

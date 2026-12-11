@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.download.HanimeDownloadEntity
@@ -24,6 +25,8 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeHomePageVideos
 import com.yenaly.han1meviewer.ui.download.model.DownloadEvent
 import com.yenaly.han1meviewer.ui.download.model.DownloadUiState
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 
 /**
  * 下载中 Tab 页面（Content 层）。
@@ -37,6 +40,8 @@ import com.yenaly.han1meviewer.ui.download.model.DownloadUiState
 fun DownloadingScreen(
     uiState: DownloadUiState,
     onEvent: (DownloadEvent) -> Unit,
+    horizontalPadding: Dp = SpacingMedium,
+    bottomPadding: Dp = SpacingMedium,
 ) {
     var pendingDelete by remember { mutableStateOf<HanimeDownloadEntity?>(null) }
 
@@ -67,8 +72,13 @@ fun DownloadingScreen(
     } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = SpacingMedium,
+                bottom = bottomPadding,
+            ),
+            verticalArrangement = Arrangement.spacedBy(SpacingMedium),
         ) {
             items(uiState.downloadingItems, key = { it.id }) { item ->
                 DownloadingItemCard(

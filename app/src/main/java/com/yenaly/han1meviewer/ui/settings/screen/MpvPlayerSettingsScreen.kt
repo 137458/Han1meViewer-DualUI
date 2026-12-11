@@ -16,6 +16,7 @@ import com.yenaly.han1meviewer.ui.component.dialog.TextInputDialog
 import com.yenaly.han1meviewer.ui.component.dialog.TextInputField
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
+import com.yenaly.han1meviewer.ui.navigation.settings.rememberSettingsListContentPadding
 
 data class MpvPlayerSettingsUiState(
     val profile: String,
@@ -88,7 +89,7 @@ fun MpvPlayerSettingsScreen(
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(vertical = 8.dp),
+        contentPadding = rememberSettingsListContentPadding(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         item { SettingsGroupTitle(stringResource(R.string.player_settings_quality_performance)) }

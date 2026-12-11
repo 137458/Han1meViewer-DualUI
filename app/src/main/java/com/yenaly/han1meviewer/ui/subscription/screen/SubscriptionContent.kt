@@ -49,6 +49,7 @@ import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
 import com.yenaly.han1meviewer.ui.component.video.rememberVideoGridColumns
 import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.theme.ArtistIconSize
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import com.yenaly.han1meviewer.ui.theme.SpacingNormal
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -72,6 +73,7 @@ fun SubscriptionContent(
     gridState: LazyGridState,
     modifier: Modifier = Modifier,
     searchPagination: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val paged = state.dataOrNull ?: return
     val artists = paged.items.subscriptions
@@ -88,16 +90,18 @@ fun SubscriptionContent(
             state = gridState,
             columns = GridCells.Fixed(videoColumns),
             modifier = Modifier.fillMaxSize(),
-            // 外层 HanimeScaffold 的底部留白只含导航栏；浮层底栏的高度另经
+            // 外层 HanimeScaffold 的顶部与底部系统栏由 contentPadding 折入，浮层底栏占位高度另经
             // LocalNavigationSuiteBottomInset 下发，两者相加才让最后一行浮到底栏之上。
             contentPadding = PaddingValues(
-                start = SpacingNormal,
-                top = SpacingNormal,
-                end = SpacingNormal,
-                bottom = SpacingNormal + LocalNavigationSuiteBottomInset.current,
+                start = SpacingMedium,
+                top = contentPadding.calculateTopPadding() + SpacingMedium,
+                end = SpacingMedium,
+                bottom = contentPadding.calculateBottomPadding() +
+                    LocalNavigationSuiteBottomInset.current +
+                    SpacingMedium,
             ),
-            horizontalArrangement = Arrangement.spacedBy(SpacingNormal),
-            verticalArrangement = Arrangement.spacedBy(SpacingNormal)
+            horizontalArrangement = Arrangement.spacedBy(SpacingMedium),
+            verticalArrangement = Arrangement.spacedBy(SpacingMedium)
         ) {
             if (artists.isNotEmpty() || videos.isNotEmpty()) {
                 item(
@@ -131,7 +135,7 @@ fun SubscriptionContent(
                 HorizontalDivider(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = SpacingMedium),
                     thickness = 1.dp,
                     color = MiuixTheme.colorScheme.dividerLine
                 )

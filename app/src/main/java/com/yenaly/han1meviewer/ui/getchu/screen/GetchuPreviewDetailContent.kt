@@ -40,8 +40,10 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.fakeGetchuPreviewDetail
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -54,6 +56,7 @@ internal fun GetchuPreviewDetailContent(
     onNavigateToDetail: (String) -> Unit,
     onNavigateToVideoUrl: (String) -> Unit,
     imageLoader: ImageLoader,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val uriHandler = LocalUriHandler.current
     val sampleImageKeys = remember(detail.sampleImages) { detail.sampleImages.occurrenceKeys { it } }
@@ -61,12 +64,17 @@ internal fun GetchuPreviewDetailContent(
         modifier = Modifier
             .fillMaxSize()
             .background(MiuixTheme.colorScheme.surface),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(
+            start = SpacingMedium,
+            end = SpacingMedium,
+            top = contentPadding.calculateTopPadding() + SpacingMedium,
+            bottom = contentPadding.calculateBottomPadding() + SpacingMedium,
+        ),
+        verticalArrangement = Arrangement.spacedBy(SpacingMedium),
     ) {
         item {
             Card(
-                cornerRadius = 24.dp,
+                cornerRadius = CardDefaults.CornerRadius,
                 insideMargin = PaddingValues(0.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {

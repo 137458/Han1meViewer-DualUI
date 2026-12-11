@@ -34,6 +34,7 @@ import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.checkin.model.CHECK_IN_MAX_PER_DAY
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInEvent
 import com.yenaly.han1meviewer.ui.checkin.model.DailyCheckInUiState
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import top.yukonga.miuix.kmp.basic.Card
@@ -84,10 +85,10 @@ fun DailyCheckInContent(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(paddingValues)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
             .background(MiuixTheme.colorScheme.surface)
+            .verticalScroll(rememberScrollState())
+            .padding(paddingValues)
+            .padding(horizontal = SpacingMedium, vertical = SpacingMedium)
     ) {
         TodayCheckInCard(
             today = uiState.today,
@@ -97,7 +98,7 @@ fun DailyCheckInContent(
             onClear = { onEvent(DailyCheckInEvent.OnTodayClear) },
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(SpacingMedium))
 
         StatsCard(
             checkedDays = animatedCheckedDays,
@@ -105,7 +106,7 @@ fun DailyCheckInContent(
             bestStreak = animatedBestStreak,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(SpacingMedium))
 
         Row(
             modifier = Modifier.fillMaxWidth(),

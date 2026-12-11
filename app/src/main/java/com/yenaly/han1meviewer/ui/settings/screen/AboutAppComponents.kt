@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -55,7 +56,7 @@ internal fun DisclaimerGroup(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(CardDefaults.CornerRadius),
         color = MiuixTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             width = 1.dp,
@@ -113,7 +114,7 @@ internal fun HighlightDisclaimerCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(CardDefaults.CornerRadius),
         color = scheme.errorContainer.copy(alpha = 0.45f),
         border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.25f)),
     ) {
@@ -184,7 +185,7 @@ internal fun AboutSupportNote(text: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 8.dp, end = 8.dp, top = 20.dp),
+            .padding(start = 28.dp, end = 28.dp, top = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(

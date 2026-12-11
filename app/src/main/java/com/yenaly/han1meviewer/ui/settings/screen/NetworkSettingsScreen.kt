@@ -20,6 +20,7 @@ import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.settings.SettingNavigationItem
 import com.yenaly.han1meviewer.ui.component.settings.SettingSwitchItem
 import com.yenaly.han1meviewer.ui.component.settings.SettingsGroupTitle
+import com.yenaly.han1meviewer.ui.navigation.settings.rememberSettingsListContentPadding
 import kotlinx.parcelize.Parcelize
 
 data class NetworkSettingsUiState(
@@ -195,7 +196,7 @@ fun NetworkSettingsScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 8.dp),
+        contentPadding = rememberSettingsListContentPadding(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         item {

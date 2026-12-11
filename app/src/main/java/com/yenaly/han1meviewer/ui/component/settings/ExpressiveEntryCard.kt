@@ -22,13 +22,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
-/** 聚合入口卡片圆角。 */
-private val ExpressiveEntryCardCornerRadius = 28.dp
+/** 聚合入口卡片圆角，与 Miuix 官方推荐 CardDefaults.CornerRadius（16.dp）一致。 */
+private val ExpressiveEntryCardCornerRadius = CardDefaults.CornerRadius
 
 /**
  * Miuix（HyperOS）风格的聚合入口卡片。
@@ -50,7 +51,7 @@ fun ExpressiveEntryCard(
             .fillMaxWidth()
             .heightIn(min = 148.dp),
         cornerRadius = ExpressiveEntryCardCornerRadius,
-        insideMargin = PaddingValues(18.dp),
+        insideMargin = PaddingValues(16.dp),
         pressFeedbackType = PressFeedbackType.Sink,
         onClick = onClick,
     ) {

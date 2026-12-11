@@ -43,8 +43,11 @@ import com.yenaly.han1meviewer.ui.component.settings.SettingInfoItem
 import com.yenaly.han1meviewer.ui.component.settings.SettingNavigationItem
 import com.yenaly.han1meviewer.ui.component.settings.SettingsGroupTitle
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
+import com.yenaly.han1meviewer.ui.navigation.settings.rememberSettingsListContentPadding
+import com.yenaly.han1meviewer.ui.theme.SpacingMedium
 import com.yenaly.han1meviewer.util.ext.browse
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -80,16 +83,12 @@ fun AboutAppScreen() {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 12.dp,
-            bottom = 32.dp,
-        ),
+        contentPadding = rememberSettingsListContentPadding(),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         item {
             AboutHeaderCard(
+                modifier = Modifier.padding(horizontal = SpacingMedium),
                 onClick = {
                     easterEggTapCount++
                     if (easterEggTapCount >= EASTER_EGG_TAP_COUNT) {
@@ -182,7 +181,7 @@ fun AboutAppScreen() {
         }
 
         item(key = "about_disclaimer_group") {
-            DisclaimerGroup {
+            DisclaimerGroup(modifier = Modifier.padding(horizontal = SpacingMedium)) {
                 DisclaimerRow(
                     icon = Icons.Rounded.Info,
                     title = stringResource(R.string.about_disclaimer_origin_title),
@@ -204,7 +203,7 @@ fun AboutAppScreen() {
             HighlightDisclaimerCard(
                 title = stringResource(R.string.about_disclaimer_region_title),
                 text = stringResource(R.string.about_disclaimer_region),
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(horizontal = SpacingMedium, vertical = SpacingMedium),
             )
         }
 
@@ -222,7 +221,7 @@ fun AboutAppScreen() {
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 8.dp, top = 12.dp),
+                    .padding(start = 28.dp, end = 28.dp, top = SpacingMedium),
             )
         }
 
@@ -233,10 +232,13 @@ fun AboutAppScreen() {
 }
 
 @Composable
-private fun AboutHeaderCard(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(32.dp)
+private fun AboutHeaderCard(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(CardDefaults.CornerRadius)
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .clickable(onClick = onClick),
@@ -247,7 +249,7 @@ private fun AboutHeaderCard(onClick: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Image(

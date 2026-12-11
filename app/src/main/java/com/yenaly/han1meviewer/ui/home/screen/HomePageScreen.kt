@@ -10,6 +10,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,6 +30,8 @@ import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.ui.activity.MainActivity
+import com.yenaly.han1meviewer.ui.component.appbar.isLiveBlurShaderSupported
+import com.yenaly.han1meviewer.ui.component.appbar.rememberPinnedAppBarScrollBehavior
 import com.yenaly.han1meviewer.ui.component.list.HanimePullToRefreshBox
 import com.yenaly.han1meviewer.ui.component.list.PageContent
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
@@ -43,7 +47,10 @@ import com.yenaly.han1meviewer.ui.home.viewmodel.HomePageViewModel
 import com.yenaly.han1meviewer.ui.theme.HanimeMotion
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
 import com.yenaly.han1meviewer.util.net.toNetworkErrorMessageRes
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -88,25 +95,58 @@ fun HomePageScreen(
     // 站点返回空页面时解析结果仍是 Success，只按数据判空：运营位与各分类行都没有内容。
     val isEmptyContent = homeData?.let { isHomePageEmpty(it.page) } == true
 
-    Box(
+    val surfaceColor = MiuixTheme.colorScheme.surface
+    val scrollBehavior = rememberPinnedAppBarScrollBehavior()
+    val topBarBackdrop = if (isLiveBlurShaderSupported()) {
+        rememberLayerBackdrop(backgroundColor = surfaceColor)
+    } else {
+        null
+    }
+
+    Scaffold(
         modifier = modifier
             .fillMaxSize()
-            .background(MiuixTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = surfaceColor,
+        topBar = {
             HomePageTopBar(
                 onSearchClick = { query -> onEvent(HomeUiEvent.OpenSearchPage(query)) },
-                onNavigateToPreview = { onEvent(HomeUiEvent.NavigateToPreview) }
+                onNavigateToPreview = { onEvent(HomeUiEvent.NavigateToPreview) },
+                scrollBehavior = scrollBehavior,
+                backdrop = topBarBackdrop,
             )
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .consumeWindowInsets(innerPadding)
+                .then(if (topBarBackdrop != null) Modifier.layerBackdrop(topBarBackdrop) else Modifier)
+                .background(surfaceColor),
+        ) {
             HanimePullToRefreshBox(
                 modifier = Modifier.fillMaxSize(),
                 isRefreshing = isCurrentlyRefreshing,
+                indicatorTopPadding = innerPadding.calculateTopPadding(),
+                scrollBehavior = scrollBehavior,
                 onRefresh = { viewModel.getHomePage(isRefresh = true) },
             ) {
+                val isContentVisible = homeData != null &&
+                    !pageState.isFirstPageLoading &&
+                    !pageState.isFirstPageError &&
+                    !pageState.isFirstPageEmpty &&
+                    !isEmptyContent
                 PageContent(
                     isLoading = pageState.isFirstPageLoading,
                     isError = pageState.isFirstPageError,
                     isEmpty = pageState.isFirstPageError || pageState.isFirstPageEmpty || isEmptyContent,
+                    modifier = if (isContentVisible) {
+                        Modifier.fillMaxSize()
+                    } else {
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    },
                     errorMessage = (pageState as? PageState.Error)?.throwable?.toNetworkErrorMessageRes()?.let {
                         stringResource(it)
                     } ?: "",
@@ -127,6 +167,7 @@ fun HomePageScreen(
                                 data = data,
                                 onEvent = onEvent,
                                 onCloseAnnouncement = viewModel::dismissAnnouncements,
+                                contentPadding = innerPadding,
                             )
                         }
                     }

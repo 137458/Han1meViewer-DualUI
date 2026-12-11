@@ -1,8 +1,8 @@
 package com.yenaly.han1meviewer.ui.playlist.screen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
@@ -135,10 +135,12 @@ fun PlaylistScreen(
     ) { innerPadding ->
         HanimePullToRefreshBox(
             modifier = Modifier
-                .padding(innerPadding)
                 .fillMaxSize()
+                .consumeWindowInsets(innerPadding)
                 .background(MiuixTheme.colorScheme.surface),
             isRefreshing = state.isPullRefreshing,
+            indicatorTopPadding = innerPadding.calculateTopPadding(),
+            scrollBehavior = scrollBehavior,
             onRefresh = { handleEvent(PlaylistEvent.OnRefresh) },
         ) {
             // 加载 / 错误 / 空态由 PlaylistContent 内部的 PageContent 统一处理
@@ -146,6 +148,7 @@ fun PlaylistScreen(
                 state = state,
                 onEvent = handleEvent,
                 searchPagination = Preferences.searchPagination,
+                contentPadding = innerPadding,
             )
 
             if (uiState.showSheet && !temporarilyHideSheetForNavigation) {
