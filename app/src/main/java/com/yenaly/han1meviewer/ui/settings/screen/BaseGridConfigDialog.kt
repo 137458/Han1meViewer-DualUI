@@ -34,8 +34,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
-import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
 import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
+import com.yenaly.han1meviewer.ui.component.dialog.SkinDialogFrame
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
 import com.yenaly.han1meviewer.ui.settings.model.GridRangeOption
@@ -44,7 +44,6 @@ import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 import java.util.Locale
 
 /** 栅格配置的合法取值下界，与两个具体配置的校验区间一致。 */
@@ -71,7 +70,7 @@ internal fun stepGridValue(
 /**
  * 栅格配置弹窗骨架：说明卡片 + 若干「减 / 数值 / 加」行。
  *
- * 基于 Miuix [WindowDialog]，对话框自负窗口，不依赖 Miuix Scaffold 宿主。
+ * 弹窗实现按皮肤分派（HyperOS 走 Miuix，ColorOS 走 COUI），对话框自负窗口，不依赖 Scaffold 宿主。
  */
 @Composable
 fun BaseGridConfigDialog(
@@ -89,66 +88,66 @@ fun BaseGridConfigDialog(
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
-    WindowDialog(
-        show = true,
+    SkinDialogFrame(
+        visible = true,
         title = title,
         onDismissRequest = onDismiss,
-    ) {
-        DialogBody(windowHeightPx) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Surface(
-                    color = MiuixTheme.colorScheme.surfaceContainer,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
+        content = {
+            DialogBody(windowHeightPx) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    Surface(
+                        color = MiuixTheme.colorScheme.surfaceContainer,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = hintText,
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                        )
-                        Text(
-                            text = widthHintText,
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                        )
-                        Text(
-                            text = bucketHintText,
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.primary
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = hintText,
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            )
+                            Text(
+                                text = widthHintText,
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            )
+                            Text(
+                                text = bucketHintText,
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    options.forEach { option ->
+                        GridConfigInputRow(
+                            option = option,
+                            isDecimal = isDecimal,
+                            minValue = GRID_MIN_VALUE,
+                            maxValue = GRID_MAX_VALUE,
                         )
                     }
                 }
-
-                options.forEach { option ->
-                    GridConfigInputRow(
-                        option = option,
-                        isDecimal = isDecimal,
-                        minValue = GRID_MIN_VALUE,
-                        maxValue = GRID_MAX_VALUE,
-                    )
-                }
             }
-        }
-        DialogActions(
-            listOf(
-                DialogAction(text = stringResource(R.string.reset), onClick = onReset),
-                DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
-                DialogAction(
-                    text = stringResource(R.string.confirm),
-                    onClick = onConfirm,
-                    enabled = canConfirm,
-                    primary = true,
-                ),
+        },
+        actions = listOf(
+            DialogAction(text = stringResource(R.string.reset), onClick = onReset),
+            DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
+            DialogAction(
+                text = stringResource(R.string.confirm),
+                onClick = onConfirm,
+                enabled = canConfirm,
+                primary = true,
             ),
-        )
-    }
+        ),
+        windowHeightPx = windowHeightPx,
+    )
 }
 
 @Composable

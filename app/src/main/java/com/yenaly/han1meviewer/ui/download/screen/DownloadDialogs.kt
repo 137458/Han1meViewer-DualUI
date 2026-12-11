@@ -38,8 +38,8 @@ import com.yenaly.han1meviewer.logic.model.DownloadHeaderNode
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
-import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
 import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
+import com.yenaly.han1meviewer.ui.component.dialog.SkinDialogFrame
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.component.list.verticalScrollbar
 import com.yenaly.han1meviewer.ui.component.text.rememberSyncedTextFieldState
@@ -49,7 +49,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 新建/管理分组对话框。
@@ -89,87 +88,87 @@ fun CreateGroupDialog(
         )
     }
 
-    WindowDialog(
-        show = true,
+    SkinDialogFrame(
+        visible = true,
         title = stringResource(R.string.create_new_group),
         onDismissRequest = onDismiss,
-    ) {
-        DialogBody(windowHeightPx) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (groups.isNotEmpty()) {
-                    val scrollState = rememberLazyListState()
-                    LazyColumn(
-                        state = scrollState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 240.dp)
-                            .verticalScrollbar(
-                                state = scrollState,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.4f),
-                                width = 4.dp
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        items(items = groups, key = { it.id }) { group ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(
-                                    text = group.name,
-                                    style = MiuixTheme.textStyles.body1,
-                                    color = MiuixTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                val isDefaultGroup =
-                                    group.id == DownloadGroupEntity.DEFAULT_GROUP_ID
-                                HanimeIconButton(
-                                    onClick = { pendingDeleteGroup = group },
-                                    modifier = Modifier.size(30.dp),
-                                    enabled = !isDefaultGroup,
-                                    backgroundColor = MiuixTheme.colorScheme.errorContainer,
+        content = {
+            DialogBody(windowHeightPx) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (groups.isNotEmpty()) {
+                        val scrollState = rememberLazyListState()
+                        LazyColumn(
+                            state = scrollState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 240.dp)
+                                .verticalScrollbar(
+                                    state = scrollState,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.4f),
+                                    width = 4.dp
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            items(items = groups, key = { it.id }) { group ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Delete,
-                                        contentDescription = stringResource(R.string.delete_group),
-                                        modifier = Modifier.size(18.dp),
-                                        tint = MiuixTheme.colorScheme.onErrorContainer,
+                                    Text(
+                                        text = group.name,
+                                        style = MiuixTheme.textStyles.body1,
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f)
                                     )
+                                    val isDefaultGroup =
+                                        group.id == DownloadGroupEntity.DEFAULT_GROUP_ID
+                                    HanimeIconButton(
+                                        onClick = { pendingDeleteGroup = group },
+                                        modifier = Modifier.size(30.dp),
+                                        enabled = !isDefaultGroup,
+                                        backgroundColor = MiuixTheme.colorScheme.errorContainer,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Delete,
+                                            contentDescription = stringResource(R.string.delete_group),
+                                            modifier = Modifier.size(18.dp),
+                                            tint = MiuixTheme.colorScheme.onErrorContainer,
+                                        )
+                                    }
                                 }
                             }
                         }
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     }
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    val nameState = rememberSyncedTextFieldState(name) { name = it }
+                    TextField(
+                        state = nameState,
+                        label = stringResource(R.string.new_group_name),
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        // 空名也照常提交：分组名的校验与提示统一由 Route 的 OnCreateGroup 给出，避免这里静默吞掉
+                        onKeyboardAction = KeyboardActionHandler { onConfirm(name.trim()) },
+                    )
                 }
-                val nameState = rememberSyncedTextFieldState(name) { name = it }
-                TextField(
-                    state = nameState,
-                    label = stringResource(R.string.new_group_name),
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    // 空名也照常提交：分组名的校验与提示统一由 Route 的 OnCreateGroup 给出，避免这里静默吞掉
-                    onKeyboardAction = KeyboardActionHandler { onConfirm(name.trim()) },
-                )
             }
-        }
-        DialogActions(
-            listOf(
-                DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
-                DialogAction(
-                    text = stringResource(R.string.confirm),
-                    onClick = { onConfirm(name.trim()) },
-                    primary = true,
-                ),
+        },
+        actions = listOf(
+            DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
+            DialogAction(
+                text = stringResource(R.string.confirm),
+                onClick = { onConfirm(name.trim()) },
+                primary = true,
             ),
-        )
-    }
+        ),
+        windowHeightPx = windowHeightPx,
+    )
 }
 
 /**
@@ -211,51 +210,51 @@ fun GroupRenameDialog(
         )
     }
 
-    WindowDialog(
-        show = true,
+    SkinDialogFrame(
+        visible = true,
         title = stringResource(R.string.rename_group),
         onDismissRequest = onDismiss,
-    ) {
-        DialogBody(windowHeightPx) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.current_group_name, header.groupKey),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-                val renameState = rememberSyncedTextFieldState(name) { name = it }
-                TextField(
-                    state = renameState,
-                    label = stringResource(R.string.new_group_name),
-                    lineLimits = TextFieldLineLimits.SingleLine,
+        content = {
+            DialogBody(windowHeightPx) {
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        DialogActions(
-            buildList {
-                if (group != null && group.id != DownloadGroupEntity.DEFAULT_GROUP_ID) {
-                    add(DialogAction(text = stringResource(R.string.delete_group), onClick = { pendingDelete = true }))
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.current_group_name, header.groupKey),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    val renameState = rememberSyncedTextFieldState(name) { name = it }
+                    TextField(
+                        state = renameState,
+                        label = stringResource(R.string.new_group_name),
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-                add(DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss))
-                add(
-                    DialogAction(
-                        text = stringResource(R.string.confirm),
-                        onClick = {
-                            val trimmed = name.trim()
-                            if (trimmed.isNotBlank() && trimmed != header.groupKey) {
-                                onConfirm(header, trimmed)
-                            }
-                        },
-                        primary = true,
-                    ),
-                )
-            },
-        )
-    }
+            }
+        },
+        actions = buildList {
+            if (group != null && group.id != DownloadGroupEntity.DEFAULT_GROUP_ID) {
+                add(DialogAction(text = stringResource(R.string.delete_group), onClick = { pendingDelete = true }))
+            }
+            add(DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss))
+            add(
+                DialogAction(
+                    text = stringResource(R.string.confirm),
+                    onClick = {
+                        val trimmed = name.trim()
+                        if (trimmed.isNotBlank() && trimmed != header.groupKey) {
+                            onConfirm(header, trimmed)
+                        }
+                    },
+                    primary = true,
+                ),
+            )
+        },
+        windowHeightPx = windowHeightPx,
+    )
 }
 
 /**
@@ -276,54 +275,54 @@ fun MoveGroupDialog(
     if (video == null) return
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
-    WindowDialog(
-        show = true,
+    SkinDialogFrame(
+        visible = true,
         title = stringResource(R.string.modify_video_group, video.video.title),
         onDismissRequest = onDismiss,
-    ) {
-        DialogBody(windowHeightPx) {
-            if (groups.isNotEmpty()) {
-                val scrollState = rememberLazyListState()
-                LazyColumn(
-                    state = scrollState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 240.dp)
-                        .clip(RoundedCornerShape(currentSkinShapes().controlCorner))
-                        .verticalScrollbar(
-                            state = scrollState,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.4f),
-                            width = 4.dp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    items(items = groups, key = { it.id }) { group ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onConfirm(video, group.id) }
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Sharp.Create,
-                                contentDescription = null,
-                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = group.name,
-                                style = MiuixTheme.textStyles.body1,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+        content = {
+            DialogBody(windowHeightPx) {
+                if (groups.isNotEmpty()) {
+                    val scrollState = rememberLazyListState()
+                    LazyColumn(
+                        state = scrollState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 240.dp)
+                            .clip(RoundedCornerShape(currentSkinShapes().controlCorner))
+                            .verticalScrollbar(
+                                state = scrollState,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.4f),
+                                width = 4.dp
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        items(items = groups, key = { it.id }) { group ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onConfirm(video, group.id) }
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Sharp.Create,
+                                    contentDescription = null,
+                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = group.name,
+                                    style = MiuixTheme.textStyles.body1,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
-        DialogActions(
-            listOf(DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss)),
-        )
-    }
+        },
+        actions = listOf(DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss)),
+        windowHeightPx = windowHeightPx,
+    )
 }

@@ -67,6 +67,7 @@ fun CouiDialogFrame(
     onDismissRequest: () -> Unit,
     buttons: List<CouiDialogButton>,
     message: String? = null,
+    summary: String? = null,
     content: (@Composable () -> Unit)? = null,
     bodyMaxHeight: Dp? = null,
 ) {
@@ -75,7 +76,7 @@ fun CouiDialogFrame(
         onDismissRequest = onDismissRequest,
         actionRows = buttons.toCouiActionRows(),
         title = title,
-        message = if (content == null) message else null,
+        message = summary ?: if (content == null) message else null,
         visible = visible,
         backdrop = backdrop,
         material = rememberCouiDialogMaterial(backdrop),

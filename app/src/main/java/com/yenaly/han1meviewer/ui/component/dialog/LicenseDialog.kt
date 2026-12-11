@@ -30,14 +30,13 @@ import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import com.yenaly.han1meviewer.ui.skin.skinSurface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 开源许可列表对话框。
  *
- * 基于 Miuix [WindowDialog]，对话框自负窗口，不依赖 Miuix Scaffold 宿主；列表滚动与条目
- * 复用由 aboutlibraries 的 [LibraryListScaffold] 提供，每一行的排版由本文件的
- * [LicenseRow] 决定（项目自己的 Miuix 排版，不引入第三方主题）。点击条目可展开许可正文与主页。
+ * 弹窗实现按皮肤分派（HyperOS 走 Miuix，ColorOS 走 COUI），对话框自负窗口，不依赖 Scaffold 宿主；
+ * 列表滚动与条目复用由 aboutlibraries 的 [LibraryListScaffold] 提供，每一行的排版由本文件的
+ * [LicenseRow] 决定（项目自己的排版，不引入第三方主题）。点击条目可展开许可正文与主页。
  */
 @Composable
 fun LicenseDialog(
@@ -48,42 +47,42 @@ fun LicenseDialog(
     val maxListHeight = dialogBodyMaxHeight(windowHeightPx, LocalDensity.current.density)
     var selectedLibrary by remember { mutableStateOf<Library?>(null) }
 
-    WindowDialog(
-        show = true,
+    SkinDialogFrame(
+        visible = true,
         title = stringResource(R.string.open_source_license),
         onDismissRequest = onDismiss,
         // 许可条目是长列表，用更宽的对话框承载
         maxWidth = 480.dp,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = maxListHeight)
-                .skinSurface(MiuixTheme.colorScheme.surfaceContainer, currentSkinShapes().controlCorner),
-        ) {
-            val libraries by produceLibraries(R.raw.aboutlibraries)
+        content = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxListHeight)
+                    .skinSurface(MiuixTheme.colorScheme.surfaceContainer, currentSkinShapes().controlCorner),
+            ) {
+                val libraries by produceLibraries(R.raw.aboutlibraries)
 
-            LibraryListScaffold(
-                libraries = libraries?.libraries.orEmpty(),
-                modifier = Modifier.fillMaxSize(),
-                row = { _, library, _, _ ->
-                    LicenseRow(
-                        library = library,
-                        onClick = { selectedLibrary = library },
-                    )
-                },
-            )
-        }
-        DialogActions(
-            listOf(
-                DialogAction(
-                    text = stringResource(R.string.close),
-                    onClick = onDismiss,
-                    primary = true,
-                ),
+                LibraryListScaffold(
+                    libraries = libraries?.libraries.orEmpty(),
+                    modifier = Modifier.fillMaxSize(),
+                    row = { _, library, _, _ ->
+                        LicenseRow(
+                            library = library,
+                            onClick = { selectedLibrary = library },
+                        )
+                    },
+                )
+            }
+        },
+        actions = listOf(
+            DialogAction(
+                text = stringResource(R.string.close),
+                onClick = onDismiss,
+                primary = true,
             ),
-        )
-    }
+        ),
+        windowHeightPx = windowHeightPx,
+    )
 
     selectedLibrary?.let { library ->
         LicenseDetailDialog(
@@ -139,80 +138,80 @@ private fun LicenseDetailDialog(
 ) {
     val uriHandler = LocalUriHandler.current
     val website = library.website?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
-    WindowDialog(
-        show = true,
+    SkinDialogFrame(
+        visible = true,
         title = library.name,
         onDismissRequest = onDismiss,
         maxWidth = 480.dp,
-    ) {
-        DialogBody(windowHeightPx = windowHeightPx) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val version = library.artifactVersion?.takeIf { it.isNotBlank() }
-                if (version != null) {
-                    Text(
-                        text = version,
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onBackgroundVariant,
-                    )
-                }
-                library.description?.takeIf { it.isNotBlank() }?.let { desc ->
-                    Text(
-                        text = desc,
-                        style = MiuixTheme.textStyles.body2,
-                    )
-                }
-                if (website != null) {
-                    Text(
-                        text = website,
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            // padding 在 clickable 之后：按压区含留白，20dp 行高 + 上下各 14dp = 48dp
-                            .clickable(role = Role.Button) {
-                                runCatching { uriHandler.openUri(website) }
-                            }
-                            .padding(vertical = 14.dp),
-                    )
-                }
-                library.licenses.forEach { license ->
-                    Text(
-                        text = license.name,
-                        style = MiuixTheme.textStyles.body1,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    license.url?.takeIf { it.isNotBlank() }?.let { url ->
+        content = {
+            DialogBody(windowHeightPx = windowHeightPx) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val version = library.artifactVersion?.takeIf { it.isNotBlank() }
+                    if (version != null) {
                         Text(
-                            text = url,
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                // 与上方主页链接同口径：可点区域 48dp
-                                .clickable(role = Role.Button) {
-                                    runCatching { uriHandler.openUri(url) }
-                                }
-                                .padding(vertical = 14.dp),
-                        )
-                    }
-                    license.licenseContent?.takeIf { it.isNotBlank() }?.let { content ->
-                        Text(
-                            text = content,
+                            text = version,
                             style = MiuixTheme.textStyles.footnote1,
                             color = MiuixTheme.colorScheme.onBackgroundVariant,
                         )
                     }
+                    library.description?.takeIf { it.isNotBlank() }?.let { desc ->
+                        Text(
+                            text = desc,
+                            style = MiuixTheme.textStyles.body2,
+                        )
+                    }
+                    if (website != null) {
+                        Text(
+                            text = website,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                // padding 在 clickable 之后：按压区含留白，20dp 行高 + 上下各 14dp = 48dp
+                                .clickable(role = Role.Button) {
+                                    runCatching { uriHandler.openUri(website) }
+                                }
+                                .padding(vertical = 14.dp),
+                        )
+                    }
+                    library.licenses.forEach { license ->
+                        Text(
+                            text = license.name,
+                            style = MiuixTheme.textStyles.body1,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        license.url?.takeIf { it.isNotBlank() }?.let { url ->
+                            Text(
+                                text = url,
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    // 与上方主页链接同口径：可点区域 48dp
+                                    .clickable(role = Role.Button) {
+                                        runCatching { uriHandler.openUri(url) }
+                                    }
+                                    .padding(vertical = 14.dp),
+                            )
+                        }
+                        license.licenseContent?.takeIf { it.isNotBlank() }?.let { content ->
+                            Text(
+                                text = content,
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onBackgroundVariant,
+                            )
+                        }
+                    }
                 }
             }
-        }
-        DialogActions(
-            listOf(
-                DialogAction(
-                    text = stringResource(R.string.close),
-                    onClick = onDismiss,
-                    primary = true,
-                ),
+        },
+        actions = listOf(
+            DialogAction(
+                text = stringResource(R.string.close),
+                onClick = onDismiss,
+                primary = true,
             ),
-        )
-    }
+        ),
+        windowHeightPx = windowHeightPx,
+    )
 }

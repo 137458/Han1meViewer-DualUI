@@ -30,8 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
-import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
 import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
+import com.yenaly.han1meviewer.ui.component.dialog.SkinDialogFrame
 import com.yenaly.han1meviewer.ui.theme.ThemeColorPreset
 import com.yenaly.han1meviewer.ui.theme.dynamicColors
 import com.yenaly.han1meviewer.ui.theme.libraryColors
@@ -39,7 +39,6 @@ import com.yenaly.han1meviewer.util.ui.ThemeUtils
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** 每行放几个预设色板（自适应栅格在 [DialogBody] 的滚动容器里无法测量，改用定宽行）。 */
 private const val PRESET_COLUMNS = 2
@@ -49,7 +48,7 @@ private const val PRESET_COLUMNS = 2
  *
  * 使用四色圆盘预览每套配色，点击即可应用。
  *
- * 基于 Miuix [WindowDialog]，对话框自负窗口，不依赖 Miuix Scaffold 宿主。
+ * 弹窗实现按皮肤分派（HyperOS 走 Miuix，ColorOS 走 COUI），对话框自负窗口，不依赖 Scaffold 宿主。
  */
 @Composable
 fun ThemeColorPresetDialog(
@@ -59,62 +58,60 @@ fun ThemeColorPresetDialog(
     onSelect: (String) -> Unit,
     visible: Boolean = true,
 ) {
-    if (!visible) return
-
     val context = LocalContext.current
     val darkTheme = remember(context) { ThemeUtils.isDarkTheme(context) }
-    // “跟随系统”预览必须基于系统动态取色，而不是当前已选主题。
-    val systemPreviewScheme = dynamicColors(darkTheme)
     // 须在父 composition 读，见 DialogBody
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
 
-    WindowDialog(
-        show = true,
+    SkinDialogFrame(
+        visible = visible,
         title = stringResource(R.string.theme_color_preset_title),
         summary = stringResource(R.string.theme_color_preset_subtitle),
         onDismissRequest = onDismiss,
-    ) {
-        DialogBody(windowHeightPx) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                presets.chunked(PRESET_COLUMNS).forEach { rowPresets ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        rowPresets.forEach { preset ->
-                            val previewScheme = if (preset == ThemeColorPreset.SYSTEM) {
-                                systemPreviewScheme
-                            } else {
-                                libraryColors(darkTheme)
+        content = {
+            // “跟随系统”预览必须基于系统动态取色，而不是当前已选主题。
+            val systemPreviewScheme = dynamicColors(darkTheme)
+            DialogBody(windowHeightPx) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    presets.chunked(PRESET_COLUMNS).forEach { rowPresets ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            rowPresets.forEach { preset ->
+                                val previewScheme = if (preset == ThemeColorPreset.SYSTEM) {
+                                    systemPreviewScheme
+                                } else {
+                                    libraryColors(darkTheme)
+                                }
+                                ThemePresetItem(
+                                    preset = preset,
+                                    selected = preset.key == selectedKey,
+                                    previewColors = listOf(
+                                        previewScheme.primaryContainer,
+                                        previewScheme.secondaryContainer,
+                                        previewScheme.tertiaryContainer,
+                                        previewScheme.primary,
+                                    ),
+                                    onClick = { onSelect(preset.key) },
+                                    modifier = Modifier.weight(1f),
+                                )
                             }
-                            ThemePresetItem(
-                                preset = preset,
-                                selected = preset.key == selectedKey,
-                                previewColors = listOf(
-                                    previewScheme.primaryContainer,
-                                    previewScheme.secondaryContainer,
-                                    previewScheme.tertiaryContainer,
-                                    previewScheme.primary,
-                                ),
-                                onClick = { onSelect(preset.key) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        // 末行不足列数时用空位占位，保持色板等宽
-                        repeat(PRESET_COLUMNS - rowPresets.size) {
-                            Spacer(modifier = Modifier.weight(1f))
+                            // 末行不足列数时用空位占位，保持色板等宽
+                            repeat(PRESET_COLUMNS - rowPresets.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
                     }
                 }
             }
-        }
-        DialogActions(
-            listOf(DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss)),
-        )
-    }
+        },
+        actions = listOf(DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss)),
+        windowHeightPx = windowHeightPx,
+    )
 }
 
 @Composable

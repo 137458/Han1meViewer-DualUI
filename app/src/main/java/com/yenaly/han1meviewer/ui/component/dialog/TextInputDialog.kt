@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.KeyboardType
@@ -22,7 +23,6 @@ import com.yenaly.han1meviewer.ui.component.text.PasswordOutputMask
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 文本输入对话框的一个字段。
@@ -75,7 +75,7 @@ private fun inputTransformationOf(field: TextInputField): InputTransformation {
 /**
  * 多字段文本输入对话框。字段过多时正文在 [DialogBody] 内滚动。
  *
- * 基于 Miuix [WindowDialog] 与 [TextField]，对话框自负窗口，不依赖 Miuix Scaffold 宿主。
+ * 弹窗实现按皮肤分派（HyperOS 走 Miuix，ColorOS 走 COUI），对话框自负窗口，不依赖 Scaffold 宿主。
  *
  * @param enabled 为 false 时禁用所有输入框和按钮，例如提交中
  * @param confirmEnabled 根据当前输入决定确认按钮是否可用
@@ -100,69 +100,80 @@ fun TextInputDialog(
     val states = remember(fields.map { it.initialValue }) {
         fields.map { field -> TextFieldState(initialText = field.initialValue) }
     }
+    val currentConfirmEnabled by rememberUpdatedState(confirmEnabled)
+    // 仅产出布尔状态：输入过程中只要「确认」可用态未翻转，不触发弹窗整窗重组
+    val canConfirm by remember(states, enabled) {
+        derivedStateOf { enabled && currentConfirmEnabled(states.map { it.text.toString() }) }
+    }
 
-    WindowDialog(
-        show = visible,
+    SkinDialogFrame(
+        visible = visible,
         title = title,
         onDismissRequest = onDismiss,
-    ) {
-        DialogBody(windowHeightPx) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                fields.forEachIndexed { index, field ->
-                    val state = states[index]
-                    // label 与 placeholder 同时存在时，label 作为字段小标题放在输入框上方，
-                    // placeholder 用 Miuix 的 useLabelAsPlaceholder 渲染在框内
-                    val labelAbove = field.label != null && field.placeholder != null
-                    if (labelAbove) {
-                        Text(
-                            text = field.label.orEmpty(),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextField(
-                            state = state,
-                            modifier = Modifier.fillMaxWidth(),
-                            label = when {
-                                labelAbove -> field.placeholder.orEmpty()
-                                field.label != null -> field.label
-                                else -> field.placeholder.orEmpty()
-                            },
-                            useLabelAsPlaceholder = field.label == null,
-                            enabled = enabled,
-                            readOnly = field.readOnly,
-                            inputTransformation = remember(field.inputFilter, field.maxChars) {
-                                inputTransformationOf(field)
-                            },
-                            outputTransformation = if (field.isPassword) PasswordOutputMask else null,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = if (field.isPassword) KeyboardType.Password else field.keyboardType,
-                            ),
-                            lineLimits = if (field.minLines > 1) {
-                                TextFieldLineLimits.MultiLine(minHeightInLines = field.minLines)
-                            } else {
-                                TextFieldLineLimits.SingleLine
-                            },
-                        )
-                        TextFieldFooter(field = field, state = state)
+        content = {
+            DialogBody(windowHeightPx) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    fields.forEachIndexed { index, field ->
+                        val state = states[index]
+                        // label 与 placeholder 同时存在时，label 作为字段小标题放在输入框上方，
+                        // placeholder 用 Miuix 的 useLabelAsPlaceholder 渲染在框内
+                        val labelAbove = field.label != null && field.placeholder != null
+                        if (labelAbove) {
+                            Text(
+                                text = field.label.orEmpty(),
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextField(
+                                state = state,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = when {
+                                    labelAbove -> field.placeholder.orEmpty()
+                                    field.label != null -> field.label
+                                    else -> field.placeholder.orEmpty()
+                                },
+                                useLabelAsPlaceholder = field.label == null,
+                                enabled = enabled,
+                                readOnly = field.readOnly,
+                                inputTransformation = remember(field.inputFilter, field.maxChars) {
+                                    inputTransformationOf(field)
+                                },
+                                outputTransformation = if (field.isPassword) PasswordOutputMask else null,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = if (field.isPassword) KeyboardType.Password else field.keyboardType,
+                                ),
+                                lineLimits = if (field.minLines > 1) {
+                                    TextFieldLineLimits.MultiLine(minHeightInLines = field.minLines)
+                                } else {
+                                    TextFieldLineLimits.SingleLine
+                                },
+                            )
+                            TextFieldFooter(field = field, state = state)
+                        }
                     }
                 }
             }
-        }
-        TextInputDialogActions(
-            states = states,
-            confirmText = confirmText,
-            dismissText = dismissText,
-            enabled = enabled,
-            confirmEnabled = confirmEnabled,
-            onConfirm = onConfirm,
-            onDismiss = onDismiss,
-        )
-    }
+        },
+        actions = listOf(
+            DialogAction(
+                text = dismissText,
+                onClick = onDismiss,
+                enabled = enabled,
+            ),
+            DialogAction(
+                text = confirmText,
+                onClick = { onConfirm(states.map { it.text.toString() }) },
+                enabled = canConfirm,
+                primary = true,
+            ),
+        ),
+        windowHeightPx = windowHeightPx,
+    )
 }
 
 /**
@@ -192,40 +203,6 @@ private fun TextFieldFooter(field: TextInputField, state: TextFieldState) {
             color = MiuixTheme.colorScheme.onSurfaceSecondary,
         )
     }
-}
-
-/**
- * 对话框按钮区。
- *
- * 字段值只在这里读取：输入时只有按钮区随文本失效重组（「确认」是否可点取决于文本），
- * 对话框正文与各输入框不参与。
- */
-@Composable
-private fun TextInputDialogActions(
-    states: List<TextFieldState>,
-    confirmText: String,
-    dismissText: String,
-    enabled: Boolean,
-    confirmEnabled: (List<String>) -> Boolean,
-    onConfirm: (List<String>) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val values by remember(states) { derivedStateOf { states.map { it.text.toString() } } }
-    DialogActions(
-        listOf(
-            DialogAction(
-                text = dismissText,
-                onClick = onDismiss,
-                enabled = enabled,
-            ),
-            DialogAction(
-                text = confirmText,
-                onClick = { onConfirm(states.map { it.text.toString() }) },
-                enabled = enabled && confirmEnabled(values),
-                primary = true,
-            ),
-        ),
-    )
 }
 
 @Preview(showBackground = true, showSystemUi = true)

@@ -8,10 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -45,7 +43,8 @@ import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.component.dialog.ConfirmDialog
 import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
-import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
+import com.yenaly.han1meviewer.ui.component.dialog.DialogBody
+import com.yenaly.han1meviewer.ui.component.dialog.SkinDialogFrame
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
 import com.yenaly.han1meviewer.ui.home.model.saveHomeCategoryPreferences
@@ -65,7 +64,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun SettingsCategoryRouteScreen(
@@ -426,59 +424,58 @@ fun SettingsCategoryRouteScreen(
         onDismiss = { dialog = null },
     )
 
-    if (dialog == HomeSettingsDialog.LauncherPicker) {
-        // 基于 Miuix WindowDialog（与原裸 Dialog 一样自负窗口，不依赖 Miuix Scaffold 宿主）；
-        // 图标保留原始配色，故用可点击 Card 行而非会统一染色的设置行组件
-        WindowDialog(
-            show = true,
-            title = stringResource(R.string.fake_app_icon),
-            onDismissRequest = { dialog = null },
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                launcherItems.forEach { item ->
-                    Card(
-                        onClick = {
-                            AppDataStore.settings.set { it.copy(misc = it.misc.copy(fakeLauncherIcon = item.alias)) }
-                            (context.applicationContext as? HanimeApplication)?.switchLauncher(
-                                item.alias
-                            )
-                            GlobalToasts.show(fakeIconHint, level = GlobalToasts.ToastLevel.INFO)
-                            dialog = null
-                        },
-                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+    // 须在父 composition 读，见 DialogBody
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+
+    // 图标保留原始配色，故用可点击 Card 行而非会统一染色的设置行组件
+    SkinDialogFrame(
+        visible = dialog == HomeSettingsDialog.LauncherPicker,
+        title = stringResource(R.string.fake_app_icon),
+        onDismissRequest = { dialog = null },
+        content = {
+            DialogBody(windowHeightPx, Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    launcherItems.forEach { item ->
+                        Card(
+                            onClick = {
+                                AppDataStore.settings.set { it.copy(misc = it.misc.copy(fakeLauncherIcon = item.alias)) }
+                                (context.applicationContext as? HanimeApplication)?.switchLauncher(
+                                    item.alias
+                                )
+                                GlobalToasts.show(fakeIconHint, level = GlobalToasts.ToastLevel.INFO)
+                                dialog = null
+                            },
+                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         ) {
-                            Icon(
-                                painter = painterResource(item.iconRes),
-                                contentDescription = null,
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(30.dp),
-                            )
-                            Text(text = item.name, style = MiuixTheme.textStyles.body1)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(item.iconRes),
+                                    contentDescription = null,
+                                    tint = Color.Unspecified,
+                                    modifier = Modifier.size(30.dp),
+                                )
+                                Text(text = item.name, style = MiuixTheme.textStyles.body1)
+                            }
                         }
                     }
                 }
             }
-            DialogActions(
-                listOf(
-                    DialogAction(
-                        text = stringResource(R.string.cancel),
-                        onClick = { dialog = null },
-                    ),
-                ),
-            )
-        }
-    }
+        },
+        actions = listOf(
+            DialogAction(
+                text = stringResource(R.string.cancel),
+                onClick = { dialog = null },
+            ),
+        ),
+        windowHeightPx = windowHeightPx,
+    )
 
 }
 

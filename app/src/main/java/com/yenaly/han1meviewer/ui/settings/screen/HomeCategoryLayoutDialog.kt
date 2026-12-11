@@ -30,12 +30,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.dialog.DialogAction
-import com.yenaly.han1meviewer.ui.component.dialog.DialogActions
+import com.yenaly.han1meviewer.ui.component.dialog.SkinDialogFrame
 import com.yenaly.han1meviewer.ui.component.list.verticalScrollbar
 import com.yenaly.han1meviewer.ui.component.settings.PawSwitch
 import com.yenaly.han1meviewer.ui.settings.model.HomeSettingsUiState
@@ -43,7 +44,6 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 internal fun HomeCategoryLayoutDialog(
@@ -65,199 +65,204 @@ internal fun HomeCategoryLayoutDialog(
         with(density) { 8.dp.toPx() }
     }
 
-    WindowDialog(
-        show = true,
+    // 须在父 composition 读，见 DialogBody
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+
+    SkinDialogFrame(
+        visible = true,
         title = stringResource(R.string.home_category_layout),
         onDismissRequest = onDismiss,
-    ) {
-        LazyColumn(
-            state = lazyListState,
-            modifier = Modifier
-                .heightIn(max = 520.dp)
-                .verticalScrollbar(lazyListState),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            enableItemAnimation = false,
-        ) {
-            item(key = "summary") {
-                Text(
-                    text = stringResource(R.string.home_category_layout_dialog_summary),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
-
-            items(
-                items = order,
-                key = { it }
-            ) { key ->
-                val item = itemByKey[key] ?: return@items
-                val isDragging = draggedKey == key
-                val scale by animateFloatAsState(
-                    targetValue = if (isDragging) 1.03f else 1f,
-                    label = "drag-scale"
-                )
-                val titleRes = if (state.useAvHomeCategoryTitles) {
-                    item.avTitleRes ?: item.normalTitleRes
-                } else {
-                    item.normalTitleRes
+        content = {
+            // 保留明确有界最大高度，防止在 COUI 弹窗外层滚动容器下发生无限高测量崩溃；
+            // 真机需复核 COUI 外层滚动与长按拖拽手势协同。
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier
+                    .heightIn(max = 520.dp)
+                    .verticalScrollbar(lazyListState),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                enableItemAnimation = false,
+            ) {
+                item(key = "summary") {
+                    Text(
+                        text = stringResource(R.string.home_category_layout_dialog_summary),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
                 }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateItem(
-                            placementSpec = spring(
-                                stiffness = Spring.StiffnessMediumLow,
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                            )
-                        )
-                        .graphicsLayer {
-                            translationY = if (isDragging) dragAccumulatedOffset else 0f
-                            scaleX = scale
-                            scaleY = scale
-                        }
-                        .zIndex(if (isDragging) 1f else 0f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .pointerInput(Unit) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = {
-                                        draggedKey = key
-                                        dragAccumulatedOffset = 0f
-                                    },
-                                    onDragCancel = {
-                                        draggedKey = null
-                                        dragAccumulatedOffset = 0f
-                                    },
-                                    onDragEnd = {
-                                        draggedKey = null
-                                        dragAccumulatedOffset = 0f
-                                    },
-                                    onDrag = { change, dragAmount ->
-
-                                        change.consume()
-                                        dragAccumulatedOffset += dragAmount.y
-
-                                        val currentLayoutInfo =
-                                            lazyListState.layoutInfo.visibleItemsInfo
-                                                .firstOrNull { it.key == key }
-                                                ?: return@detectDragGesturesAfterLongPress
-
-                                        val itemHeight =
-                                            currentLayoutInfo.size + spacingPx
-
-                                        val currentIndex =
-                                            order.indexOf(key)
-                                                .takeIf { it >= 0 }
-                                                ?: return@detectDragGesturesAfterLongPress
-
-                                        if (
-                                            dragAccumulatedOffset > itemHeight / 2f &&
-                                            currentIndex < order.lastIndex
-                                        ) {
-
-                                            order = order.move(
-                                                currentIndex,
-                                                currentIndex + 1
-                                            )
-
-                                            dragAccumulatedOffset -= itemHeight
-                                        } else if (
-                                            dragAccumulatedOffset < -itemHeight / 2f &&
-                                            currentIndex > 0
-                                        ) {
-
-                                            order = order.move(
-                                                currentIndex,
-                                                currentIndex - 1
-                                            )
-
-                                            dragAccumulatedOffset += itemHeight
-                                        }
-
-                                        val containerHeight =
-                                            lazyListState.layoutInfo.viewportSize.height
-
-                                        val itemTop =
-                                            currentLayoutInfo.offset + dragAccumulatedOffset
-
-                                        if (
-                                            itemTop + currentLayoutInfo.size > containerHeight &&
-                                            lazyListState.canScrollForward
-                                        ) {
-
-                                            coroutineScope.launch {
-                                                lazyListState.scrollBy(16f)
-                                            }
-
-                                        } else if (
-                                            itemTop < 0 &&
-                                            lazyListState.canScrollBackward
-                                        ) {
-
-                                            coroutineScope.launch {
-                                                lazyListState.scrollBy(-16f)
-                                            }
-                                        }
-                                    }
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Menu,
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                        )
+                items(
+                    items = order,
+                    key = { it }
+                ) { key ->
+                    val item = itemByKey[key] ?: return@items
+                    val isDragging = draggedKey == key
+                    val scale by animateFloatAsState(
+                        targetValue = if (isDragging) 1.03f else 1f,
+                        label = "drag-scale"
+                    )
+                    val titleRes = if (state.useAvHomeCategoryTitles) {
+                        item.avTitleRes ?: item.normalTitleRes
+                    } else {
+                        item.normalTitleRes
                     }
 
-                    Text(
-                        text = stringResource(titleRes),
-                        style = MiuixTheme.textStyles.body2,
-                        modifier = Modifier.weight(1f),
-                        color = if (key in hiddenKeys) {
-                            MiuixTheme.colorScheme.onSurfaceVariantSummary
-                        } else {
-                            MiuixTheme.colorScheme.onSurface
-                        },
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem(
+                                placementSpec = spring(
+                                    stiffness = Spring.StiffnessMediumLow,
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                )
+                            )
+                            .graphicsLayer {
+                                translationY = if (isDragging) dragAccumulatedOffset else 0f
+                                scaleX = scale
+                                scaleY = scale
+                            }
+                            .zIndex(if (isDragging) 1f else 0f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .pointerInput(Unit) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = {
+                                            draggedKey = key
+                                            dragAccumulatedOffset = 0f
+                                        },
+                                        onDragCancel = {
+                                            draggedKey = null
+                                            dragAccumulatedOffset = 0f
+                                        },
+                                        onDragEnd = {
+                                            draggedKey = null
+                                            dragAccumulatedOffset = 0f
+                                        },
+                                        onDrag = { change, dragAmount ->
 
-                    PawSwitch(
-                        modifier = Modifier.padding(end = 10.dp),
-                        checked = key !in hiddenKeys,
-                        onCheckedChange = { checked ->
-                            hiddenKeys =
-                                if (checked)
-                                    hiddenKeys - key
-                                else
-                                    hiddenKeys + key
+                                            change.consume()
+                                            dragAccumulatedOffset += dragAmount.y
+
+                                            val currentLayoutInfo =
+                                                lazyListState.layoutInfo.visibleItemsInfo
+                                                    .firstOrNull { it.key == key }
+                                                    ?: return@detectDragGesturesAfterLongPress
+
+                                            val itemHeight =
+                                                currentLayoutInfo.size + spacingPx
+
+                                            val currentIndex =
+                                                order.indexOf(key)
+                                                    .takeIf { it >= 0 }
+                                                    ?: return@detectDragGesturesAfterLongPress
+
+                                            if (
+                                                dragAccumulatedOffset > itemHeight / 2f &&
+                                                currentIndex < order.lastIndex
+                                            ) {
+
+                                                order = order.move(
+                                                    currentIndex,
+                                                    currentIndex + 1
+                                                )
+
+                                                dragAccumulatedOffset -= itemHeight
+                                            } else if (
+                                                dragAccumulatedOffset < -itemHeight / 2f &&
+                                                currentIndex > 0
+                                            ) {
+
+                                                order = order.move(
+                                                    currentIndex,
+                                                    currentIndex - 1
+                                                )
+
+                                                dragAccumulatedOffset += itemHeight
+                                            }
+
+                                            val containerHeight =
+                                                lazyListState.layoutInfo.viewportSize.height
+
+                                            val itemTop =
+                                                currentLayoutInfo.offset + dragAccumulatedOffset
+
+                                            if (
+                                                itemTop + currentLayoutInfo.size > containerHeight &&
+                                                lazyListState.canScrollForward
+                                            ) {
+
+                                                coroutineScope.launch {
+                                                    lazyListState.scrollBy(16f)
+                                                }
+
+                                            } else if (
+                                                itemTop < 0 &&
+                                                lazyListState.canScrollBackward
+                                            ) {
+
+                                                coroutineScope.launch {
+                                                    lazyListState.scrollBy(-16f)
+                                                }
+                                            }
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            )
                         }
-                    )
+
+                        Text(
+                            text = stringResource(titleRes),
+                            style = MiuixTheme.textStyles.body2,
+                            modifier = Modifier.weight(1f),
+                            color = if (key in hiddenKeys) {
+                                MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            } else {
+                                MiuixTheme.colorScheme.onSurface
+                            },
+                        )
+
+                        PawSwitch(
+                            modifier = Modifier.padding(end = 10.dp),
+                            checked = key !in hiddenKeys,
+                            onCheckedChange = { checked ->
+                                hiddenKeys =
+                                    if (checked)
+                                        hiddenKeys - key
+                                    else
+                                        hiddenKeys + key
+                            }
+                        )
+                    }
                 }
             }
-        }
-        DialogActions(
-            listOf(
-                DialogAction(
-                    text = stringResource(R.string.reset),
-                    onClick = {
-                        order = state.homeCategoryItems.map { it.key }
-                        hiddenKeys = emptyList()
-                    },
-                ),
-                DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
-                DialogAction(
-                    text = stringResource(R.string.confirm),
-                    onClick = { onConfirm(order, hiddenKeys.toSet()) },
-                    primary = true,
-                ),
+        },
+        actions = listOf(
+            DialogAction(
+                text = stringResource(R.string.reset),
+                onClick = {
+                    order = state.homeCategoryItems.map { it.key }
+                    hiddenKeys = emptyList()
+                },
             ),
-        )
-    }
+            DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
+            DialogAction(
+                text = stringResource(R.string.confirm),
+                onClick = { onConfirm(order, hiddenKeys.toSet()) },
+                primary = true,
+            ),
+        ),
+        windowHeightPx = windowHeightPx,
+    )
 }
 
 private fun List<String>.move(fromIndex: Int, toIndex: Int): List<String> {

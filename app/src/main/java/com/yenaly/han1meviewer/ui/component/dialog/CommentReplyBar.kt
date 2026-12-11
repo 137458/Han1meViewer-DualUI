@@ -51,7 +51,6 @@ import top.yukonga.miuix.kmp.material.EdgeStrokes
 import top.yukonga.miuix.kmp.material.edgeStroke
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 
 /**
@@ -165,7 +164,7 @@ internal fun CommentReplyBar(
 /**
  * 举报理由选择对话框：单选列表 + 「提交」/「取消」。未选中任何理由时提交不可点。
  *
- * 基于 Miuix [WindowDialog]，对话框自负窗口，不依赖 Miuix Scaffold 宿主。
+ * 弹窗实现按皮肤分派（HyperOS 走 Miuix，ColorOS 走 COUI），对话框自负窗口，不依赖 Scaffold 宿主。
  */
 @Composable
 internal fun CommentReportDialog(
@@ -176,73 +175,73 @@ internal fun CommentReportDialog(
     onDismiss: () -> Unit,
 ) {
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
-    WindowDialog(
-        show = true,
+    SkinDialogFrame(
+        visible = true,
         title = stringResource(R.string.whats_wrong_with_him),
         onDismissRequest = onDismiss,
-    ) {
-        DialogBody(windowHeightPx = windowHeightPx) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                reportReasons.forEachIndexed { index, reason ->
-                    val isSelected = selectedReasonIndex == index
-                    // 选项卡片用 Miuix Card 以与 HyperOS 对话框统一，选中态只换配色与图标
-                    MiuixCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { selected = isSelected },
-                        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                        colors = MiuixCardDefaults.defaultColors(
-                            color = if (isSelected) {
-                                MiuixTheme.colorScheme.secondaryContainer
-                            } else {
-                                MiuixTheme.colorScheme.surfaceContainer
-                            },
-                            contentColor = if (isSelected) {
-                                MiuixTheme.colorScheme.onSecondaryContainer
-                            } else {
-                                MiuixTheme.colorScheme.onSurfaceContainer
-                            },
-                        ),
-                        onClick = { onSelectReason(index) },
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            MiuixIcon(
-                                painter = painterResource(
-                                    if (isSelected) {
-                                        R.drawable.ic_baseline_check_circle_24
-                                    } else {
-                                        R.drawable.baseline_remove_circle_24
-                                    }
-                                ),
-                                contentDescription = null,
-                                tint = if (isSelected) {
-                                    MiuixTheme.colorScheme.primary
+        content = {
+            DialogBody(windowHeightPx = windowHeightPx) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    reportReasons.forEachIndexed { index, reason ->
+                        val isSelected = selectedReasonIndex == index
+                        // 选项卡片用 Miuix Card 以与 HyperOS 对话框统一，选中态只换配色与图标
+                        MiuixCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { selected = isSelected },
+                            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            colors = MiuixCardDefaults.defaultColors(
+                                color = if (isSelected) {
+                                    MiuixTheme.colorScheme.secondaryContainer
                                 } else {
-                                    MiuixTheme.colorScheme.onSurfaceSecondary
+                                    MiuixTheme.colorScheme.surfaceContainer
                                 },
-                            )
-                            MiuixText(text = reason.value)
+                                contentColor = if (isSelected) {
+                                    MiuixTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    MiuixTheme.colorScheme.onSurfaceContainer
+                                },
+                            ),
+                            onClick = { onSelectReason(index) },
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                MiuixIcon(
+                                    painter = painterResource(
+                                        if (isSelected) {
+                                            R.drawable.ic_baseline_check_circle_24
+                                        } else {
+                                            R.drawable.baseline_remove_circle_24
+                                        }
+                                    ),
+                                    contentDescription = null,
+                                    tint = if (isSelected) {
+                                        MiuixTheme.colorScheme.primary
+                                    } else {
+                                        MiuixTheme.colorScheme.onSurfaceSecondary
+                                    },
+                                )
+                                MiuixText(text = reason.value)
+                            }
                         }
                     }
                 }
             }
-        }
-        DialogActions(
-            listOf(
-                DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
-                DialogAction(
-                    text = stringResource(R.string.submit),
-                    onClick = onConfirm,
-                    enabled = selectedReasonIndex >= 0,
-                    primary = true,
-                ),
+        },
+        actions = listOf(
+            DialogAction(text = stringResource(R.string.cancel), onClick = onDismiss),
+            DialogAction(
+                text = stringResource(R.string.submit),
+                onClick = onConfirm,
+                enabled = selectedReasonIndex >= 0,
+                primary = true,
             ),
-        )
-    }
+        ),
+        windowHeightPx = windowHeightPx,
+    )
 }
 
 @Preview

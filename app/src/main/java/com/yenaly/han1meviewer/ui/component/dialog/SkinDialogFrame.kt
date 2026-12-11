@@ -5,6 +5,7 @@ package com.yenaly.han1meviewer.ui.component.dialog
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import com.yenaly.han1meviewer.ui.coui.component.CouiDialogButton
 import com.yenaly.han1meviewer.ui.coui.component.CouiDialogFrame
 import com.yenaly.han1meviewer.ui.coui.component.isCouiDialogExpressible
@@ -46,8 +47,10 @@ internal fun SkinDialogFrame(
     onDismissRequest: () -> Unit,
     actions: List<DialogAction>,
     message: String? = null,
+    summary: String? = null,
     content: (@Composable () -> Unit)? = null,
     cancelable: Boolean = true,
+    maxWidth: Dp? = null,
     windowHeightPx: Int = LocalWindowInfo.current.containerSize.height,
 ) {
     val couiButtons = actions.map { action ->
@@ -65,27 +68,40 @@ internal fun SkinDialogFrame(
             onDismissRequest = { if (cancelable) onDismissRequest() },
             buttons = couiButtons,
             message = message,
+            summary = summary,
             content = content,
             bodyMaxHeight = dialogBodyMaxHeight(windowHeightPx, LocalDensity.current.density),
         )
     } else {
         val dismissProof = rememberDismissProofShow()
-        // 短正文交给库的 summary 槽（居中 + body1 + onSurfaceSecondary + 12dp 下边距），
-        // 与 Miuix 原生对话框一致；[content] 非空时正文归调用方，message 不再占用 summary。
-        val summary = if (content == null) message?.takeIf(::isShortSummary) else null
-        WindowDialog(
-            show = visible && dismissProof.value,
-            title = title,
-            summary = summary,
-            onDismissRequest = { if (cancelable) onDismissRequest() else dismissProof.value = false },
-        ) {
+        // 显式传入 summary 时（如带副标题的表单/网格弹窗）优先展示；否则短纯文本正文走 summary 槽。
+        val resolvedSummary = summary ?: if (content == null) message?.takeIf(::isShortSummary) else null
+        val dialogContent: @Composable () -> Unit = {
             val body: (@Composable () -> Unit)? = content ?: message
-                ?.takeIf { summary == null }
+                ?.takeIf { resolvedSummary == null }
                 ?.let { text ->
                     { DialogBody(windowHeightPx) { Text(text = text) } }
                 }
             body?.invoke()
             DialogActions(actions)
+        }
+        if (maxWidth != null) {
+            WindowDialog(
+                show = visible && dismissProof.value,
+                title = title,
+                summary = resolvedSummary,
+                maxWidth = maxWidth,
+                onDismissRequest = { if (cancelable) onDismissRequest() else dismissProof.value = false },
+                content = dialogContent,
+            )
+        } else {
+            WindowDialog(
+                show = visible && dismissProof.value,
+                title = title,
+                summary = resolvedSummary,
+                onDismissRequest = { if (cancelable) onDismissRequest() else dismissProof.value = false },
+                content = dialogContent,
+            )
         }
     }
 }
