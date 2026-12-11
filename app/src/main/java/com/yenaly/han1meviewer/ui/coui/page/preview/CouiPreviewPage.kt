@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -81,7 +80,6 @@ import com.yenaly.han1meviewer.ui.preview.screen.PreviewInfoCard
 import com.yenaly.han1meviewer.ui.preview.screen.PreviewImageViewerDialog
 import com.yenaly.han1meviewer.ui.preview.screen.PreviewTourRow
 import com.yenaly.han1meviewer.ui.preview.screen.currentDateCode
-import com.yenaly.han1meviewer.ui.preview.screen.shiftMonthCode
 import com.yenaly.han1meviewer.ui.preview.screen.toNormalDateLabel
 import com.yenaly.han1meviewer.ui.preview.viewmodel.PreviewViewModel
 import com.yenaly.han1meviewer.util.ext.findActivityOrNull
@@ -142,12 +140,9 @@ fun CouiPreviewScreen(key: PreviewRoute) {
         mutableStateOf(PreviewRouteUiState())
     }
     var imageViewerState by remember { mutableStateOf<PreviewImageViewerState?>(null) }
-    var monthAnimationDirection by remember { mutableIntStateOf(1) }
     // 站点改版后搜索不再按月区分，当前自然月仅用于评论区的日期码。
     val currentMonth = remember { currentDateCode() }
     val currentDateLabel = remember(currentMonth) { toNormalDateLabel(currentMonth) }
-    val prevDateLabel = remember(currentMonth) { toNormalDateLabel(shiftMonthCode(currentMonth, -1)) }
-    val nextDateLabel = remember(currentMonth) { toNormalDateLabel(shiftMonthCode(currentMonth, 1)) }
 
     val displayState = remember(currentMonth, previewState) {
         val cached = previewViewModel.getCachedPreview(currentMonth)
@@ -155,43 +150,21 @@ fun CouiPreviewScreen(key: PreviewRoute) {
     }
     val previewInfoList = (displayState as? PageState.Success)?.info?.previewInfo.orEmpty()
 
-    val canPrev = when (displayState) {
-        is PageState.Loading -> false
-        is PageState.Success -> displayState.info.hasPrevious
-        else -> true
-    }
-    val canNext = when (displayState) {
-        is PageState.Success -> displayState.info.hasNext
-        else -> false
-    }
     val monthHeaderState = remember(
         currentMonth,
         (displayState as? PageState.Success)?.info?.headerPicUrl,
-        prevDateLabel,
-        nextDateLabel,
-        canPrev,
-        canNext,
     ) {
         PreviewMonthHeaderState(
             dateCode = currentMonth,
             headerImageUrl = (displayState as? PageState.Success)?.info?.headerPicUrl,
-            prevLabel = prevDateLabel,
-            nextLabel = nextDateLabel,
-            canPrev = canPrev,
-            canNext = canNext,
         )
     }
 
     val uiState = PreviewUiState(
         routeState = routeState,
         currentDateLabel = currentDateLabel,
-        prevDateLabel = prevDateLabel,
-        nextDateLabel = nextDateLabel,
-        monthAnimationDirection = monthAnimationDirection,
         displayState = displayState,
         commentCount = commentCount,
-        canPrev = canPrev,
-        canNext = canNext,
         monthHeaderState = monthHeaderState,
         imageViewerState = imageViewerState,
     )
@@ -199,16 +172,6 @@ fun CouiPreviewScreen(key: PreviewRoute) {
     val handleEvent: (PreviewEvent) -> Unit = { event ->
         when (event) {
             PreviewEvent.OnBack -> navigator.couiGoBack()
-            is PreviewEvent.OnPrevMonth -> {
-                monthAnimationDirection = -1
-                routeState = routeState.copy(currentDateCode = shiftMonthCode(event.fromDateCode, -1))
-            }
-
-            is PreviewEvent.OnNextMonth -> {
-                monthAnimationDirection = 1
-                routeState = routeState.copy(currentDateCode = shiftMonthCode(event.fromDateCode, 1))
-            }
-
             is PreviewEvent.OnSelectTourItem ->
                 routeState = routeState.copy(selectedIndex = event.index)
 

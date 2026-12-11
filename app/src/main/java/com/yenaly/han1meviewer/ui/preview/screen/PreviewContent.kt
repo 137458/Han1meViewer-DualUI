@@ -1,15 +1,6 @@
 package com.yenaly.han1meviewer.ui.preview.screen
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -73,33 +64,8 @@ fun PreviewContent(
         modifier = modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        // 月份标题带切换动画，走 titleContent 插槽
         titleContent = {
-            AnimatedContent(
-                targetState = uiState.currentDateLabel,
-                transitionSpec = {
-                    val forward = uiState.monthAnimationDirection >= 0
-                    (slideInVertically(
-                        animationSpec = tween(320, easing = LinearOutSlowInEasing),
-                        initialOffsetY = { height -> if (forward) height / 2 else -height / 2 }
-                    ) + fadeIn(
-                        animationSpec = tween(
-                            260,
-                            delayMillis = 40,
-                            easing = LinearOutSlowInEasing
-                        )
-                    )) togetherWith
-                            (slideOutVertically(
-                                animationSpec = tween(220, easing = FastOutLinearInEasing),
-                                targetOffsetY = { height -> if (forward) -height / 2 else height / 2 }
-                            ) + fadeOut(
-                                animationSpec = tween(170, easing = FastOutLinearInEasing)
-                            ))
-                },
-                label = "preview_month_title",
-            ) { animatedDateLabel ->
-                Text(stringResource(R.string.latest_hanime_list_monthly, animatedDateLabel))
-            }
+            Text(stringResource(R.string.latest_hanime_list_monthly, uiState.currentDateLabel))
         },
         actions = {
             HanimeIconButton(

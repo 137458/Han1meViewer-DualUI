@@ -125,7 +125,6 @@ fun DownloadSettingsRouteScreen(
             maxDownloadCountLimit = 10,
             maxDownloadSpeedLimitIndex = SpeedLimitInterceptor.SPEED_BYTES.lastIndex,
             onOpenDownloadPath = { dialog = DownloadDialog.DownloadPath },
-            onRestoreDefaultPath = { },
             onImportDownloadedFiles = {
                 if (!Preferences.isUsePrivateStorage &&
                     !Preferences.safDownloadPath.isNullOrBlank() &&
@@ -156,7 +155,6 @@ fun DownloadSettingsRouteScreen(
             maxDownloadCountLimit = 10,
             maxDownloadSpeedLimitIndex = SpeedLimitInterceptor.SPEED_BYTES.lastIndex,
             onOpenDownloadPath = { dialog = DownloadDialog.DownloadPath },
-            onRestoreDefaultPath = { },
             onImportDownloadedFiles = {
                 if (!Preferences.isUsePrivateStorage &&
                     !Preferences.safDownloadPath.isNullOrBlank() &&

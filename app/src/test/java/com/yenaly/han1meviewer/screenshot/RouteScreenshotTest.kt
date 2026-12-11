@@ -542,7 +542,6 @@ class RouteScreenshotTest {
                     maxDownloadCountLimit = 10,
                     maxDownloadSpeedLimitIndex = 5,
                     onOpenDownloadPath = {},
-                    onRestoreDefaultPath = {},
                     onImportDownloadedFiles = {},
                     onDownloadCountLimitChange = {},
                     onDownloadSpeedLimitChange = {},
@@ -702,23 +701,14 @@ class RouteScreenshotTest {
                 PreviewContent(
                     uiState = PreviewUiState(
                         routeState = PreviewRouteUiState(
-                            currentDateCode = "202401",
                             selectedIndex = 0,
                         ),
                         currentDateLabel = "2024/1",
-                        prevDateLabel = "2023/12",
-                        nextDateLabel = "2024/2",
                         displayState = PageState.Success(preview),
                         commentCount = 12,
-                        canPrev = true,
-                        canNext = true,
                         monthHeaderState = PreviewMonthHeaderState(
                             dateCode = "202401",
                             headerImageUrl = preview.headerPicUrl,
-                            prevLabel = "2023/12",
-                            nextLabel = "2024/2",
-                            canPrev = true,
-                            canNext = true,
                         ),
                     ),
                     onEvent = {},

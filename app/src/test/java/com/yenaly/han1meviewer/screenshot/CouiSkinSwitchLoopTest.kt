@@ -398,7 +398,6 @@ private fun SkinSwitchLoopContent(probe: SkinLoopProbe) {
                 maxDownloadCountLimit = 5,
                 maxDownloadSpeedLimitIndex = 3,
                 onOpenDownloadPath = {},
-                onRestoreDefaultPath = {},
                 onImportDownloadedFiles = {},
                 onDownloadCountLimitChange = {},
                 onDownloadSpeedLimitChange = {},

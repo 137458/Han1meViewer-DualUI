@@ -86,7 +86,6 @@ class LoginActivity : BaseActivity() {
                     isRefreshing = isRefreshing,
                     onBack = { onBackPressedDispatcher.onBackPressed() },
                     onRefresh = { webView?.loadUrl(HANIME_LOGIN_URL) },
-                    onShowLoginDialog = { showLoginDialog = true },
                     onOpenQrScanner = { openQrScanner() },
                     webViewFactory = { createWebView() },
                 )

@@ -39,7 +39,7 @@ import com.yenaly.han1meviewer.ui.preview.screen.currentDateCode as currentMonth
  * 预览页面 Screen 层。
  *
  * 持有 [PreviewViewModel] 和 [CommentViewModel]，负责状态收集、图片预加载、
- * 评论预取器生命周期、月份翻页编排和图片查看器 UI 管理。
+ * 评论预取器生命周期和图片查看器 UI 管理。
  * 渲染委托给 [PreviewContent]。
  *
  * @param onBack 返回回调
@@ -106,10 +106,6 @@ fun PreviewScreen(
     val selectedIndex = routeState.selectedIndex
 
     val currentDateLabel = remember(currentMonth) { toNormalDateLabel(currentMonth) }
-    val prevDateCode = remember(currentMonth) { shiftMonthCode(currentMonth, -1) }
-    val nextDateCode = remember(currentMonth) { shiftMonthCode(currentMonth, 1) }
-    val prevDateLabel = remember(prevDateCode) { toNormalDateLabel(prevDateCode) }
-    val nextDateLabel = remember(nextDateCode) { toNormalDateLabel(nextDateCode) }
 
     val displayState = remember(currentMonth, previewState) {
         val cached = previewViewModel.getCachedPreview(currentMonth)
@@ -127,49 +123,21 @@ fun PreviewScreen(
         pageCount = { previewInfoList.size.coerceAtLeast(1) })
     val scope = rememberCoroutineScope()
 
-    val canPrev = when (displayState) {
-        is PageState.Loading -> false
-        is PageState.Success -> displayState.info.hasPrevious
-        is PageState.Error -> true
-        // 無內容（Empty / NoMoreData）時仍允許回到前面的月份
-        else -> true
-    }
-    val canNext = when (displayState) {
-        is PageState.Loading -> false
-        is PageState.Success ->
-            displayState.info.hasNext
-
-        is PageState.Error -> false
-
-        else -> false
-    }
     val monthHeaderState = remember(
         currentMonth,
         success?.info?.headerPicUrl,
-        prevDateLabel,
-        nextDateLabel,
-        canPrev,
-        canNext,
     ) {
         PreviewMonthHeaderState(
             dateCode = currentMonth,
             headerImageUrl = success?.info?.headerPicUrl,
-            prevLabel = prevDateLabel,
-            nextLabel = nextDateLabel,
-            canPrev = canPrev,
-            canNext = canNext,
         )
     }
 
     val uiState = PreviewUiState(
         routeState = routeState,
         currentDateLabel = currentDateLabel,
-        prevDateLabel = prevDateLabel,
-        nextDateLabel = nextDateLabel,
         displayState = displayState,
         commentCount = commentCount,
-        canPrev = canPrev,
-        canNext = canNext,
         monthHeaderState = monthHeaderState,
         imageViewerState = imageViewerState,
     )
@@ -199,12 +167,6 @@ fun PreviewScreen(
                 PreviewCommentPrefetcher.here(commentViewModel)
                     .fetch(PREVIEW_COMMENT_PREFIX, currentMonth, force = true)
             }
-
-            // 月份切換事件仍留在共享模型（ui/coui 皮膚頁複用同一套 PreviewEvent），
-            // 本頁已無觸發點，不再響應。
-            is PreviewEvent.OnPrevMonth,
-            is PreviewEvent.OnNextMonth,
-                -> Unit
         }
     }
 
@@ -277,19 +239,13 @@ private fun PreviewScreenPreview() {
         PreviewContent(
             uiState = PreviewUiState(
                 currentDateLabel = "2024/1",
-                prevDateLabel = "2023/12",
-                nextDateLabel = "2024/2",
                 displayState = PageState.Success(preview),
                 commentCount = 12,
                 monthHeaderState = PreviewMonthHeaderState(
                     dateCode = "202401",
                     headerImageUrl = preview.headerPicUrl,
-                    prevLabel = "2023/12",
-                    nextLabel = "2024/2",
-                    canPrev = true,
-                    canNext = true,
                 ),
-                routeState = PreviewRouteUiState("202401", 0),
+                routeState = PreviewRouteUiState(selectedIndex = 0),
             ),
             onEvent = {},
             previewPagerState = rememberPagerState { 1 },
