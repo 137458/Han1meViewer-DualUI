@@ -53,7 +53,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.HanimeInfo
 import com.yenaly.han1meviewer.logic.model.HanimeVideo
@@ -61,6 +60,7 @@ import com.yenaly.han1meviewer.ui.component.list.lazy.LazyRow
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyVerticalGrid
 import com.yenaly.han1meviewer.ui.component.list.lazy.occurrenceKeys
 import com.yenaly.han1meviewer.ui.component.text.ExpandableRichText
+import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.component.video.TagChipGroup
 import com.yenaly.han1meviewer.ui.component.video.VideoCardItem
 import com.yenaly.han1meviewer.ui.component.video.rememberCardResponsiveWidth
@@ -104,12 +104,14 @@ internal fun ArtistSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AsyncImage(
+            RetryableImage(
                 model = artist.avatarUrl,
                 contentDescription = artist.name,
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape),
+                placeholder = painterResource(R.drawable.h_chan_loading_small),
+                error = painterResource(R.drawable.h_chan_load_failed_small),
                 contentScale = ContentScale.Crop,
             )
             Column(modifier = Modifier.weight(1f)) {

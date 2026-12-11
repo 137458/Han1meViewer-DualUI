@@ -30,10 +30,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.entity.WatchHistoryEntity
 import com.yenaly.han1meviewer.ui.component.button.HanimeIconButton
+import com.yenaly.han1meviewer.ui.component.video.RetryableImage
 import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
 import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import top.yukonga.miuix.kmp.basic.Button
@@ -85,10 +85,12 @@ internal fun WatchHistoryCard(
                     .height(68.dp)
                     .clip(RoundedCornerShape(shapes.smallCorner))
             ) {
-                AsyncImage(
+                RetryableImage(
                     model = history.coverUrl,
                     contentDescription = history.title,
                     modifier = Modifier.fillMaxSize(),
+                    placeholder = painterResource(R.drawable.h_chan_loading),
+                    error = painterResource(R.drawable.h_chan_load_failed),
                     contentScale = ContentScale.Crop,
                 )
                 if (progressMinutes > 0) {

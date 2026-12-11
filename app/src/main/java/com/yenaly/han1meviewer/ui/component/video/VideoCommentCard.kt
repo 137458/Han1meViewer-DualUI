@@ -21,7 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.model.VideoComments
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
@@ -119,13 +118,15 @@ fun VideoCommentCard(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                AsyncImage(
+                RetryableImage(
                     model = comment.avatar,
                     // 头像纯装饰：用户名在右侧已渲染为文本，再给同一描述会让读屏重复播报
                     contentDescription = null,
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape),
+                    placeholder = painterResource(R.drawable.h_chan_loading_small),
+                    error = painterResource(R.drawable.h_chan_load_failed_small),
                     contentScale = ContentScale.Crop,
                 )
 
