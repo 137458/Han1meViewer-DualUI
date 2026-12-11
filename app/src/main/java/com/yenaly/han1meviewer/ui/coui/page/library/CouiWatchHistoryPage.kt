@@ -465,7 +465,10 @@ private fun CouiOnlineHistoryPane(
         CouiChipRow(
             items = sortLabels,
             selectedIndex = couiOnlineSortIndex(sort),
-            onSelect = { index -> onRefresh(couiOnlineSortAt(index)) },
+            onSelect = { index ->
+                val target = couiOnlineSortAt(index)
+                if (target != sort) onRefresh(target)
+            },
             modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space4),
         )
         HanimePullToRefreshBox(

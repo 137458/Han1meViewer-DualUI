@@ -125,8 +125,8 @@ fun CouiCreatorCenterScreen(key: CreatorCenterRoute) {
             CreatorCenterEvent.OnBack -> navigator.couiGoBack()
             is CreatorCenterEvent.OnTabChange -> viewModel.selectTab(event.tab)
             is CreatorCenterEvent.OnSortChange -> when (event.tab) {
-                CreatorTab.Uploaded -> viewModel.refreshUploaded(event.sort)
-                CreatorTab.Uploading -> viewModel.refreshUploading(event.sort)
+                CreatorTab.Uploaded -> viewModel.selectUploadedSort(event.sort)
+                CreatorTab.Uploading -> viewModel.selectUploadingSort(event.sort)
             }
 
             is CreatorCenterEvent.OnLoadMore -> when (event.tab) {

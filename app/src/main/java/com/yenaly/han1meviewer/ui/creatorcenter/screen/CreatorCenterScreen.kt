@@ -73,8 +73,8 @@ fun CreatorCenterScreen(
 
             is CreatorCenterEvent.OnSortChange -> {
                 when (event.tab) {
-                    CreatorTab.Uploaded -> viewModel.refreshUploaded(event.sort)
-                    CreatorTab.Uploading -> viewModel.refreshUploading(event.sort)
+                    CreatorTab.Uploaded -> viewModel.selectUploadedSort(event.sort)
+                    CreatorTab.Uploading -> viewModel.selectUploadingSort(event.sort)
                 }
             }
 

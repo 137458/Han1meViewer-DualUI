@@ -89,6 +89,11 @@ class CreatorCenterViewModel @Inject constructor(@ApplicationContext private val
         uploaded.refresh(keepCache = !sortChanged)
     }
 
+    fun selectUploadedSort(sort: CreatorSort) {
+        if (_uploadedSort.value == sort) return
+        refreshUploaded(sort)
+    }
+
     fun loadMoreUploaded() = uploaded.loadMore()
 
     fun goToPageUploaded(page: Int) = uploaded.goToPage(page)
@@ -97,6 +102,11 @@ class CreatorCenterViewModel @Inject constructor(@ApplicationContext private val
         val sortChanged = _uploadingSort.value != sort
         _uploadingSort.value = sort
         uploading.refresh(keepCache = !sortChanged)
+    }
+
+    fun selectUploadingSort(sort: CreatorSort) {
+        if (_uploadingSort.value == sort) return
+        refreshUploading(sort)
     }
 
     fun loadMoreUploading() = uploading.loadMore()

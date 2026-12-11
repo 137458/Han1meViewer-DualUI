@@ -293,17 +293,29 @@ private fun OnlineWatchHistoryScreen(
                     SelectableTag(
                         text = stringResource(R.string.sort_by_newest),
                         selected = sort == OnlineWatchHistorySort.Latest,
-                        onClick = { onRefresh(OnlineWatchHistorySort.Latest) },
+                        onClick = {
+                            if (sort != OnlineWatchHistorySort.Latest) {
+                                onRefresh(OnlineWatchHistorySort.Latest)
+                            }
+                        },
                     )
                     SelectableTag(
                         text = stringResource(R.string.popular),
                         selected = sort == OnlineWatchHistorySort.Popular,
-                        onClick = { onRefresh(OnlineWatchHistorySort.Popular) },
+                        onClick = {
+                            if (sort != OnlineWatchHistorySort.Popular) {
+                                onRefresh(OnlineWatchHistorySort.Popular)
+                            }
+                        },
                     )
                     SelectableTag(
                         text = stringResource(R.string.sort_by_oldest),
                         selected = sort == OnlineWatchHistorySort.Oldest,
-                        onClick = { onRefresh(OnlineWatchHistorySort.Oldest) },
+                        onClick = {
+                            if (sort != OnlineWatchHistorySort.Oldest) {
+                                onRefresh(OnlineWatchHistorySort.Oldest)
+                            }
+                        },
                     )
                 }
         },

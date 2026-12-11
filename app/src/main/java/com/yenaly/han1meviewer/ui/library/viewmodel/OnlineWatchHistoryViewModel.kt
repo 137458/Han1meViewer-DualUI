@@ -70,6 +70,12 @@ class OnlineWatchHistoryViewModel @Inject constructor(
         loader.refresh(keepCache = !sortChanged)
     }
 
+    /** 切换排序标签：点到当前已选排序时跳过刷新，避免重复拉全量数据。 */
+    fun selectSort(sort: OnlineWatchHistorySort) {
+        if (_selectedSort.value == sort) return
+        refresh(sort)
+    }
+
     fun loadNextPage() = loader.loadMore()
 
     fun goToPage(page: Int) = loader.goToPage(page)
