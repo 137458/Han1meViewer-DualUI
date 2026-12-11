@@ -37,7 +37,7 @@ object CommentPagingModel {
         accumulated: List<VideoComments.VideoComment>,
         incoming: VideoComments,
     ): VideoComments = VideoComments(
-        videoComment = accumulated.toMutableList(),
+        videoComment = accumulated.toList(),
         currentUserId = incoming.currentUserId,
         csrfToken = incoming.csrfToken,
         hasMoreComments = incoming.hasMoreComments,

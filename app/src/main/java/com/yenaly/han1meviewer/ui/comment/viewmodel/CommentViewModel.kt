@@ -187,9 +187,9 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
 
     fun updateComments(comments: List<VideoComments.VideoComment>) {
         if (commentLoader.state.value.dataOrNull != null) {
-            commentLoader.update { it.copy(videoComment = comments.toMutableList()) }
+            commentLoader.update { it.copy(videoComment = comments.toList()) }
         } else {
-            commentLoader.set(VideoComments(comments.toMutableList(), currentUserId))
+            commentLoader.set(VideoComments(comments.toList(), currentUserId))
         }
     }
 
@@ -432,6 +432,6 @@ class CommentViewModel @Inject constructor(private val appSession: AppSession) :
 
     // 就地修改评论列表，保留分页与进行中标记
     private fun mutateComments(transform: (List<VideoComments.VideoComment>) -> List<VideoComments.VideoComment>) {
-        commentLoader.update { it.copy(videoComment = transform(it.videoComment).toMutableList()) }
+        commentLoader.update { it.copy(videoComment = transform(it.videoComment).toList()) }
     }
 }

@@ -6,7 +6,7 @@ package com.yenaly.han1meviewer.logic.model
  * @time 2022/06/20 020 21:56
  */
 data class VideoComments(
-    val videoComment: MutableList<VideoComment>,
+    val videoComment: List<VideoComment>,
     val currentUserId: String? = null,
     val csrfToken: String? = null,
     // 2025-11 改版：评论分批加载（每批 100 条）。
@@ -25,7 +25,7 @@ data class VideoComments(
         // 内容
         val content: String,
         // 點讚數量，登入前不能憑藉post獲取
-        var thumbUp: Int? = null,
+        val thumbUp: Int? = null,
         // 是否为子评论
         val isChildComment: Boolean,
         // 是否有更多回覆
@@ -105,13 +105,13 @@ data class VideoComments(
             // 對方id
             val foreignId: String? = null,
             // 你點的
-            var isPositive: Boolean = false,
-            var commentLikesCount: Int? = null,
-            var commentLikesSum: Int? = null,
+            val isPositive: Boolean = false,
+            val commentLikesCount: Int? = null,
+            val commentLikesSum: Int? = null,
             // 你之前有沒有點過讚
-            var likeCommentStatus: Boolean = false,
+            val likeCommentStatus: Boolean = false,
             // 你之前有沒有點過踩
-            var unlikeCommentStatus: Boolean = false,
+            val unlikeCommentStatus: Boolean = false,
         )
     }
 }

@@ -1,6 +1,6 @@
 package com.yenaly.han1meviewer.logic.state
 
-import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 
 /**
  * 页面加载状态的唯一类型（原先的 WebsiteState / PageLoadingState / VideoLoadingState 已合并到此）。
@@ -11,13 +11,13 @@ import androidx.compose.runtime.Immutable
  * - [Empty]：加载成功但没有内容
  * - [Error]：加载失败；[Error.cachedInfo] 非空表示仍可展示旧数据
  *
- * 每个状态都是按值比较的不可变快照：载荷在构造后不再被就地修改（分页累积由
- * [com.yenaly.han1meviewer.ui.viewmodel.PagedListLoader] 生成新列表），
- * 因此标 [Immutable] 让消费方可按值相等跳过重组。
+ * 每个状态都是按值比较的快照：分页累积由
+ * [com.yenaly.han1meviewer.ui.viewmodel.PagedListLoader] 生成新列表；因泛型载荷 [T]
+ * 无强不可变约束且 [Error.throwable] 含可变栈状态，故标 [Stable] 而非 [Immutable]。
  *
  * UI 统一经 [com.yenaly.han1meviewer.ui.component.list.PageContent] 消费。
  */
-@Immutable
+@Stable
 sealed class PageState<out T> {
     data class Success<out T>(
         val info: T,
