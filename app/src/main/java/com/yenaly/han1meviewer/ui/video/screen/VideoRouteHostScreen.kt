@@ -515,34 +515,31 @@ fun VideoRouteHostScreen(
     LaunchedEffect(route.videoCode, route.localUri, fromDownload) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
             viewModel.hanimeVideoStateFlow.collect { state ->
-                when (state) {
-                    PageState.NoMoreData, PageState.Empty -> Unit
-                    is PageState.Error -> {
-                        state.throwable.localizedMessage?.let {
+                dispatchVideoPageState(
+                    state = state,
+                    onError = { error ->
+                        error.throwable.localizedMessage?.let {
                             GlobalToasts.show(it, level = GlobalToasts.ToastLevel.ERROR)
                         }
-                        if (state.throwable is ParseException) {
+                        if (error.throwable is ParseException) {
                             activity.browse(getHanimeVideoLink(route.videoCode))
                         }
-                    }
-
-                    is PageState.Loading -> Unit
-
-                    is PageState.Success -> {
-                        videoTitle = state.info.title
+                    },
+                    onSuccess = { success ->
+                        videoTitle = success.info.title
                         val history = DatabaseRepo.WatchHistory.findBy(route.videoCode)
                         controller.setMedia(
-                            title = state.info.title,
-                            videoUrls = state.info.videoUrls,
+                            title = success.info.title,
+                            videoUrls = success.info.videoUrls,
                             savedProgressMs = history?.progress ?: 0L,
-                            posterUrl = state.info.coverUrl,
+                            posterUrl = success.info.coverUrl,
                         )
                         if (!fromDownload) {
                             viewModel.insertWatchHistory(
                                 WatchHistoryEntity(
-                                    state.info.coverUrl,
-                                    state.info.title,
-                                    state.info.uploadTimeMillis,
+                                    success.info.coverUrl,
+                                    success.info.title,
+                                    success.info.uploadTimeMillis,
                                     Clock.System.now().toEpochMilliseconds(),
                                     route.videoCode,
                                 )
@@ -554,15 +551,14 @@ fun VideoRouteHostScreen(
                             // URL 就绪即预加载：预缓冲 + 回填时长，点播放秒开
                             controller.preload()
                         }
-                    }
-
-                    is PageState.Empty -> {
+                    },
+                    onEmpty = {
                         GlobalToasts.show(
                             activity.getString(R.string.video_might_not_exist),
                             level = GlobalToasts.ToastLevel.ERROR,
                         )
-                    }
-                }
+                    },
+                )
             }
         }
     }
@@ -1217,4 +1213,22 @@ private fun PlayerHeightScope(
 ) {
     val heightPx by playerHeightDp.collectAsStateWithLifecycle()
     content(heightPx)
+}
+
+/**
+ * 播放页主状态分发：确保 [PageState.Empty]（如本地下载缓存 info.json 丢失）不会被静默吞掉，
+ * 而是走到错误提示分支告知用户。
+ */
+internal inline fun <T> dispatchVideoPageState(
+    state: PageState<T>,
+    onError: (PageState.Error<T>) -> Unit,
+    onSuccess: (PageState.Success<T>) -> Unit,
+    onEmpty: () -> Unit,
+) {
+    when (state) {
+        PageState.NoMoreData, PageState.Loading -> Unit
+        is PageState.Error -> onError(state)
+        is PageState.Success -> onSuccess(state)
+        PageState.Empty -> onEmpty()
+    }
 }
