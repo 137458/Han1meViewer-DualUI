@@ -205,7 +205,7 @@ fun HanimeTheme(
 }
 
 /** 决定主题色板的稳定输入；任何一项变化都要重算，其余重组复用上次结果。 */
-private data class ThemePaletteInput(
+internal data class ThemePaletteInput(
     val preset: ThemeColorPreset,
     val isDark: Boolean,
     val pureBlack: Boolean,
@@ -213,7 +213,7 @@ private data class ThemePaletteInput(
 )
 
 /** 双皮肤共用的明暗两份色板。 */
-private data class ThemePalette(val light: Colors, val dark: Colors)
+internal data class ThemePalette(val light: Colors, val dark: Colors)
 
 /** 记忆槽：缓存上一次 [ThemePaletteInput] 及其色板。 */
 private class ThemePaletteSlot {
@@ -229,21 +229,24 @@ private class ThemePaletteSlot {
  * 系统更换色板会重建 Activity（主题覆盖不在 configChanges 里），记忆槽随组合一起销毁，不会读到过期色板。
  */
 @Composable
-private fun rememberThemePalette(input: ThemePaletteInput): ThemePalette {
+internal fun rememberThemePalette(
+    input: ThemePaletteInput,
+    dynamicColorProvider: @Composable (Boolean) -> Colors = { dynamicColors(dark = it) },
+): ThemePalette {
     val slot = remember { ThemePaletteSlot() }
     val cached = slot.palette
     if (cached != null && slot.input == input) return cached
 
     val usesMonet = input.preset == ThemeColorPreset.SYSTEM
     val light = if (usesMonet && !input.isDark) {
-        dynamicColors(dark = false)
+        dynamicColorProvider(false)
     } else {
         libraryColors(dark = false)
     }
     val dark = when {
         usesMonet && !input.isDark -> libraryColors(dark = true)
         usesMonet -> {
-            val dynamic = dynamicColors(dark = true)
+            val dynamic = dynamicColorProvider(true)
             if (input.pureBlack) dynamic.toPureBlackColors() else dynamic
         }
         input.pureBlack -> libraryColors(dark = true).toPureBlackColors()
@@ -262,7 +265,7 @@ private fun rememberThemePalette(input: ThemePaletteInput): ThemePalette {
  * 三层壳只提供各自的 CompositionLocal，颜色全部来自 Miuix 色板，不再有第四层主题。
  */
 @Composable
-private fun AppThemeHost(
+internal fun AppThemeHost(
     density: Density,
     themeSpec: AppThemeSpec,
     skin: UiSkin,
