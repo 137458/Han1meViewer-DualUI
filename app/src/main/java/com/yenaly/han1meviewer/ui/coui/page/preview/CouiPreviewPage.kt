@@ -311,7 +311,7 @@ fun CouiPreviewContent(
                 top = paddingValues.calculateTopPadding(),
                 bottom = paddingValues.calculateBottomPadding() +
                     LocalNavigationSuiteBottomInset.current +
-                    CouiDimens.Space24,
+                    CouiDimens.PageBottomPadding,
             ),
             verticalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
             enableItemAnimation = false,
@@ -349,7 +349,7 @@ fun CouiPreviewContent(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = CouiDimens.Space24),
+                                .padding(horizontal = CouiDimens.PageHorizontalMargin),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                         ) {

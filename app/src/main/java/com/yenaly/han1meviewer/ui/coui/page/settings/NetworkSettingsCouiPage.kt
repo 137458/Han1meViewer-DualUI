@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.itos.coui.layout.CouiPageDefaults
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.list.lazy.LazyColumn
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
@@ -24,7 +26,9 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiSettingNavigationRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingSwitchRow
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
+import com.yenaly.han1meviewer.ui.navigation.settings.LocalSettingsContentPadding
 import com.yenaly.han1meviewer.ui.navigation.settings.NetworkSettingsRoute
+import com.yenaly.han1meviewer.ui.navigation.settings.rememberSettingsListContentPadding
 import com.yenaly.han1meviewer.ui.settings.NetworkSettingsRouteScreen
 import com.yenaly.han1meviewer.ui.settings.screen.CustomHostsDialog
 import com.yenaly.han1meviewer.ui.settings.screen.CustomMirrorSiteDialog
@@ -54,10 +58,10 @@ fun CouiNetworkSettingsScreen(key: NetworkSettingsRoute) {
         title = stringResource(R.string.network_settings),
         onBack = { navigator.couiGoBack() },
     ) { padding ->
-        // 正文复用 HyperOS 的网络设置页，滚动节点在它内部且不接受 contentPadding，
-        // 这里只能整块让出页面壳的 padding：本页顶栏拿不到正文采样对象属预期。
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            NetworkSettingsRouteScreen()
+        CompositionLocalProvider(LocalSettingsContentPadding provides padding) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                NetworkSettingsRouteScreen()
+            }
         }
     }
 }
@@ -286,8 +290,10 @@ fun CouiNetworkSettingsBody(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
+        contentPadding = rememberSettingsListContentPadding(
+            extraTop = CouiPageDefaults.categoryTopSpacing,
+            extraBottom = CouiDimens.PageBottomPadding,
+        ),
         enableItemAnimation = false,
     ) {
         item {

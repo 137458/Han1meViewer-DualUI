@@ -96,7 +96,7 @@ fun CouiGetchuPreviewScreen(key: GetchuPreviewRoute) {
                 onSelect = { index ->
                     monthOptions.getOrNull(index)?.let { option -> dateCode = option.code }
                 },
-                modifier = Modifier.padding(horizontal = CouiDimens.Space12),
+                modifier = Modifier.padding(horizontal = CouiDimens.PageHorizontalMargin),
             )
             CouiPageStateHost(
                 state = state,
@@ -109,12 +109,12 @@ fun CouiGetchuPreviewScreen(key: GetchuPreviewRoute) {
                     onOpenDetail = { id -> navigator?.navigateSafely(GetchuPreviewDetailRoute(id)) },
                     imageLoader = imageLoader,
                     contentPadding = PaddingValues(
-                        start = CouiDimens.Space16,
-                        end = CouiDimens.Space16,
-                        top = CouiDimens.Space8,
+                        start = CouiDimens.PageHorizontalMargin,
+                        end = CouiDimens.PageHorizontalMargin,
+                        top = CouiDimens.Space12,
                         bottom = padding.calculateBottomPadding() +
                             LocalNavigationSuiteBottomInset.current +
-                            CouiDimens.Space8,
+                            CouiDimens.PageBottomPadding,
                     ),
                 )
             }

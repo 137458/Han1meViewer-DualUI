@@ -110,27 +110,31 @@ fun CouiDownloadContent(
                 modifier = Modifier.padding(horizontal = CouiDimens.Space16, vertical = CouiDimens.Space4),
             )
         }
+        val listBottomPadding = contentPadding.calculateBottomPadding() +
+            LocalNavigationSuiteBottomInset.current +
+            CouiDimens.PageBottomPadding
         CouiPageStateHost(
             state = pageState,
-            // 两个列表本体在共享的下载屏里（自带 contentPadding），这里只在内容区让出导航栏与浮层底栏，
-            // 避免最后一行落进手势条。
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .padding(
-                    bottom = contentPadding.calculateBottomPadding() +
-                        LocalNavigationSuiteBottomInset.current,
-                ),
+                .fillMaxWidth(),
             emptyHint = stringResource(R.string.empty_content),
             loadingMessage = stringResource(R.string.loading),
             onRetry = onRetry,
         ) { _ ->
             when (uiState.currentPage) {
-                0 -> DownloadingScreen(uiState = uiState, onEvent = onEvent)
+                0 -> DownloadingScreen(
+                    uiState = uiState,
+                    onEvent = onEvent,
+                    horizontalPadding = CouiDimens.PageHorizontalMargin,
+                    bottomPadding = listBottomPadding,
+                )
                 else -> DownloadedScreen(
                     uiState = uiState,
                     listState = listState,
                     onEvent = onEvent,
+                    horizontalPadding = CouiDimens.PageHorizontalMargin,
+                    bottomPadding = listBottomPadding,
                 )
             }
         }

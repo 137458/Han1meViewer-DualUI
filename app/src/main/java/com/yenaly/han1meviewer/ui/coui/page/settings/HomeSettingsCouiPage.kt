@@ -30,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.itos.coui.icons.CouiIcons
+import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
@@ -144,12 +145,12 @@ fun CouiHomeSettingsScreen(key: HomeSettingsRoute) {
             CouiHomeSettingsContent(
                 // 单栏把页面壳的 padding 折进列表 contentPadding，正文才能滚到顶栏下方。
                 contentPadding = PaddingValues(
-                    start = CouiDimens.Space16,
-                    end = CouiDimens.Space16,
-                    top = padding.calculateTopPadding() + CouiDimens.Space8,
+                    start = CouiDimens.PageHorizontalMargin,
+                    end = CouiDimens.PageHorizontalMargin,
+                    top = padding.calculateTopPadding() + CouiPageDefaults.categoryTopSpacing,
                     bottom = padding.calculateBottomPadding() +
                         LocalNavigationSuiteBottomInset.current +
-                        CouiDimens.Space24,
+                        CouiDimens.PageBottomPadding,
                 ),
                 onOpenCategory = { category ->
                     // 与 MainNavHost:289 一致：分类切换走 navigateSettingsCategoryDestination，
@@ -167,16 +168,16 @@ fun CouiHomeSettingsContent(
     onOpenCategory: (SettingsCategory) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(
-        start = CouiDimens.Space16,
-        end = CouiDimens.Space16,
-        top = CouiDimens.Space8,
-        bottom = CouiDimens.Space24,
+        start = CouiDimens.PageHorizontalMargin,
+        end = CouiDimens.PageHorizontalMargin,
+        top = CouiPageDefaults.categoryTopSpacing,
+        bottom = CouiDimens.PageBottomPadding,
     ),
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space10),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         enableItemAnimation = false,
     ) {
         items(SettingsCategory.entries, key = { it.key }) { category ->

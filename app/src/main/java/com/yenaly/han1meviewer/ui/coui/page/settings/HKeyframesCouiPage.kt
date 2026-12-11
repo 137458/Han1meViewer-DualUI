@@ -149,12 +149,12 @@ fun CouiHKeyframesScreen(key: HKeyframesRoute) {
             },
             // 页面壳的 padding 折进列表 contentPadding，正文才能滚到顶栏下方被顶栏模糊采样。
             contentPadding = PaddingValues(
-                start = CouiDimens.Space16,
-                end = CouiDimens.Space16,
-                top = padding.calculateTopPadding() + CouiDimens.Space16,
+                start = CouiDimens.PageHorizontalMargin,
+                end = CouiDimens.PageHorizontalMargin,
+                top = padding.calculateTopPadding() + CouiDimens.PageHorizontalMargin,
                 bottom = padding.calculateBottomPadding() +
                     LocalNavigationSuiteBottomInset.current +
-                    CouiDimens.Space16,
+                    CouiDimens.PageBottomPadding,
             ),
         )
     }

@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.itos.coui.dialog.CouiSingleChoiceItem
 import com.itos.coui.dialog.SingleChoiceDialog
+import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import com.itos.coui.switch.Switch
 import com.yenaly.han1meviewer.R
@@ -124,10 +125,10 @@ fun CouiPlayerSettingsScreen(key: PlayerSettingsRoute) {
             },
             // 页面壳的 padding 折进列表 contentPadding，正文才能滚到顶栏下方被顶栏模糊采样。
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
+                top = padding.calculateTopPadding() + CouiPageDefaults.categoryTopSpacing,
                 bottom = padding.calculateBottomPadding() +
                     LocalNavigationSuiteBottomInset.current +
-                    CouiDimens.Space24,
+                    CouiDimens.PageBottomPadding,
             ),
         )
     }
@@ -147,7 +148,7 @@ fun CouiPlayerSettingsContent(
     onSlideSensitivityChange: (Int) -> Unit,
     onOpenMpvSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(bottom = CouiDimens.Space24),
+    contentPadding: PaddingValues = PaddingValues(bottom = CouiDimens.PageBottomPadding),
 ) {
     var dialog by rememberSaveable { mutableIntStateOf(CouiPlayerDialog.None.ordinal) }
 
@@ -192,7 +193,6 @@ fun CouiPlayerSettingsContent(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
         enableItemAnimation = false,
         overscrollEffect = rememberCouiOverscrollEffect(),
     ) {

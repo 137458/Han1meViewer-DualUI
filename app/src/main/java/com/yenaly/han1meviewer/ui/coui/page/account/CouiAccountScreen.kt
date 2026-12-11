@@ -6,11 +6,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -33,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -56,8 +61,10 @@ import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.text.PasswordOutputMask
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
+import com.yenaly.han1meviewer.ui.coui.component.CouiGroupItemPosition
 import com.yenaly.han1meviewer.ui.coui.component.CouiPageStateHost
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
+import com.yenaly.han1meviewer.ui.coui.component.CouiSettingDivider
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingGroup
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
@@ -138,13 +145,16 @@ fun CouiAccountScreen(key: AccountRoute) {
         title = stringResource(R.string.my_account),
         onBack = { navigator.couiGoBack() },
     ) { padding ->
-        // 本页正文由状态宿主统一承载三态，错误条贴在内容区顶部；若把 padding 折进正文滚动节点，
-        // 错误条会被顶栏永久遮挡。因此这里保留整块 padding，本页顶栏无正文采样对象属预期。
+        // 仅非 Success 态由 Host 让出顶栏，避免错误条被挡；Success 态透传给正文滚动节点以穿透顶栏模糊。
         CouiPageStateHost(
             state = state,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            modifier = if (state is PageState.Success) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            },
             emptyHint = stringResource(R.string.not_logged_in_currently),
             loadingMessage = stringResource(R.string.loading),
             onRetry = { viewModel.loadAccount(forceReload = true) },
@@ -152,6 +162,7 @@ fun CouiAccountScreen(key: AccountRoute) {
             CouiAccountContent(
                 account = account,
                 submittingState = submittingState,
+                contentPadding = padding,
                 onUpdateProfile = viewModel::updateProfile,
                 onUpdatePassword = viewModel::updatePassword,
                 onPickAvatar = onPickAvatar,
@@ -182,8 +193,10 @@ fun CouiAccountContent(
     onPickAvatar: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val context = LocalContext.current
+    val layoutDirection = LocalLayoutDirection.current
     val scheme = CouiTheme.colorScheme
     val scrollState = rememberScrollState()
 
@@ -208,11 +221,21 @@ fun CouiAccountContent(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(scrollState)
-            .padding(horizontal = CouiDimens.Space16),
-        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+            .padding(
+                start = contentPadding.calculateStartPadding(layoutDirection),
+                end = contentPadding.calculateEndPadding(layoutDirection),
+                top = contentPadding.calculateTopPadding() + CouiDimens.Space8,
+                bottom = contentPadding.calculateBottomPadding() + CouiDimens.PageBottomPadding,
+            ),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
     ) {
-        CouiCard(modifier = Modifier.fillMaxWidth().padding(top = CouiDimens.Space8)) {
+        CouiCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = CouiDimens.PageHorizontalMargin),
+        ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -277,13 +300,14 @@ fun CouiAccountContent(
             CouiSettingRow(
                 title = stringResource(R.string.username),
                 summary = account.username,
+                groupPosition = CouiGroupItemPosition.First,
                 onClick = { nameEditing = !nameEditing },
             )
             if (nameEditing) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
+                        .padding(horizontal = CouiDimens.CardInsidePadding, vertical = CouiDimens.Space8),
                     verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
                 ) {
                     CouiTextField(
@@ -319,12 +343,16 @@ fun CouiAccountContent(
                     }
                 }
             }
+            CouiSettingDivider()
             CouiSettingRow(
                 title = stringResource(R.string.email),
                 summary = account.email,
+                groupPosition = CouiGroupItemPosition.Middle,
             )
+            CouiSettingDivider()
             CouiSettingRow(
                 title = stringResource(R.string.forgot_password),
+                groupPosition = CouiGroupItemPosition.Last,
                 onClick = { context.browse(HANIME_BASE_URL + "password/reset") },
             )
         }
@@ -343,7 +371,7 @@ fun CouiAccountContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = CouiDimens.Space12, vertical = CouiDimens.Space8),
+                        .padding(horizontal = CouiDimens.CardInsidePadding, vertical = CouiDimens.Space8),
                     verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
                 ) {
                     val passwordKeyboard = KeyboardOptions(keyboardType = KeyboardType.Password)
@@ -412,7 +440,5 @@ fun CouiAccountContent(
                 onClick = onLogout,
             )
         }
-
-        Spacer(Modifier.height(CouiDimens.Space16))
     }
 }

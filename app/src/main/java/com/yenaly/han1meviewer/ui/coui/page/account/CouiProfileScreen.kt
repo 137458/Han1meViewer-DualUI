@@ -42,7 +42,9 @@ import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.coui.component.CouiCard
 import com.yenaly.han1meviewer.ui.coui.component.CouiDimens
+import com.yenaly.han1meviewer.ui.coui.component.CouiGroupItemPosition
 import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
+import com.yenaly.han1meviewer.ui.coui.component.CouiSettingDivider
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingGroup
 import com.yenaly.han1meviewer.ui.coui.component.CouiSettingRow
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
@@ -144,25 +146,26 @@ fun CouiProfileContent(
 
     CouiScaffold(title = stringResource(R.string.my_account)) { padding ->
         // 页面壳的 padding 折进滚动节点内侧（放在 verticalScroll 之后）：正文因此能滚到顶栏
-        // 下方被顶栏模糊采样；底部再叠加浮层底栏高度，最后一张卡片才能浮到底栏之上。
+        // 下方被顶栏模糊采样；外层不叠加 horizontal margin，由顶部卡片和 Group 各自的
+        // CouiPageDefaults.horizontalMargin（16dp）对齐。
         Column(
             modifier = modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    start = CouiDimens.Space16,
-                    end = CouiDimens.Space16,
-                    top = padding.calculateTopPadding(),
-                    bottom = padding.calculateBottomPadding() + LocalNavigationSuiteBottomInset.current,
+                    top = padding.calculateTopPadding() + CouiDimens.Space8,
+                    bottom = padding.calculateBottomPadding() +
+                        LocalNavigationSuiteBottomInset.current +
+                        CouiDimens.PageBottomPadding,
                 ),
-            verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+            verticalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
         ) {
             val accountCardInteraction = remember { MutableInteractionSource() }
             val logoutHint = stringResource(R.string.long_press_to_logout)
             CouiCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = CouiDimens.Space8)
+                    .padding(horizontal = CouiDimens.PageHorizontalMargin)
                     .couiButtonFeedback(CouiTheme.isDark, accountCardInteraction)
                     .combinedClickable(
                         interactionSource = accountCardInteraction,
@@ -220,36 +223,35 @@ fun CouiProfileContent(
                 }
             }
 
-            // 分组标题直接用库的排版预设：包装函数只转发 kind，已无存在必要（T-F-16）
-            Text(
-                text = stringResource(R.string.quick_entries),
-                kind = CouiTextKind.GroupTitle,
-            )
-
-            CouiSettingGroup {
+            CouiSettingGroup(title = stringResource(R.string.quick_entries)) {
                 CouiSettingRow(
                     title = stringResource(R.string.has_mastur),
                     summary = stringResource(R.string.profile_check_in_desc),
+                    groupPosition = CouiGroupItemPosition.First,
                     onClick = onDailyCheckInClick,
                 )
+                CouiSettingDivider()
                 CouiSettingRow(
                     title = stringResource(R.string.creator_center),
                     summary = stringResource(R.string.profile_creator_center_desc),
+                    groupPosition = CouiGroupItemPosition.Middle,
                     onClick = onCreatorCenterClick,
                 )
+                CouiSettingDivider()
                 CouiSettingRow(
                     title = stringResource(R.string.settings),
                     summary = stringResource(R.string.profile_settings_desc),
+                    groupPosition = CouiGroupItemPosition.Middle,
                     onClick = onSettingsClick,
                 )
+                CouiSettingDivider()
                 CouiSettingRow(
                     title = stringResource(R.string.switch_site),
                     summary = currentSite,
+                    groupPosition = CouiGroupItemPosition.Last,
                     onClick = onSwitchSiteClick,
                 )
             }
-
-            Spacer(Modifier.height(CouiDimens.Space8))
         }
     }
 }

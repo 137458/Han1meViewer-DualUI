@@ -56,12 +56,12 @@ fun CouiSharedHKeyframesScreen(key: SharedHKeyframesRoute) {
             onOpenVideo = { code -> navigator?.navigateSafely(VideoRoute(code)) },
             // 正文不再套整块 padding：列表内容须滚到顶栏下方，顶栏的渐进模糊才有采样对象。
             contentPadding = PaddingValues(
-                start = CouiDimens.Space16,
-                end = CouiDimens.Space16,
-                top = padding.calculateTopPadding() + CouiDimens.Space16,
+                start = CouiDimens.PageHorizontalMargin,
+                end = CouiDimens.PageHorizontalMargin,
+                top = padding.calculateTopPadding() + CouiDimens.PageHorizontalMargin,
                 bottom = padding.calculateBottomPadding() +
                     LocalNavigationSuiteBottomInset.current +
-                    CouiDimens.Space16,
+                    CouiDimens.PageBottomPadding,
             ),
         )
     }

@@ -292,10 +292,10 @@ private fun CouiLocalHistoryPane(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = CouiDimens.Space16,
-            end = CouiDimens.Space16,
+            start = CouiDimens.PageHorizontalMargin,
+            end = CouiDimens.PageHorizontalMargin,
             top = CouiDimens.Space4,
-            bottom = bottomInset + CouiDimens.Space24,
+            bottom = bottomInset + CouiDimens.PageBottomPadding,
         ),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space10),
         enableItemAnimation = false,
@@ -524,10 +524,10 @@ private fun CouiOnlineHistoryGrid(
         state = gridState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = CouiDimens.Space16,
-            end = CouiDimens.Space16,
+            start = CouiDimens.PageHorizontalMargin,
+            end = CouiDimens.PageHorizontalMargin,
             top = CouiDimens.Space8,
-            bottom = bottomInset + CouiDimens.Space24,
+            bottom = bottomInset + CouiDimens.PageBottomPadding,
         ),
         horizontalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
         verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),

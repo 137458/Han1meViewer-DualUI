@@ -127,7 +127,7 @@ fun CouiContributionReportDialog(
                     .fillMaxSize()
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = CouiDimens.Space12),
+                    .padding(horizontal = CouiDimens.PageHorizontalMargin),
             ) {
                 if (viewMode == "year") {
                     CouiYearContributionView(

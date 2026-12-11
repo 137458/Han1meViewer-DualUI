@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -35,6 +36,7 @@ internal val CouiMediaThumbShape = CouiShape(CouiDimens.Space14, 3f)
 fun CouiCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(CouiPageDefaults.rowPadding),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -62,7 +64,7 @@ fun CouiCard(
             .clip(CouiPageCardShape)
             .background(CouiTheme.colorScheme.card)
             .then(click)
-            .padding(CouiDimens.Space12),
+            .padding(contentPadding),
         content = content,
     )
 }

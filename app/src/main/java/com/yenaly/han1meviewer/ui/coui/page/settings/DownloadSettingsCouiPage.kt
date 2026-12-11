@@ -6,11 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.activity.MainActivity
@@ -26,6 +27,8 @@ import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.coui.page.settings.component.CouiSettingSliderRow
 import com.yenaly.han1meviewer.ui.navigation.settings.DownloadSettingsRoute
+import com.yenaly.han1meviewer.ui.navigation.settings.LocalSettingsContentPadding
+import com.yenaly.han1meviewer.ui.navigation.settings.rememberSettingsListContentPadding
 import com.yenaly.han1meviewer.ui.settings.DownloadSettingsRouteScreen
 import com.yenaly.han1meviewer.ui.settings.screen.DownloadSettingsScreen
 import com.yenaly.han1meviewer.ui.settings.screen.DownloadSettingsUiState
@@ -46,13 +49,13 @@ fun CouiDownloadSettingsScreen(key: DownloadSettingsRoute) {
         title = stringResource(R.string.download_settings),
         onBack = { navigator.couiGoBack() },
     ) { padding ->
-        // 正文复用 HyperOS 的下载设置页，滚动节点在它内部且不接受 contentPadding，
-        // 这里只能整块让出页面壳的 padding：本页顶栏拿不到正文采样对象属预期。
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (activity == null) {
-                CouiErrorState(message = stringResource(R.string.download_settings_requires_host_activity))
-            } else {
-                DownloadSettingsRouteScreen(activity = activity)
+        CompositionLocalProvider(LocalSettingsContentPadding provides padding) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (activity == null) {
+                    CouiErrorState(message = stringResource(R.string.download_settings_requires_host_activity))
+                } else {
+                    DownloadSettingsRouteScreen(activity = activity)
+                }
             }
         }
     }
@@ -109,12 +112,14 @@ fun CouiDownloadSettingsBody(
     onDownloadAutoGroupChange: (Boolean) -> Unit,
     onCollapseDownloadedGroupChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(bottom = CouiDimens.Space24),
+    contentPadding: PaddingValues = rememberSettingsListContentPadding(
+        extraTop = CouiPageDefaults.categoryTopSpacing,
+        extraBottom = CouiDimens.PageBottomPadding,
+    ),
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
         enableItemAnimation = false,
         overscrollEffect = rememberCouiOverscrollEffect(),
     ) {

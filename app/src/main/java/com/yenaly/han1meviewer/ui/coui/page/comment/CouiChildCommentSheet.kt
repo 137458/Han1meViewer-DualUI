@@ -190,10 +190,10 @@ fun CouiChildCommentSheet(
                     // 顶到边缘继续拉时给一次 COUI ScrollEdge 触感（只挂触感，不接管手势）。
                     modifier = Modifier.fillMaxSize().couiScrollEdgeHaptic(),
                     contentPadding = PaddingValues(
-                        horizontal = CouiDimens.Space12,
-                        vertical = CouiDimens.Space8,
+                        horizontal = CouiDimens.PageHorizontalMargin,
+                        vertical = CouiDimens.Space12,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(CouiDimens.Space8),
+                    verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
                     enableItemAnimation = false,
                 ) {
                     items(sortedComments, key = { it.stableKey }) { comment ->

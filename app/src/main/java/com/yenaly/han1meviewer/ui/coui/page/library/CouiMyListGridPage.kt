@@ -31,6 +31,7 @@ import com.yenaly.han1meviewer.logic.model.MyListItems
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.PagedList
+import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.logic.state.isPullRefreshing
 import com.yenaly.han1meviewer.ui.component.feedback.GlobalToasts
 import com.yenaly.han1meviewer.ui.component.feedback.UiEffectHost
@@ -290,10 +291,11 @@ private fun CouiMyListGridBody(
             // 容器不让位，改由指示器自身让出顶栏高度，否则正文到不了顶栏下方。
             indicatorTopPadding = topInset,
         ) {
+            val hasContent = state is PageState.Success || state.dataOrNull != null
             CouiPageStateHost(
                 state = state,
-                // 加载/空态/错误条没有滚动节点可承接让位，仍直接让出顶栏高度，避免被顶栏压住。
-                modifier = if (state is PageState.Success) {
+                // 加载/空态/纯错误没有滚动节点可承接让位，仍直接让出顶栏高度，避免被顶栏压住。
+                modifier = if (hasContent) {
                     Modifier.fillMaxSize()
                 } else {
                     Modifier

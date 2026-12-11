@@ -26,6 +26,7 @@ import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.dialog.CouiSingleChoiceItem
 import com.itos.coui.dialog.InputDialog
 import com.itos.coui.dialog.SingleChoiceDialog
+import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import com.itos.coui.switch.Switch
 import com.yenaly.han1meviewer.R
@@ -118,10 +119,10 @@ fun CouiMpvPlayerSettingsScreen(key: MpvPlayerSettingsRoute) {
             },
             // 页面壳的 padding 折进列表 contentPadding，正文才能滚到顶栏下方被顶栏模糊采样。
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
+                top = padding.calculateTopPadding() + CouiPageDefaults.categoryTopSpacing,
                 bottom = padding.calculateBottomPadding() +
                     LocalNavigationSuiteBottomInset.current +
-                    CouiDimens.Space24,
+                    CouiDimens.PageBottomPadding,
             ),
         )
     }
@@ -144,7 +145,7 @@ fun CouiMpvPlayerSettingsContent(
     onNetworkTimeoutChange: (Int) -> Unit,
     onCustomParamsChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(bottom = CouiDimens.Space24),
+    contentPadding: PaddingValues = PaddingValues(bottom = CouiDimens.PageBottomPadding),
 ) {
     var dialog by rememberSaveable { mutableIntStateOf(CouiMpvDialog.None.ordinal) }
 
@@ -185,7 +186,6 @@ fun CouiMpvPlayerSettingsContent(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
         enableItemAnimation = false,
         overscrollEffect = rememberCouiOverscrollEffect(),
     ) {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.layout.CouiPageColors
 import com.itos.coui.layout.CouiPageDefaults
@@ -44,6 +46,34 @@ private val CouiSettingRowContentPadding = PaddingValues(
     horizontal = CouiPageDefaults.rowPadding,
     vertical = CouiPageDefaults.contentPadding,
 )
+
+/**
+ * 分组内条目所处位置：多项分组的首项顶部与尾项底部按 COUI 官方规范各增加 2dp 留白与最小高度。
+ */
+enum class CouiGroupItemPosition {
+    Single,
+    First,
+    Middle,
+    Last,
+}
+
+private val CouiGroupEdgeExtra = 2.dp
+
+private fun couiGroupContentPadding(position: CouiGroupItemPosition): PaddingValues = when (position) {
+    CouiGroupItemPosition.Single, CouiGroupItemPosition.Middle -> CouiSettingRowContentPadding
+    CouiGroupItemPosition.First -> PaddingValues(
+        start = CouiPageDefaults.rowPadding,
+        top = CouiPageDefaults.contentPadding + CouiGroupEdgeExtra,
+        end = CouiPageDefaults.rowPadding,
+        bottom = CouiPageDefaults.contentPadding,
+    )
+    CouiGroupItemPosition.Last -> PaddingValues(
+        start = CouiPageDefaults.rowPadding,
+        top = CouiPageDefaults.contentPadding,
+        end = CouiPageDefaults.rowPadding,
+        bottom = CouiPageDefaults.contentPadding + CouiGroupEdgeExtra,
+    )
+}
 
 /**
  * 设置分组：COUI [Group]，标题与页脚由库按 COUI 页面规范排版。
@@ -91,9 +121,21 @@ fun CouiSettingRow(
     trailing: @Composable () -> Unit = {},
     enabled: Boolean = true,
     dark: Boolean = CouiTheme.isDark,
-    contentPadding: PaddingValues = CouiSettingRowContentPadding,
+    contentPadding: PaddingValues? = null,
+    groupPosition: CouiGroupItemPosition = CouiGroupItemPosition.Single,
     iconSize: Dp = CouiPageDefaults.iconSize,
 ) {
+    val resolvedPadding = contentPadding ?: couiGroupContentPadding(groupPosition)
+    val resolvedModifier = if (
+        contentPadding == null &&
+        (groupPosition == CouiGroupItemPosition.First || groupPosition == CouiGroupItemPosition.Last)
+    ) {
+        Modifier
+            .defaultMinSize(minHeight = CouiPageDefaults.rowMinHeight + CouiGroupEdgeExtra)
+            .then(modifier)
+    } else {
+        modifier
+    }
     val textAlpha = if (enabled) 1f else CouiSettingDisabledAlpha
     val summarySlot: (@Composable () -> Unit)? = if (summary == null) null else {
         {
@@ -107,7 +149,7 @@ fun CouiSettingRow(
         }
     }
     Item(
-        modifier = modifier,
+        modifier = resolvedModifier,
         icon = icon,
         iconSize = iconSize,
         summary = summarySlot,
@@ -115,7 +157,7 @@ fun CouiSettingRow(
         onClick = if (enabled) onClick else null,
         enabled = enabled,
         dark = dark,
-        contentPadding = contentPadding,
+        contentPadding = resolvedPadding,
         title = {
             Box(Modifier.alpha(textAlpha)) {
                 Text(text = title, kind = CouiTextKind.ItemTitle)
@@ -137,6 +179,7 @@ fun CouiSettingSwitchRow(
     modifier: Modifier = Modifier,
     summary: String? = null,
     enabled: Boolean = true,
+    groupPosition: CouiGroupItemPosition = CouiGroupItemPosition.Single,
 ) {
     // 与 HyperOS 侧的 Miuix SwitchPreference 一致：整行与开关本身都能切换。
     // 开关是 Item 的末端子节点，它先消费指针事件，不会与本行的点击重复触发。
@@ -146,6 +189,7 @@ fun CouiSettingSwitchRow(
         modifier = modifier,
         summary = summary,
         enabled = enabled,
+        groupPosition = groupPosition,
         onClick = rowClick,
         trailing = {
             Switch(
@@ -166,12 +210,14 @@ fun CouiSettingNavigationRow(
     summary: String? = null,
     valueText: String? = null,
     enabled: Boolean = true,
+    groupPosition: CouiGroupItemPosition = CouiGroupItemPosition.Single,
 ) {
     CouiSettingRow(
         title = title,
         modifier = modifier,
         summary = summary,
         enabled = enabled,
+        groupPosition = groupPosition,
         onClick = onClick,
         trailing = {
             Row(

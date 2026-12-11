@@ -39,6 +39,7 @@ import com.yenaly.han1meviewer.logic.entity.CheckInType
 import com.yenaly.han1meviewer.logic.model.Announcement
 import com.yenaly.han1meviewer.logic.prefs.Preferences
 import com.yenaly.han1meviewer.logic.state.PageState
+import com.yenaly.han1meviewer.logic.state.dataOrNull
 import com.yenaly.han1meviewer.ui.activity.MainActivity
 import com.yenaly.han1meviewer.ui.announcement.AnnouncementDialog
 import com.yenaly.han1meviewer.ui.checkin.viewmodel.CheckInCalendarViewModel
@@ -288,18 +289,25 @@ fun CouiHomeContent(
             )
         },
     ) { paddingValues ->
+        val topInset = paddingValues.calculateTopPadding()
         HanimePullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
+            indicatorTopPadding = topInset,
             modifier = Modifier.fillMaxSize(),
         ) {
-            // 三态槽没有滚动节点，仍整块让出顶栏；正文把页面壳内边距折进列表 contentPadding，
-            // 从而能从顶栏的模糊区下方滚过。
+            // 三态槽（非 Success/无数据）没有滚动节点，仍整块让出顶栏；
+            // 正文把页面壳内边距折进列表 contentPadding，从而能从顶栏的模糊区下方滚过。
+            val hasContent = state is PageState.Success || state.dataOrNull != null
             CouiPageStateHost(
                 state = state,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = paddingValues.calculateTopPadding()),
+                modifier = if (hasContent) {
+                    Modifier.fillMaxSize()
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .padding(top = topInset)
+                },
                 emptyHint = stringResource(R.string.empty_content),
                 loadingMessage = loadingMessage,
                 onRetry = onRetry,

@@ -3,6 +3,7 @@
 package com.yenaly.han1meviewer.ui.coui.component
 
 import androidx.compose.ui.unit.dp
+import com.itos.coui.layout.CouiPageDefaults
 
 /**
  * ui/coui 目录内共享的 dp 常量。
@@ -31,6 +32,15 @@ import androidx.compose.ui.unit.dp
  */
 internal object CouiDimens {
 
+    /** 页面与卡片外缘水平留白（16dp），与 [CouiPageDefaults.horizontalMargin] 同源。 */
+    val PageHorizontalMargin = CouiPageDefaults.horizontalMargin
+
+    /** 卡片内部标准内边距（16dp），与 [CouiPageDefaults.rowPadding] 同源。 */
+    val CardInsidePadding = CouiPageDefaults.rowPadding
+
+    /** 页面底端缓冲留白（16dp），与 [CouiPageDefaults.groupSpacing] 同源。 */
+    val PageBottomPadding = CouiPageDefaults.groupSpacing
+
     /** 1dp：细描边与贴合文字的紧凑内边距。 */
     val Space1 = 1.dp
 
@@ -52,7 +62,7 @@ internal object CouiDimens {
     /** 10dp：卡片与列表项内边距。 */
     val Space10 = 10.dp
 
-    /** 12dp：页面横向内边距与常规圆角。 */
+    /** 12dp：卡片内组件间距与紧凑圆角。 */
     val Space12 = 12.dp
 
     /** 14dp：缩略图 / 图标容器的圆角与紧凑内边距。 */

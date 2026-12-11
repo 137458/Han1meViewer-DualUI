@@ -153,10 +153,10 @@ fun CouiSearchContent(
                         onVideoClick = onVideoClick,
                         onVideoLongClick = onVideoLongClick,
                         contentPadding = PaddingValues(
-                            start = CouiDimens.Space12,
-                            end = CouiDimens.Space12,
-                            top = CouiDimens.Space12,
-                            bottom = CouiDimens.Space12 + bottomInset,
+                            start = CouiDimens.PageHorizontalMargin,
+                            end = CouiDimens.PageHorizontalMargin,
+                            top = CouiDimens.PageHorizontalMargin,
+                            bottom = CouiDimens.PageBottomPadding + bottomInset,
                         ),
                     )
                 }
@@ -262,7 +262,11 @@ private fun CouiHistoryList(
             text = stringResource(R.string.recent_searches),
             kind = CouiTextKind.GroupTitle,
             color = CouiTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = CouiDimens.Space20, top = CouiDimens.Space12, bottom = CouiDimens.Space6),
+            modifier = Modifier.padding(
+                start = CouiDimens.PageHorizontalMargin,
+                top = CouiDimens.Space12,
+                bottom = CouiDimens.Space6,
+            ),
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -280,7 +284,7 @@ private fun CouiHistoryList(
                             indication = null,
                             role = Role.Button,
                         ) { onHistoryClick(history) }
-                        .padding(horizontal = CouiDimens.Space20, vertical = CouiDimens.Space12),
+                        .padding(horizontal = CouiDimens.PageHorizontalMargin, vertical = CouiDimens.Space12),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CouiText(

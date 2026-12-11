@@ -40,6 +40,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.CouiTag
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.library.screen.ContentLibraryEntry
+import com.yenaly.han1meviewer.ui.main.LocalNavigationSuiteBottomInset
 import com.yenaly.han1meviewer.ui.navigation.ContentLibraryRoute
 import com.yenaly.han1meviewer.ui.navigation.DownloadRoute
 import com.yenaly.han1meviewer.ui.navigation.MyFavVideoRoute
@@ -110,10 +111,12 @@ fun CouiContentLibraryContent(
             isLoggedIn = isLoggedIn,
             onEntryClick = onEntryClick,
             contentPadding = PaddingValues(
-                start = CouiDimens.Space16,
-                end = CouiDimens.Space16,
-                top = paddingValues.calculateTopPadding() + CouiDimens.Space12,
-                bottom = paddingValues.calculateBottomPadding() + CouiDimens.Space24,
+                start = CouiDimens.PageHorizontalMargin,
+                end = CouiDimens.PageHorizontalMargin,
+                top = paddingValues.calculateTopPadding() + CouiDimens.PageHorizontalMargin,
+                bottom = paddingValues.calculateBottomPadding() +
+                    LocalNavigationSuiteBottomInset.current +
+                    CouiDimens.PageBottomPadding,
             ),
         )
     }

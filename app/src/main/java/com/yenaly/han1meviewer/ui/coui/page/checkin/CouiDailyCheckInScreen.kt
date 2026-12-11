@@ -368,8 +368,8 @@ fun CouiDailyCheckInContent(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(contentPadding)
-            .padding(horizontal = CouiDimens.Space16),
-        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space12),
+            .padding(horizontal = CouiDimens.PageHorizontalMargin),
+        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space16),
     ) {
         CouiCard(modifier = Modifier.fillMaxWidth().padding(top = CouiDimens.Space8)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

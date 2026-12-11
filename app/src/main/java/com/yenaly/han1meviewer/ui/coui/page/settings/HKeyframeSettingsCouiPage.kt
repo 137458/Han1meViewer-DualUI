@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import com.itos.coui.switch.Switch
 import com.yenaly.han1meviewer.R
@@ -54,10 +55,10 @@ fun CouiHKeyframeSettingsScreen(key: HKeyframeSettingsRoute) {
             navigator = navigator,
             // 页面壳的 padding 折进列表 contentPadding，正文才能滚到顶栏下方被顶栏模糊采样。
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
+                top = padding.calculateTopPadding() + CouiPageDefaults.categoryTopSpacing,
                 bottom = padding.calculateBottomPadding() +
                     LocalNavigationSuiteBottomInset.current +
-                    CouiDimens.Space24,
+                    CouiDimens.PageBottomPadding,
             ),
         )
     }
@@ -68,7 +69,7 @@ fun CouiHKeyframeSettingsScreen(key: HKeyframeSettingsRoute) {
 internal fun CouiHKeyframeSettingsPane(
     navigator: Navigator?,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(bottom = CouiDimens.Space24),
+    contentPadding: PaddingValues = PaddingValues(bottom = CouiDimens.PageBottomPadding),
 ) {
     val context = LocalContext.current
     val settings by AppDataStore.settings.state.collectAsStateWithLifecycle()
@@ -116,12 +117,11 @@ fun CouiHKeyframeSettingsContent(
     onShowCommentWhenCountdownChange: (Boolean) -> Unit,
     onWhenCountdownRemindChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(bottom = CouiDimens.Space24),
+    contentPadding: PaddingValues = PaddingValues(bottom = CouiDimens.PageBottomPadding),
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(CouiDimens.Space2),
         enableItemAnimation = false,
         overscrollEffect = rememberCouiOverscrollEffect(),
     ) {

@@ -209,7 +209,7 @@ fun CouiPreviewCommentContent(
                     items = CommentSortType.entries.map { couiSortLabel(it) },
                     selectedIndex = CommentSortType.entries.indexOf(sortType),
                     onSelect = { index -> onSortChange(CommentSortType.entries[index]) },
-                    modifier = Modifier.padding(horizontal = CouiDimens.Space12),
+                    modifier = Modifier.padding(horizontal = CouiDimens.PageHorizontalMargin),
                 )
             }
 
@@ -228,10 +228,10 @@ fun CouiPreviewCommentContent(
                         comments = sortedComments,
                         listState = listState,
                         contentPadding = PaddingValues(
-                            start = CouiDimens.Space12,
-                            end = CouiDimens.Space12,
-                            top = CouiDimens.Space8,
-                            bottom = CouiDimens.Space8 +
+                            start = CouiDimens.PageHorizontalMargin,
+                            end = CouiDimens.PageHorizontalMargin,
+                            top = CouiDimens.Space12,
+                            bottom = CouiDimens.PageBottomPadding +
                                 contentPadding.calculateBottomPadding() +
                                 LocalNavigationSuiteBottomInset.current,
                         ),

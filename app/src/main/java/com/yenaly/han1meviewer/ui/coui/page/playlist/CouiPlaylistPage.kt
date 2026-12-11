@@ -280,12 +280,12 @@ fun CouiPlaylistContent(
         // 顶栏的渐进模糊才有内容可采样。底部再叠加浮层底栏高度。
         val topInset = padding.calculateTopPadding()
         val gridContentPadding = PaddingValues(
-            start = CouiDimens.Space12,
-            end = CouiDimens.Space12,
-            top = topInset + CouiDimens.Space12,
+            start = CouiDimens.PageHorizontalMargin,
+            end = CouiDimens.PageHorizontalMargin,
+            top = topInset + CouiDimens.PageHorizontalMargin,
             bottom = padding.calculateBottomPadding() +
                 LocalNavigationSuiteBottomInset.current +
-                CouiDimens.Space12,
+                CouiDimens.PageBottomPadding,
         )
         HanimePullToRefreshBox(
             isRefreshing = state.isPullRefreshing,
@@ -294,10 +294,11 @@ fun CouiPlaylistContent(
             // 容器不让位，改由指示器自身让出顶栏高度，否则正文到不了顶栏下方。
             indicatorTopPadding = topInset,
         ) {
+            val hasContent = state is PageState.Success || state.dataOrNull != null
             CouiPageStateHost(
                 state = state,
-                // 加载/空态/错误条没有滚动节点可承接让位，仍直接让出顶栏高度，避免被顶栏压住。
-                modifier = if (state is PageState.Success) {
+                // 加载/空态/纯错误没有滚动节点可承接让位，仍直接让出顶栏高度，避免被顶栏压住。
+                modifier = if (hasContent) {
                     Modifier.fillMaxSize()
                 } else {
                     Modifier

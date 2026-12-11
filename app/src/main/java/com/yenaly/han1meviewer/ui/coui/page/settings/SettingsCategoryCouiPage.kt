@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -85,6 +86,7 @@ import com.yenaly.han1meviewer.ui.navigation.navigateSettingsDestination
 import com.yenaly.han1meviewer.ui.navigation.settings.AboutAppRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.HKeyframeSettingsRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.HKeyframesRoute
+import com.yenaly.han1meviewer.ui.navigation.settings.LocalSettingsContentPadding
 import com.yenaly.han1meviewer.ui.navigation.settings.PlayerSettingsRoute
 import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategory
 import com.yenaly.han1meviewer.ui.navigation.settings.SettingsCategoryRoute
@@ -160,8 +162,9 @@ private fun CouiRouteBodyCategoryScreen(category: SettingsCategory) {
         title = stringResource(category.titleRes),
         onBack = { navigator.couiGoBack() },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (activity == null) {
+        CompositionLocalProvider(LocalSettingsContentPadding provides padding) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (activity == null) {
                 CouiErrorState(message = stringResource(R.string.settings_requires_host_activity))
             } else {
                 SettingsCategoryRouteScreen(
@@ -181,6 +184,7 @@ private fun CouiRouteBodyCategoryScreen(category: SettingsCategory) {
                     },
                 )
             }
+        }
         }
     }
 }
@@ -468,10 +472,10 @@ private fun CouiCategorySettingsRoute(category: SettingsCategory) {
             onUiSkinColorOsChange = ::applyUiSkinPreference,
             // 页面壳的 padding 折进列表 contentPadding，正文才能滚到顶栏下方被顶栏采样。
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
+                top = padding.calculateTopPadding() + CouiPageDefaults.categoryTopSpacing,
                 bottom = padding.calculateBottomPadding() +
                     LocalNavigationSuiteBottomInset.current +
-                    CouiDimens.Space24,
+                    CouiDimens.PageBottomPadding,
             ),
         )
     }
@@ -1028,14 +1032,16 @@ internal fun AnimatedLazyListScope.couiPlaybackSection(
                 onCheckedChange = onShowPlayedIndicatorChange,
             )
             CouiSettingDivider()
-            val watchedProgressTemplate = stringResource(R.string.watched_progress_threshold_summary, "%1\$d")
+            val resources = LocalResources.current
             CouiCategorySliderRow(
                 title = stringResource(R.string.watched_progress_threshold),
                 summary = stringResource(
                     R.string.watched_progress_threshold_summary,
                     state.watchedProgressThreshold,
                 ),
-                summaryForValue = { draft -> watchedProgressTemplate.replace("%1\$d", draft.toString()) },
+                summaryForValue = { draft ->
+                    resources.getString(R.string.watched_progress_threshold_summary, draft)
+                },
                 value = state.watchedProgressThreshold,
                 valueRange = 0..100,
                 step = 10,

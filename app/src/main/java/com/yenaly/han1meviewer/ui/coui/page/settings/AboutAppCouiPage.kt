@@ -4,8 +4,8 @@ package com.yenaly.han1meviewer.ui.coui.page.settings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.yenaly.han1meviewer.R
@@ -13,6 +13,7 @@ import com.yenaly.han1meviewer.ui.coui.component.CouiScaffold
 import com.yenaly.han1meviewer.ui.coui.component.couiGoBack
 import com.yenaly.han1meviewer.ui.coui.component.rememberCouiNavigator
 import com.yenaly.han1meviewer.ui.navigation.settings.AboutAppRoute
+import com.yenaly.han1meviewer.ui.navigation.settings.LocalSettingsContentPadding
 import com.yenaly.han1meviewer.ui.settings.screen.AboutAppScreen
 
 /**
@@ -29,9 +30,9 @@ fun CouiAboutAppScreen(key: AboutAppRoute) {
         title = stringResource(R.string.about),
         onBack = { navigator.couiGoBack() },
     ) { padding ->
-        // 正文复用 HyperOS 的关于页，它的滚动节点（LazyColumn）在内部且不接受 contentPadding，
-        // 这里只能整块让出页面壳的 padding：本页顶栏拿不到正文采样对象属预期。
-        CouiAboutAppContent(modifier = Modifier.padding(padding))
+        CompositionLocalProvider(LocalSettingsContentPadding provides padding) {
+            CouiAboutAppContent()
+        }
     }
 }
 

@@ -30,6 +30,6 @@ fun CouiVideoTabRow(
         },
         selectedIndex = selectedIndex,
         onSelect = onSelected,
-        modifier = modifier.padding(horizontal = CouiDimens.Space12),
+        modifier = modifier.padding(horizontal = CouiDimens.PageHorizontalMargin),
     )
 }
