@@ -27,7 +27,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 预留的空白只在列表 offset = 0 时可见，而那时条一定显示着。
  *
  * 载体是纯 Box + graphicsLayer，没有 Material 组件可替换；这里只把条的底色
- * 从 Material 3 色板换成 [MiuixTheme] 的背景色，避免与 Miuix 页面底色错位。
+ * 从 Material 3 色板换成 [MiuixTheme] 的 surface，与 HanimeScaffold 页面底色保持一致。
  *
  * @param headerVisible 是否显示顶部条
  * @param header 顶部条内容；隐藏时仍会被测量（不绘制、不接收触摸）
@@ -57,7 +57,7 @@ fun CollapsingHeaderBox(
                         alpha = progress
                         translationY = -headerHeightPx * (1f - progress)
                     }
-                    .background(MiuixTheme.colorScheme.background)
+                    .background(MiuixTheme.colorScheme.surface)
                     .zIndex(1f),
             ) {
                 header()

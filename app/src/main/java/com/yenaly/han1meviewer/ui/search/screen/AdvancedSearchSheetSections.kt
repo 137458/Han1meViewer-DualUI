@@ -534,7 +534,7 @@ private fun CriteriaPill(
         onClick = onClick,
         modifier = modifier,
         // 圆角走皮肤令牌：取值与原硬编码 16.dp 完全一致（cardCorner），替代仅换来源、零视觉变化。
-        shape = RoundedCornerShape(currentSkinShapes().tightCorner),
+        shape = RoundedCornerShape(currentSkinShapes().cardCorner),
         color = if (selected) {
             MiuixTheme.colorScheme.primary
         } else {

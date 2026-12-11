@@ -135,7 +135,7 @@ internal fun CommentReplyBar(
                         labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         borderColor = MiuixTheme.colorScheme.surface,
                     ),
-                    cornerRadius = 28.dp,
+                    cornerRadius = currentSkinShapes().dialogCorner,
                     label = placeholder,
                     useLabelAsPlaceholder = true,
                     textStyle = HanimeTypeScale.BodyLarge,

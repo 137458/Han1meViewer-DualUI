@@ -20,7 +20,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 页面壳层，双皮肤共用同一套 Miuix 实现。
  *
  * 两套皮肤只是色板不同（ColorOS 由 CouiSkinTheme 从同一份 Colors 派生），壳层结构一致：
- * 顶栏见 [HanimeTopAppBar]，背景取 Miuix 的 background。
+ * 顶栏见 [HanimeTopAppBar]，背景取 Miuix 的 surface。
  *
  * 系统栏契约（外层 MainActivityScaffold 不施加 innerPadding、不消费窗口 inset）：
  * 顶栏背景自绘到状态栏下、顶栏内容在状态栏下留白均由 [HanimeTopAppBar] 完成，因此

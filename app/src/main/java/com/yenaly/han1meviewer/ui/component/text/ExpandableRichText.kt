@@ -33,10 +33,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.ui.component.preview.ComponentPreview
 import com.yenaly.han1meviewer.ui.component.preview.longText
+import com.yenaly.han1meviewer.ui.skin.currentSkinShapes
+import com.yenaly.han1meviewer.ui.theme.HanimeTypeScale
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -44,6 +45,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val UrlAnnotationTag = "url"
 private val UrlRegex = Regex("""(https?://\S+)""")
+private val ExpandableRichTextPadding = 12.dp
 
 @Composable
 fun ExpandableRichText(
@@ -64,15 +66,15 @@ fun ExpandableRichText(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        // 复刻 M3 Card 默认形状（12.dp）与内部无内边距，几何不变。
-        cornerRadius = 12.dp,
+        // 复刻 M3 Card 默认形状（controlCorner = 12.dp）与内部无内边距，几何不变。
+        cornerRadius = currentSkinShapes().controlCorner,
         insideMargin = PaddingValues(0.dp),
         colors = CardDefaults.defaultColors(
             color = MiuixTheme.colorScheme.surface,
             contentColor = MiuixTheme.colorScheme.onSurface,
         ),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(ExpandableRichTextPadding)) {
             AnimatedContent(
                 targetState = expanded,
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -83,9 +85,9 @@ fun ExpandableRichText(
                     Text(
                         text = annotatedText,
                         color = MiuixTheme.colorScheme.onSurface,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        letterSpacing = 0.25.sp,
+                        fontSize = HanimeTypeScale.BodyMedium.fontSize,
+                        lineHeight = HanimeTypeScale.BodyMedium.lineHeight,
+                        letterSpacing = HanimeTypeScale.BodyMedium.letterSpacing,
                         maxLines = if (isExpanded) Int.MAX_VALUE else maxCollapsedLines,
                         overflow = if (isExpanded) TextOverflow.Clip else TextOverflow.Ellipsis,
                         onTextLayout = { result ->
@@ -115,9 +117,9 @@ fun ExpandableRichText(
                 Text(
                     text = stringResource(R.string.expand),
                     color = linkColor,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    letterSpacing = 0.25.sp,
+                    fontSize = HanimeTypeScale.BodyMedium.fontSize,
+                    lineHeight = HanimeTypeScale.BodyMedium.lineHeight,
+                    letterSpacing = HanimeTypeScale.BodyMedium.letterSpacing,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -133,9 +135,9 @@ fun ExpandableRichText(
                 Text(
                     text = stringResource(R.string.collapse),
                     color = linkColor,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    letterSpacing = 0.25.sp,
+                    fontSize = HanimeTypeScale.BodyMedium.fontSize,
+                    lineHeight = HanimeTypeScale.BodyMedium.lineHeight,
+                    letterSpacing = HanimeTypeScale.BodyMedium.letterSpacing,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier
                         .fillMaxWidth()
